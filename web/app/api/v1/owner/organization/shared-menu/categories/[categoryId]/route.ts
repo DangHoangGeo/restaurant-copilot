@@ -1,16 +1,19 @@
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
 import {
   buildAuthorizationService,
   forbidden,
   requireOrgContext,
-} from '@/lib/server/authorization/service';
-import { syncOrganizationSharedMenuToBranches } from '@/lib/server/organizations/menu-inheritance';
-import { organizationSharedMenuCategoryUpdateSchema } from '@/lib/server/organizations/schemas';
+} from "@/lib/server/authorization/service";
+import {
+  deleteInheritedBranchMenuCategoryCopies,
+  syncOrganizationSharedMenuToBranches,
+} from "@/lib/server/organizations/menu-inheritance";
+import { organizationSharedMenuCategoryUpdateSchema } from "@/lib/server/organizations/schemas";
 import {
   deleteOrganizationSharedCategory,
   updateOrganizationSharedCategory,
-} from '@/lib/server/organizations/shared-menu';
-import { resolveOrgContext } from '@/lib/server/organizations/service';
+} from "@/lib/server/organizations/shared-menu";
+import { resolveOrgContext } from "@/lib/server/organizations/service";
 
 export async function PATCH(
   req: Request,
@@ -22,28 +25,33 @@ export async function PATCH(
   if (contextError) return contextError;
 
   const authz = buildAuthorizationService(ctx);
-  if (!authz?.can('restaurant_settings')) {
-    return forbidden('Requires restaurant_settings permission');
+  if (!authz?.can("restaurant_settings")) {
+    return forbidden("Requires restaurant_settings permission");
   }
 
   let body: unknown;
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
   const input = organizationSharedMenuCategoryUpdateSchema.safeParse(body);
   if (!input.success) {
     return NextResponse.json(
-      { error: 'Invalid shared category payload', details: input.error.flatten() },
+      {
+        error: "Invalid shared category payload",
+        details: input.error.flatten(),
+      },
       { status: 400 },
     );
   }
 
   const { categoryId } = await params;
   const updatePayload = {
-    ...(input.data.name_en !== undefined ? { name_en: input.data.name_en } : {}),
+    ...(input.data.name_en !== undefined
+      ? { name_en: input.data.name_en }
+      : {}),
     ...(input.data.name_ja !== undefined
       ? { name_ja: input.data.name_ja || null }
       : {}),
@@ -64,7 +72,10 @@ export async function PATCH(
   );
 
   if (!category) {
-    return NextResponse.json({ error: 'Failed to update shared category' }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to update shared category" },
+      { status: 500 },
+    );
   }
 
   await syncOrganizationSharedMenuToBranches({
@@ -76,7 +87,7 @@ export async function PATCH(
 
 export async function DELETE(
   _req: Request,
-  { params }: { params: Promise<{ categoryId: string }> }
+  { params }: { params: Promise<{ categoryId: string }> },
 ) {
   const ctx = await resolveOrgContext();
 
@@ -84,15 +95,37 @@ export async function DELETE(
   if (contextError) return contextError;
 
   const authz = buildAuthorizationService(ctx);
-  if (!authz?.can('restaurant_settings')) {
-    return forbidden('Requires restaurant_settings permission');
+  if (!authz?.can("restaurant_settings")) {
+    return forbidden("Requires restaurant_settings permission");
   }
 
   const { categoryId } = await params;
-  const success = await deleteOrganizationSharedCategory(ctx!.organization.id, categoryId);
+  try {
+    await deleteInheritedBranchMenuCategoryCopies({
+      organizationId: ctx!.organization.id,
+      organizationMenuCategoryId: categoryId,
+    });
+  } catch (error) {
+    console.error(
+      "Failed to clean up inherited branch category copies:",
+      error,
+    );
+    return NextResponse.json(
+      { error: "Failed to clean up inherited branch category copies" },
+      { status: 500 },
+    );
+  }
+
+  const success = await deleteOrganizationSharedCategory(
+    ctx!.organization.id,
+    categoryId,
+  );
 
   if (!success) {
-    return NextResponse.json({ error: 'Failed to delete shared category' }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to delete shared category" },
+      { status: 500 },
+    );
   }
 
   await syncOrganizationSharedMenuToBranches({

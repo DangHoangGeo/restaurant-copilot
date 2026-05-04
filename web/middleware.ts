@@ -316,7 +316,7 @@ function addSecurityHeaders(response: NextResponse, request: NextRequest) {
   response.headers.set("X-XSS-Protection", "1; mode=block");
   response.headers.set(
     "Permissions-Policy",
-    "geolocation=(), microphone=(), camera=()",
+    "geolocation=(), microphone=(), camera=(self)",
   );
 
   // Cache control for sensitive pages

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { FOUNDER_CONTROL_ROLES } from "@/lib/server/control/access";
 import { buildAuthorizationService } from "@/lib/server/authorization/service";
 import { resolveOrgContext } from "@/lib/server/organizations/service";
+import { USER_ROLES } from "@/lib/constants";
 import type { OrgPermission } from "@/lib/server/organizations/types";
 
 const ALL_BRANCH_PERMISSIONS: OrgPermission[] = [
@@ -79,10 +80,14 @@ export default async function DashboardLayout({
   };
 
   const authz = buildAuthorizationService(organizationContext);
+  const hasLegacyManagementAccess =
+    user.role === USER_ROLES.OWNER || user.role === USER_ROLES.MANAGER;
   const branchPermissions = Object.fromEntries(
     ALL_BRANCH_PERMISSIONS.map((permission) => [
       permission,
-      organizationContext ? Boolean(authz?.can(permission)) : true,
+      organizationContext
+        ? Boolean(authz?.can(permission))
+        : hasLegacyManagementAccess,
     ]),
   ) as Record<OrgPermission, boolean>;
   const ownerControlHref =

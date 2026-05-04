@@ -9,9 +9,13 @@ const JOB_TITLES = [
   "cashier",
   "part_time",
 ] as const;
+const DEMAND_HOURS = [
+  9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
+] as const;
 type JobTitle = (typeof JOB_TITLES)[number];
 
 interface ScheduleRow {
+  id: string;
   employee_id: string;
   weekday: number;
   start_time: string;
@@ -20,9 +24,21 @@ interface ScheduleRow {
 
 interface AttendanceSummaryRow {
   employee_id: string;
+  work_date: string;
+  first_check_in: string | null;
+  last_check_out: string | null;
   total_hours: number | null;
   status: "pending" | "approved" | "rejected" | "correction_pending";
   has_exception: boolean;
+  exception_notes: string | null;
+}
+
+interface AttendanceApprovalRow {
+  employee_id: string;
+  work_date: string;
+  action: "approved" | "rejected";
+  notes: string | null;
+  acted_at: string;
 }
 
 interface RolePayRateRow {
@@ -35,6 +51,10 @@ interface OrganizationRestaurantRow {
   organization_id: string;
 }
 
+interface OrderHistoryRow {
+  created_at: string;
+}
+
 export interface BranchRolePayRate {
   jobTitle: JobTitle;
   hourlyRate: number | null;
@@ -42,10 +62,24 @@ export interface BranchRolePayRate {
 }
 
 export interface BranchEmployeeScheduleSlot {
+  id: string;
   weekday: number;
   startTime: string;
   endTime: string;
   hours: number;
+}
+
+export interface BranchEmployeeDailyHour {
+  workDate: string;
+  firstCheckIn: string | null;
+  lastCheckOut: string | null;
+  totalHours: number | null;
+  status: "pending" | "approved" | "rejected" | "correction_pending";
+  hasException: boolean;
+  exceptionNotes: string | null;
+  approvalNotes: string | null;
+  approvalAction: "approved" | "rejected" | null;
+  approvalActedAt: string | null;
 }
 
 export interface BranchTeamEmployeeSummary {
@@ -62,6 +96,7 @@ export interface BranchTeamEmployeeSummary {
   pendingSummaries: number;
   hasException: boolean;
   estimatedPayroll: number | null;
+  dailyHours: BranchEmployeeDailyHour[];
 }
 
 export interface BranchTeamPayrollData {
@@ -77,6 +112,18 @@ export interface BranchTeamPayrollData {
     pendingSummaries: number;
     estimatedPayroll: number | null;
     missingRateRoles: string[];
+  };
+  demand: {
+    from: string;
+    to: string;
+    totalOrders: number;
+    hours: Array<{
+      date: string;
+      weekday: number;
+      hour: number;
+      orderCount: number;
+      intensity: number;
+    }>;
   };
 }
 
@@ -130,6 +177,114 @@ function calculateDurationHours(startTime: string, endTime: string): number {
   return parseFloat((durationMinutes / 60).toFixed(2));
 }
 
+function nextDateString(dateString: string): string {
+  const [year, month, day] = dateString.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day + 1));
+  return date.toISOString().slice(0, 10);
+}
+
+function weekdayFromDateString(dateString: string): number {
+  const [year, month, day] = dateString.split("-").map(Number);
+  const jsDay = new Date(year, month - 1, day).getDay();
+  return jsDay === 0 ? 7 : jsDay;
+}
+
+function localOrderDemandParts(
+  value: string,
+  timezone?: string | null,
+): { date: string; weekday: number; hour: number } | null {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone ?? "UTC",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      weekday: "short",
+      hour: "2-digit",
+      hour12: false,
+    }).formatToParts(new Date(value));
+    const weekdayText = parts.find((part) => part.type === "weekday")?.value;
+    const hourText = parts.find((part) => part.type === "hour")?.value;
+    const yearText = parts.find((part) => part.type === "year")?.value;
+    const monthText = parts.find((part) => part.type === "month")?.value;
+    const dayText = parts.find((part) => part.type === "day")?.value;
+    const weekdayMap: Record<string, number> = {
+      Mon: 1,
+      Tue: 2,
+      Wed: 3,
+      Thu: 4,
+      Fri: 5,
+      Sat: 6,
+      Sun: 7,
+    };
+    const weekday = weekdayText ? weekdayMap[weekdayText] : undefined;
+    const hour = hourText ? Number(hourText) : NaN;
+    if (!weekday || !yearText || !monthText || !dayText || Number.isNaN(hour)) {
+      return null;
+    }
+    return {
+      date: `${yearText}-${monthText}-${dayText}`,
+      weekday,
+      hour: hour === 24 ? 0 : hour,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function buildDemandHistory(params: {
+  orders: OrderHistoryRow[];
+  timezone?: string | null;
+  from: string;
+  to: string;
+}): BranchTeamPayrollData["demand"] {
+  const counts = new Map<string, number>();
+
+  for (const order of params.orders) {
+    const parts = localOrderDemandParts(order.created_at, params.timezone);
+    if (
+      !parts ||
+      !DEMAND_HOURS.includes(parts.hour as (typeof DEMAND_HOURS)[number])
+    ) {
+      continue;
+    }
+    const key = `${parts.date}:${parts.hour}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
+  const maxCount = Math.max(0, ...counts.values());
+  const dates: Array<{ date: string; weekday: number }> = [];
+  for (
+    let current = params.from;
+    current <= params.to;
+    current = nextDateString(current)
+  ) {
+    dates.push({
+      date: current,
+      weekday: weekdayFromDateString(current),
+    });
+  }
+  const hours = dates.flatMap(({ date, weekday }) =>
+    DEMAND_HOURS.map((hour) => {
+      const orderCount = counts.get(`${date}:${hour}`) ?? 0;
+      return {
+        date,
+        weekday,
+        hour,
+        orderCount,
+        intensity: maxCount > 0 ? orderCount / maxCount : 0,
+      };
+    }),
+  );
+
+  return {
+    from: params.from,
+    to: params.to,
+    totalOrders: params.orders.length,
+    hours,
+  };
+}
+
 export async function getBranchTeamPayrollData(params: {
   branchId: string;
   employees: OrgEmployeeRow[];
@@ -147,21 +302,33 @@ export async function getBranchTeamPayrollData(params: {
   const [
     schedulesResult,
     summariesResult,
+    approvalsResult,
     organizationResult,
     branchPayRatesResult,
+    orderHistoryResult,
   ] = await Promise.all([
     supabaseAdmin
       .from("schedules")
-      .select("employee_id, weekday, start_time, end_time")
+      .select("id, employee_id, weekday, start_time, end_time")
       .eq("restaurant_id", branchId)
       .order("weekday", { ascending: true })
       .order("start_time", { ascending: true }),
     supabaseAdmin
       .from("attendance_daily_summaries")
-      .select("employee_id, total_hours, status, has_exception")
+      .select(
+        "employee_id, work_date, first_check_in, last_check_out, total_hours, status, has_exception, exception_notes",
+      )
       .eq("restaurant_id", branchId)
       .gte("work_date", from)
-      .lte("work_date", to),
+      .lte("work_date", to)
+      .order("work_date", { ascending: true }),
+    supabaseAdmin
+      .from("attendance_approvals")
+      .select("employee_id, work_date, action, notes, acted_at")
+      .eq("restaurant_id", branchId)
+      .gte("work_date", from)
+      .lte("work_date", to)
+      .order("acted_at", { ascending: true }),
     supabaseAdmin
       .from("organization_restaurants")
       .select("organization_id")
@@ -171,6 +338,13 @@ export async function getBranchTeamPayrollData(params: {
       .from("restaurant_role_pay_rates")
       .select("job_title, hourly_rate, currency")
       .eq("restaurant_id", branchId),
+    supabaseAdmin
+      .from("orders")
+      .select("created_at")
+      .eq("restaurant_id", branchId)
+      .eq("status", "completed")
+      .gte("created_at", `${from}T00:00:00.000Z`)
+      .lt("created_at", `${nextDateString(to)}T00:00:00.000Z`),
   ]);
   const organizationId = (
     organizationResult.data as OrganizationRestaurantRow | null
@@ -182,11 +356,19 @@ export async function getBranchTeamPayrollData(params: {
         .eq("organization_id", organizationId)
     : { data: null };
 
+  const latestApprovalByEmployeeDate = (
+    (approvalsResult.data ?? []) as AttendanceApprovalRow[]
+  ).reduce<Map<string, AttendanceApprovalRow>>((map, row) => {
+    map.set(`${row.employee_id}:${row.work_date}`, row);
+    return map;
+  }, new Map());
+
   const scheduleRows = ((schedulesResult.data ?? []) as ScheduleRow[]).reduce<
     Map<string, BranchEmployeeScheduleSlot[]>
   >((map, row) => {
     const existing = map.get(row.employee_id) ?? [];
     existing.push({
+      id: row.id,
       weekday: row.weekday,
       startTime: row.start_time,
       endTime: row.end_time,
@@ -197,6 +379,28 @@ export async function getBranchTeamPayrollData(params: {
   }, new Map());
 
   const attendanceRows = (summariesResult.data ?? []) as AttendanceSummaryRow[];
+  const dailyHoursByEmployee = attendanceRows.reduce<
+    Map<string, BranchEmployeeDailyHour[]>
+  >((map, row) => {
+    const rows = map.get(row.employee_id) ?? [];
+    const approval =
+      latestApprovalByEmployeeDate.get(`${row.employee_id}:${row.work_date}`) ??
+      null;
+    rows.push({
+      workDate: row.work_date,
+      firstCheckIn: row.first_check_in,
+      lastCheckOut: row.last_check_out,
+      totalHours: row.total_hours == null ? null : Number(row.total_hours),
+      status: row.status,
+      hasException: row.has_exception,
+      exceptionNotes: row.exception_notes,
+      approvalNotes: approval?.notes ?? null,
+      approvalAction: approval?.action ?? null,
+      approvalActedAt: approval?.acted_at ?? null,
+    });
+    map.set(row.employee_id, rows);
+    return map;
+  }, new Map());
   const attendanceByEmployee = attendanceRows.reduce<
     Map<
       string,
@@ -223,7 +427,8 @@ export async function getBranchTeamPayrollData(params: {
       existing.pendingHours += totalHours;
       existing.pendingSummaries += 1;
     }
-    existing.hasException = existing.hasException || row.has_exception;
+    existing.hasException =
+      existing.hasException || (row.has_exception && row.status !== "approved");
     map.set(row.employee_id, existing);
     return map;
   }, new Map());
@@ -250,10 +455,15 @@ export async function getBranchTeamPayrollData(params: {
     ]),
   );
 
-  const rolePayRatesMap =
-    organizationPayRatesMap.size > 0
-      ? organizationPayRatesMap
-      : branchPayRatesMap;
+  const rolePayRatesMap = new Map<JobTitle, BranchRolePayRate>();
+  for (const jobTitle of JOB_TITLES) {
+    const organizationRate = organizationPayRatesMap.get(jobTitle);
+    const branchFallbackRate = branchPayRatesMap.get(jobTitle);
+    const resolvedRate = organizationRate ?? branchFallbackRate;
+    if (resolvedRate) {
+      rolePayRatesMap.set(jobTitle, resolvedRate);
+    }
+  }
 
   const rolePayRates: BranchRolePayRate[] = JOB_TITLES.map((jobTitle) => {
     const organizationRate = organizationPayRatesMap.get(jobTitle);
@@ -267,7 +477,11 @@ export async function getBranchTeamPayrollData(params: {
     };
   });
 
-  const employeeSummaries = employees.map<BranchTeamEmployeeSummary>(
+  const branchEmployees = employees.filter(
+    (employee) => employee.restaurant_id === branchId,
+  );
+
+  const employeeSummaries = branchEmployees.map<BranchTeamEmployeeSummary>(
     (employee) => {
       const weeklySchedule = scheduleRows.get(employee.employee_id) ?? [];
       const weeklyScheduledHours = parseFloat(
@@ -309,6 +523,7 @@ export async function getBranchTeamPayrollData(params: {
           roleRate != null
             ? parseFloat((attendance.approvedHours * roleRate).toFixed(2))
             : null,
+        dailyHours: dailyHoursByEmployee.get(employee.employee_id) ?? [],
       };
     },
   );
@@ -360,5 +575,11 @@ export async function getBranchTeamPayrollData(params: {
           : null,
       missingRateRoles,
     },
+    demand: buildDemandHistory({
+      orders: (orderHistoryResult.data ?? []) as OrderHistoryRow[],
+      timezone,
+      from,
+      to,
+    }),
   };
 }

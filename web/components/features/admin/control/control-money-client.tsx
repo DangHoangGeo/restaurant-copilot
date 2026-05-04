@@ -131,26 +131,53 @@ function closeProgress(
       : "0/1";
 }
 
-function periodChartData(
+export type FinancePeriodChartDatum = {
+  label: string;
+  sales?: number;
+  spending?: number;
+  profit?: number;
+};
+
+export function buildFinancePeriodChartData(
   report: FinancePeriodReport,
   canViewIncome: boolean,
   canViewSpending: boolean,
-): Array<Record<string, number | string>> {
-  if (report.monthRows.length > 1) {
-    return report.monthRows.map((row) => ({
-      label: row.label,
-      sales: row.net_sales_ex_tax,
-      spending: row.combined_cost_total,
-      profit: row.gross_profit_estimate,
-    }));
+): FinancePeriodChartDatum[] {
+  if (!canViewIncome && !canViewSpending) {
+    return [];
   }
 
-  return report.branchRows.slice(0, 6).map((row) => ({
-    label: row.name,
-    sales: canViewIncome ? row.net_sales_ex_tax : 0,
-    spending: canViewSpending ? row.combined_cost_total : 0,
-    profit: canViewIncome && canViewSpending ? row.gross_profit_estimate : 0,
-  }));
+  const includeProfit = canViewIncome && canViewSpending;
+  const rows =
+    report.monthRows.length > 1
+      ? report.monthRows.map((row) => ({
+          label: row.label,
+          sales: row.net_sales_ex_tax,
+          spending: row.combined_cost_total,
+          profit: row.gross_profit_estimate,
+        }))
+      : report.branchRows.slice(0, 6).map((row) => ({
+          label: row.name,
+          sales: row.net_sales_ex_tax,
+          spending: row.combined_cost_total,
+          profit: row.gross_profit_estimate,
+        }));
+
+  return rows.map((row) => {
+    const point: FinancePeriodChartDatum = { label: row.label };
+
+    if (canViewIncome) {
+      point.sales = row.sales;
+    }
+    if (canViewSpending) {
+      point.spending = row.spending;
+    }
+    if (includeProfit) {
+      point.profit = row.profit;
+    }
+
+    return point;
+  });
 }
 
 function taxChartData(
@@ -315,9 +342,15 @@ export function ControlMoneyClient({
   const pathname = usePathname();
 
   const selectedScope = report.selectedRestaurantId ?? "all";
-  const chartData = periodChartData(report, canViewIncome, canViewSpending);
-  const taxData = taxChartData(report);
-  const expenseCategories = companyExpenseCategoryRows(report);
+  const chartData = buildFinancePeriodChartData(
+    report,
+    canViewIncome,
+    canViewSpending,
+  );
+  const taxData = canViewIncome ? taxChartData(report) : [];
+  const expenseCategories = canViewSpending
+    ? companyExpenseCategoryRows(report)
+    : [];
   const monthStep = periodType === "quarter" ? 3 : 1;
   const tabValues = [
     "summary",

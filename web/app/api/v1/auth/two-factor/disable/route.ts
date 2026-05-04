@@ -1,29 +1,41 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { NextRequest, NextResponse } from "next/server";
 import speakeasy from "speakeasy";
+import { createClient } from "@/lib/supabase/server";
+import { verifyUserPassword } from "@/lib/server/auth/password-verifier";
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
 
 export async function POST(req: NextRequest) {
   try {
+    const protectionError = await protectEndpoint(
+      req,
+      RATE_LIMIT_CONFIGS.AUTH,
+      "auth-two-factor-disable",
+    );
+    if (protectionError) return protectionError;
+
     const { password, code } = await req.json();
 
     if (!password || !code) {
       return NextResponse.json({ error: "Password and verification code are required" }, { status: 400 });
     }
 
-
-    // Get authenticated user
-    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser();
+    const supabase = await createClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Verify password by attempting to sign in
-    const { error: passwordError } = await supabaseAdmin.auth.signInWithPassword({
-      email: user.email!,
-      password: password,
+    if (!user.email) {
+      return NextResponse.json({ error: "User email is required" }, { status: 400 });
+    }
+
+    const passwordVerified = await verifyUserPassword({
+      email: user.email,
+      password,
     });
 
-    if (passwordError) {
+    if (!passwordVerified) {
       return NextResponse.json({ error: "Invalid password" }, { status: 400 });
     }
 

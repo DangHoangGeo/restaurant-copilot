@@ -6,14 +6,16 @@ import type { OrgContext } from "./organizations/types";
 interface RestaurantSettingsAccessParams {
   user: Pick<AuthUser, "role" | "restaurantId">;
   orgContext: OrgContext | null;
+  targetRestaurantId?: string | null;
 }
 
 export function canAccessRestaurantSettings(
   params: RestaurantSettingsAccessParams,
 ): boolean {
   const { user, orgContext } = params;
+  const restaurantId = params.targetRestaurantId ?? user.restaurantId;
 
-  if (!user.restaurantId) {
+  if (!restaurantId) {
     return false;
   }
 
@@ -21,16 +23,20 @@ export function canAccessRestaurantSettings(
     const authz = buildAuthorizationService(orgContext);
     return Boolean(
       authz?.can("restaurant_settings") &&
-        authz.canAccessRestaurant(user.restaurantId),
+        authz.canAccessRestaurant(restaurantId),
     );
   }
 
-  return user.role === "owner" || user.role === "manager";
+  return (
+    user.restaurantId === restaurantId &&
+    (user.role === "owner" || user.role === "manager")
+  );
 }
 
 export async function resolveRestaurantSettingsAccess(
   user: Pick<AuthUser, "role" | "restaurantId">,
+  targetRestaurantId?: string | null,
 ): Promise<boolean> {
   const orgContext = await resolveOrgContext();
-  return canAccessRestaurantSettings({ user, orgContext });
+  return canAccessRestaurantSettings({ user, orgContext, targetRestaurantId });
 }

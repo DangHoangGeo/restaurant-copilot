@@ -21,6 +21,7 @@ import {
   syncOrganizationSharedMenuToBranches,
 } from "@/lib/server/organizations/menu-inheritance";
 import { resolveOrgContext } from "@/lib/server/organizations/service";
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
 
 export async function GET() {
   const ctx = await resolveOrgContext();
@@ -38,6 +39,13 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const protectionError = await protectEndpoint(
+    req,
+    RATE_LIMIT_CONFIGS.MUTATION,
+    "owner-organization-shared-menu",
+  );
+  if (protectionError) return protectionError;
+
   const ctx = await resolveOrgContext();
 
   const contextError = requireOrgContext(ctx);

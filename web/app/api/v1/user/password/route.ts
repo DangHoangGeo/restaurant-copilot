@@ -1,8 +1,17 @@
-import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { verifyUserPassword } from "@/lib/server/auth/password-verifier";
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
 
 export async function POST(req: NextRequest) {
   try {
+    const protectionError = await protectEndpoint(
+      req,
+      RATE_LIMIT_CONFIGS.AUTH,
+      "user-password",
+    );
+    if (protectionError) return protectionError;
+
     const { currentPassword, newPassword } = await req.json();
 
     if (!currentPassword || !newPassword) {
@@ -13,25 +22,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "New password must be at least 8 characters long" }, { status: 400 });
     }
 
-
-    // Get authenticated user
-    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser();
+    const supabase = await createClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Verify current password by attempting to sign in
-    const { error: passwordError } = await supabaseAdmin.auth.signInWithPassword({
-      email: user.email!,
+    if (!user.email) {
+      return NextResponse.json({ error: "User email is required" }, { status: 400 });
+    }
+
+    const passwordVerified = await verifyUserPassword({
+      email: user.email,
       password: currentPassword,
     });
 
-    if (passwordError) {
+    if (!passwordVerified) {
       return NextResponse.json({ error: "Current password is incorrect" }, { status: 400 });
     }
 
-    // Update password
-    const { error: updateError } = await supabaseAdmin.auth.updateUser({
+    const { error: updateError } = await supabase.auth.updateUser({
       password: newPassword
     });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
@@ -9,8 +9,6 @@ import { Shield, AlertCircle } from "lucide-react";
 
 export default function TwoFactorPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const token = searchParams.get("token") || "";
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -24,7 +22,7 @@ export default function TwoFactorPage() {
     const res = await fetch("/api/v1/auth/two-factor/verify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, code }),
+      body: JSON.stringify({ code }),
     });
 
     if (!res.ok) {

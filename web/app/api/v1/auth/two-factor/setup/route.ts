@@ -1,13 +1,21 @@
-import {  NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import speakeasy from "speakeasy";
 import QRCode from "qrcode";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { createClient } from "@/lib/supabase/server";
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
 
-export async function POST() {
+export async function POST(req: NextRequest) {
   try {
+    const protectionError = await protectEndpoint(
+      req,
+      RATE_LIMIT_CONFIGS.AUTH,
+      "auth-two-factor-setup",
+    );
+    if (protectionError) return protectionError;
 
-    // Get authenticated user
-    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser();
+    const supabase = await createClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

@@ -12,6 +12,7 @@ export interface EmployeeQrCredential {
   restaurant_id: string;
   employee_id: string;
   token: string;
+  manual_code: string | null;
   is_active: boolean;
   issued_at: string;
   expires_at: string | null;
@@ -81,6 +82,7 @@ export interface QrCredentialResponse {
   id: string;
   employee_id: string;
   token: string;
+  manual_code: string | null;
   is_active: boolean;
   issued_at: string;
   expires_at: string | null;

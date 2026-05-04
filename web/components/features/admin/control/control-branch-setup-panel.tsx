@@ -61,7 +61,7 @@ interface ControlBranchSetupPanelProps {
   timezoneOptions: SetupOption[];
   currencyOptions: SetupOption[];
   languageOptions: SetupOption[];
-  teamPayroll: BranchTeamPayrollData;
+  teamPayroll: BranchTeamPayrollData | null;
   fallbackCurrency: string;
 }
 
@@ -131,7 +131,7 @@ export function ControlBranchSetupPanel({
   }, [settings]);
 
   const payrollCurrency =
-    teamPayroll.rolePayRates.find((rate) => rate.currency)?.currency ??
+    teamPayroll?.rolePayRates.find((rate) => rate.currency)?.currency ??
     settings.currency ??
     fallbackCurrency;
   const taxLabel = settings.tax ? `${settings.tax}%` : t("common.notSet");
@@ -374,63 +374,65 @@ export function ControlBranchSetupPanel({
         </Table>
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-[#F1DCC4]/14 bg-[#FFF7E9]/[0.075] text-[#FFF7E9] backdrop-blur-xl">
-        <div className="flex items-center justify-between gap-3 border-b border-[#F1DCC4]/10 px-4 py-3">
-          <div>
-            <h2 className="text-sm font-semibold text-[#FFF7E9]">
-              {t("setup.roleRates")}
-            </h2>
-            <p className="mt-0.5 text-xs text-[#C9B7A0]">
-              {t("setup.roleRatesHint")}
-            </p>
+      {teamPayroll ? (
+        <section className="overflow-hidden rounded-xl border border-[#F1DCC4]/14 bg-[#FFF7E9]/[0.075] text-[#FFF7E9] backdrop-blur-xl">
+          <div className="flex items-center justify-between gap-3 border-b border-[#F1DCC4]/10 px-4 py-3">
+            <div>
+              <h2 className="text-sm font-semibold text-[#FFF7E9]">
+                {t("setup.roleRates")}
+              </h2>
+              <p className="mt-0.5 text-xs text-[#C9B7A0]">
+                {t("setup.roleRatesHint")}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge className="rounded-full border border-[#E9C27B]/30 bg-[#E9C27B]/10 text-[#FFE3A6] hover:bg-[#E9C27B]/10">
+                {t("setup.inheritedFromCompany")}
+              </Badge>
+              <Badge className="rounded-full border border-[#F1DCC4]/14 bg-[#FFF7E9]/8 text-[#C9B7A0] hover:bg-[#FFF7E9]/8">
+                {payrollCurrency}
+              </Badge>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge className="rounded-full border border-[#E9C27B]/30 bg-[#E9C27B]/10 text-[#FFE3A6] hover:bg-[#E9C27B]/10">
-              {t("setup.inheritedFromCompany")}
-            </Badge>
-            <Badge className="rounded-full border border-[#F1DCC4]/14 bg-[#FFF7E9]/8 text-[#C9B7A0] hover:bg-[#FFF7E9]/8">
-              {payrollCurrency}
-            </Badge>
-          </div>
-        </div>
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="px-4 py-3">{t("setup.role")}</TableHead>
-              <TableHead className="px-4 py-3">
-                {t("setup.hourlyRate")}
-              </TableHead>
-              <TableHead className="px-4 py-3">
-                {t("setup.rateSource")}
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {teamPayroll.rolePayRates.map((rate) => (
-              <TableRow key={rate.jobTitle}>
-                <TableCell className="px-4 py-3 text-sm font-medium">
-                  {t(`options.roles.${rate.jobTitle}`)}
-                </TableCell>
-                <TableCell className="px-4 py-3 text-sm text-[#C9B7A0]">
-                  {rate.hourlyRate != null
-                    ? formatMoney(
-                        rate.hourlyRate,
-                        rate.currency || payrollCurrency,
-                        locale,
-                      )
-                    : t("setup.rateNotSet")}
-                </TableCell>
-                <TableCell className="px-4 py-3 text-sm text-[#C9B7A0]">
-                  {t("setup.companyPolicy")}
-                </TableCell>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="px-4 py-3">{t("setup.role")}</TableHead>
+                <TableHead className="px-4 py-3">
+                  {t("setup.hourlyRate")}
+                </TableHead>
+                <TableHead className="px-4 py-3">
+                  {t("setup.rateSource")}
+                </TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        <div className="border-t border-[#F1DCC4]/10 px-4 py-3 text-xs leading-5 text-[#A98F75]">
-          {t("setup.roleRatesCompanyNote")}
-        </div>
-      </section>
+            </TableHeader>
+            <TableBody>
+              {teamPayroll.rolePayRates.map((rate) => (
+                <TableRow key={rate.jobTitle}>
+                  <TableCell className="px-4 py-3 text-sm font-medium">
+                    {t(`options.roles.${rate.jobTitle}`)}
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-sm text-[#C9B7A0]">
+                    {rate.hourlyRate != null
+                      ? formatMoney(
+                          rate.hourlyRate,
+                          rate.currency || payrollCurrency,
+                          locale,
+                        )
+                      : t("setup.rateNotSet")}
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-sm text-[#C9B7A0]">
+                    {t("setup.companyPolicy")}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <div className="border-t border-[#F1DCC4]/10 px-4 py-3 text-xs leading-5 text-[#A98F75]">
+            {t("setup.roleRatesCompanyNote")}
+          </div>
+        </section>
+      ) : null}
 
       <Dialog open={basicDialogOpen} onOpenChange={setBasicDialogOpen}>
         <DialogContent className={`${dialogContentClass} sm:max-w-lg`}>

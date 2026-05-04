@@ -5,22 +5,11 @@ import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { Analytics } from "@vercel/analytics/next";
-import { Lora, Klee_One } from "next/font/google";
 
-const lora = Lora({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const kleeOne = Klee_One({
-  subsets: ["latin"],
-  weight: ["400", "600"],
-});
-
-const fontMap = {
-  en: lora,
-  vi: lora,
-  ja: kleeOne,
+const fontMap: Record<string, string> = {
+  en: 'Lora, Georgia, "Times New Roman", serif',
+  vi: 'Lora, Georgia, "Times New Roman", serif',
+  ja: '"Klee One", "Hiragino Mincho ProN", "Yu Mincho", serif',
 };
 
 export const metadata: Metadata = {
@@ -84,12 +73,12 @@ export default async function RootLayout({
     notFound();
   }
 
-  const font = fontMap[locale as keyof typeof fontMap] || lora;
+  const fontFamily = fontMap[locale] ?? fontMap.en;
 
   return (
     <html lang={locale} suppressHydrationWarning>
       <body
-        style={{ fontFamily: font.style.fontFamily }}
+        style={{ fontFamily }}
         className="antialiased bg-background"
       >
         <NextIntlClientProvider locale={locale}>

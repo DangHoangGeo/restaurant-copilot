@@ -75,11 +75,13 @@ CREATE TABLE public.employee_qr_credentials (
     restaurant_id uuid NOT NULL,
     employee_id uuid NOT NULL,
     token text NOT NULL,
+    manual_code text,
     is_active boolean DEFAULT true NOT NULL,
     issued_at timestamp with time zone DEFAULT now() NOT NULL,
     expires_at timestamp with time zone,
     rotated_by uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT employee_qr_credentials_manual_code_format CHECK (((manual_code IS NULL) OR (manual_code ~ '^[A-Z0-9]{6}$'::text)))
 );
 
 CREATE TABLE public.branch_salary_month_closes (
@@ -94,6 +96,28 @@ CREATE TABLE public.branch_salary_month_closes (
     closed_at timestamp with time zone DEFAULT now() NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT branch_salary_month_closes_month_key_check CHECK ((month_key ~ '^\d{4}-\d{2}$'::text))
+);
+
+CREATE TABLE public.branch_salary_employee_payments (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    restaurant_id uuid NOT NULL,
+    employee_id uuid NOT NULL,
+    month_key text NOT NULL,
+    approved_hours numeric(10,2) DEFAULT 0 NOT NULL,
+    hourly_rate numeric(10,2),
+    base_salary numeric(12,2) DEFAULT 0 NOT NULL,
+    bonus_amount numeric(12,2) DEFAULT 0 NOT NULL,
+    salary_total numeric(12,2) DEFAULT 0 NOT NULL,
+    currency text DEFAULT 'JPY'::text NOT NULL,
+    comment text,
+    expense_id uuid,
+    paid_by uuid,
+    paid_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT branch_salary_employee_payments_bonus_nonnegative CHECK ((bonus_amount >= (0)::numeric)),
+    CONSTRAINT branch_salary_employee_payments_month_key_check CHECK ((month_key ~ '^\d{4}-\d{2}$'::text)),
+    CONSTRAINT branch_salary_employee_payments_salary_nonnegative CHECK ((salary_total >= (0)::numeric))
 );
 
 CREATE TABLE public.restaurant_role_pay_rates (

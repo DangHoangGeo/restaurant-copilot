@@ -12,11 +12,14 @@ import { z } from 'zod';
 export const scanEventSchema = z.object({
   // The secure token encoded in the employee's QR code
   credential_token: z.string().min(1, 'Credential token is required'),
-  // Explicit scan intent — the endpoint no longer infers check-in vs check-out
-  // from the absence of check_out_time on an existing record.
+  // Explicit branch context from branch-scoped manager screens. This avoids
+  // relying only on the active-branch cookie during multi-branch operation.
+  restaurant_id: z.string().uuid().optional(),
+  // Optional manager-selected override. When omitted, the endpoint infers the
+  // next action from today's existing immutable events.
   scan_type: z.enum(['check_in', 'check_out'], {
     errorMap: () => ({ message: "scan_type must be 'check_in' or 'check_out'" }),
-  }),
+  }).optional(),
 });
 
 export type ScanEventInput = z.infer<typeof scanEventSchema>;
