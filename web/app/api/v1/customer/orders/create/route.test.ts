@@ -16,9 +16,14 @@ jest.mock("@/lib/server/rateLimit", () => ({
 jest.mock("@/lib/logger", () => ({
   logger: {
     error: jest.fn(),
+    warn: jest.fn(),
   },
   startPerformanceTimer: jest.fn(),
   endPerformanceTimer: jest.fn().mockResolvedValue(undefined),
+}));
+
+jest.mock("@/lib/server/jobs", () => ({
+  dispatchBackgroundJob: jest.fn().mockResolvedValue(undefined),
 }));
 
 import { NextRequest } from "next/server";

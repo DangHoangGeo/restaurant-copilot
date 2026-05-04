@@ -6,6 +6,11 @@ import {
   getRootDashboardAccess,
 } from "@/lib/server/organizations/root-dashboard";
 import { createClient } from "@/lib/supabase/server";
+import { createPasswordVerifierClient } from "@/lib/server/auth/password-verifier";
+import {
+  createPendingTwoFactorSessionToken,
+  setPendingTwoFactorSessionCookie,
+} from "@/lib/server/auth/two-factor-challenge";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { verifyRecaptchaToken } from "@/lib/utils/captcha";
 import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
@@ -33,6 +38,19 @@ function buildPlatformRedirectUrl(req: NextRequest, locale: string): string {
   return `${rootOrigin}/${locale}/platform`;
 }
 
+async function persistSupabaseSession(params: {
+  accessToken: string;
+  refreshToken: string;
+}): Promise<string | null> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.setSession({
+    access_token: params.accessToken,
+    refresh_token: params.refreshToken,
+  });
+
+  return error?.message ?? null;
+}
+
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for") || "unknown";
   try {
@@ -54,9 +72,9 @@ export async function POST(req: NextRequest) {
     if (!captchaValid) {
       return new Response("Invalid CAPTCHA", { status: 400 });
     }
-    const supabase = await createClient();
-    // Authenticate user with Supabase
-    const { data, error: authError } = await supabase.auth.signInWithPassword({
+    const loginClient = createPasswordVerifierClient();
+    // Authenticate without writing Supabase cookies until approval and 2FA checks pass.
+    const { data, error: authError } = await loginClient.auth.signInWithPassword({
       email,
       password,
     });
@@ -102,6 +120,26 @@ export async function POST(req: NextRequest) {
 
     if (platformAdmin) {
       const locale = resolveLocaleFromRequest(req);
+      if (!data.session?.access_token || !data.session?.refresh_token) {
+        return new Response("Authentication failed: No session data", {
+          status: 401,
+        });
+      }
+
+      const sessionError = await persistSupabaseSession({
+        accessToken: data.session.access_token,
+        refreshToken: data.session.refresh_token,
+      });
+
+      if (sessionError) {
+        await logEvent({
+          level: "ERROR",
+          endpoint: "/api/v1/auth/login",
+          message: `Failed to persist platform admin session: ${sessionError}`,
+          metadata: { ip, userId: data.user.id },
+        });
+        return new Response("Failed to establish session", { status: 500 });
+      }
 
       await logEvent({
         level: "INFO",
@@ -123,7 +161,7 @@ export async function POST(req: NextRequest) {
 
     // Fetch user's restaurant_id and subdomain
     // 1. Get the user's restaurant_id - handle potential duplicates
-    const { data: userRecords, error } = await supabase
+    const { data: userRecords, error } = await supabaseAdmin
       .from("users")
       .select("restaurant_id, two_factor_enabled, role")
       .eq("id", data.user.id);
@@ -144,49 +182,15 @@ export async function POST(req: NextRequest) {
     let restaurantId;
 
     if (!userRecords || userRecords.length === 0) {
-      // User record not found in users table - this might be a query issue, let's try again with admin client
+      // User record not found in users table. Check auth metadata for fallback creation.
       await logEvent({
         level: "WARN",
         endpoint: "/api/v1/auth/login",
-        message:
-          "No user record found with regular client, trying admin client",
+        message: "No user record found, checking auth metadata",
         metadata: { ip, userId: data.user.id },
       });
 
-      // Try with admin client in case there are RLS issues
-      const { data: adminUserRecords, error: adminError } = await supabaseAdmin
-        .from("users")
-        .select("restaurant_id, two_factor_enabled, role")
-        .eq("id", data.user.id);
-
-      if (!adminError && adminUserRecords && adminUserRecords.length > 0) {
-        await logEvent({
-          level: "INFO",
-          endpoint: "/api/v1/auth/login",
-          message: "Found user record with admin client",
-          metadata: {
-            ip,
-            userId: data.user.id,
-            recordCount: adminUserRecords.length,
-          },
-        });
-
-        userRecord = adminUserRecords[0];
-        restaurantId = userRecord?.restaurant_id;
-      } else {
-        // Still no user record found - check if we can create it from auth metadata
-        await logEvent({
-          level: "WARN",
-          endpoint: "/api/v1/auth/login",
-          message:
-            "No user record found even with admin client, checking auth metadata for fallback creation",
-          metadata: {
-            ip,
-            userId: data.user.id,
-            adminError: adminError?.message,
-          },
-        });
-
+      {
         // Check if user has restaurant metadata from registration
         const authRestaurantId = data.user.app_metadata?.restaurant_id;
         const authRole = data.user.app_metadata?.role;
@@ -288,13 +292,12 @@ export async function POST(req: NextRequest) {
             endpoint: "/api/v1/auth/login",
             message:
               "No user record found and unable to create from auth metadata",
-            metadata: {
-              ip,
-              userId: data.user.id,
-              hasAuthMetadata: !!authRestaurantId,
-              adminQueryError: adminError?.message,
-            },
-          });
+              metadata: {
+                ip,
+                userId: data.user.id,
+                hasAuthMetadata: !!authRestaurantId,
+              },
+            });
           return new Response(
             "User record not found. Please contact support or re-register your account.",
             { status: 404 },
@@ -334,7 +337,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 2. Get the restaurant's subdomain and approval status
-    const { data: restaurant, error: restError } = await supabase
+    const { data: restaurant, error: restError } = await supabaseAdmin
       .from("restaurants")
       .select(
         "subdomain, default_language, is_verified, is_active, suspended_at",
@@ -358,15 +361,11 @@ export async function POST(req: NextRequest) {
     const restaurantSubdomain = restaurant.subdomain;
     const defaultLanguage = restaurant.default_language || "en";
 
-    // No two_factor_enabled check for now, directly proceed to login.
-    // if (userRecord.two_factor_enabled && userRecord.role === "owner") {
-    //   // Handle 2FA logic if necessary, e.g., by returning a different response
-    //   // or setting a temporary cookie and redirecting to a 2FA verification page.
-    //   // For now, we assume 2FA is handled elsewhere or not strictly enforced at this step.
-    // }
-
-    // JWT token generation and auth_token cookie are removed.
-    // Supabase client's signInWithPassword handles session cookies.
+    if (!data.session?.access_token || !data.session?.refresh_token) {
+      return new Response("Authentication failed: No session data", {
+        status: 401,
+      });
+    }
 
     const isDevelopment = process.env.NEXT_PRIVATE_DEVELOPMENT === "true";
     const productionUrl =
@@ -420,12 +419,44 @@ export async function POST(req: NextRequest) {
         )
       : buildBranchDashboardUrl(appSubdomain, defaultLanguage);
 
+    if (userRecord.two_factor_enabled) {
+      const pendingToken = await createPendingTwoFactorSessionToken({
+        userId: data.user.id,
+        restaurantId,
+        accessToken: data.session.access_token,
+        refreshToken: data.session.refresh_token,
+        redirectUrl,
+      });
+      const twoFactorUrl = `/${defaultLanguage}/two-factor`;
+      const response = NextResponse.json({
+        message: "Two-factor authentication required",
+        twoFactorRequired: true,
+        redirectUrl: twoFactorUrl,
+      });
+      setPendingTwoFactorSessionCookie(response, pendingToken);
+      return response;
+    }
+
+    const sessionError = await persistSupabaseSession({
+      accessToken: data.session.access_token,
+      refreshToken: data.session.refresh_token,
+    });
+
+    if (sessionError) {
+      await logEvent({
+        level: "ERROR",
+        endpoint: "/api/v1/auth/login",
+        message: `Failed to persist user session: ${sessionError}`,
+        metadata: { ip, userId: data.user.id },
+      });
+      return new Response("Failed to establish session", { status: 500 });
+    }
+
     const response = NextResponse.json({
       message: "Login successful",
       subdomain: restaurantSubdomain,
       redirectUrl: redirectUrl,
     });
-    // response.headers.set("Set-Cookie", cookie); // Removed: Supabase handles its own session cookies
     return response;
   } catch (error: unknown) {
     let message = "An unknown error occurred";

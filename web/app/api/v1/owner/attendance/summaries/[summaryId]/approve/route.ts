@@ -17,6 +17,8 @@ import { getUserFromRequest } from '@/lib/server/getUserFromRequest';
 import { USER_ROLES } from '@/lib/constants';
 import { approveSummarySchema } from '@/lib/server/attendance/schemas';
 import { approveSummary } from '@/lib/server/attendance/service';
+import { buildAuthorizationService } from '@/lib/server/authorization/service';
+import { resolveOrgContext } from '@/lib/server/organizations/service';
 
 const paramsSchema = z.object({
   summaryId: z.string().uuid('Invalid summary ID'),
@@ -29,11 +31,6 @@ export async function POST(
   const user = await getUserFromRequest();
   if (!user?.restaurantId || !user.userId) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  const allowed = [USER_ROLES.OWNER, USER_ROLES.MANAGER];
-  if (!allowed.includes(user.role as 'owner' | 'manager')) {
-    return NextResponse.json({ error: 'Forbidden: managers and owners only' }, { status: 403 });
   }
 
   const resolvedParams = await params;
@@ -58,9 +55,33 @@ export async function POST(
   }
 
   try {
+    const ctx = await resolveOrgContext();
+    const authz = buildAuthorizationService(ctx);
+    const requestedRestaurantId =
+      typeof body === 'object' && body !== null && 'restaurant_id' in body
+        ? (body as { restaurant_id?: unknown }).restaurant_id
+        : undefined;
+    const restaurantId =
+      typeof requestedRestaurantId === 'string'
+        ? requestedRestaurantId
+        : user.restaurantId;
+
+    if (typeof requestedRestaurantId === 'string' && ctx) {
+      if (!authz?.can('attendance_approvals') || !authz.canAccessRestaurant(requestedRestaurantId)) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+    } else if (typeof requestedRestaurantId === 'string' && requestedRestaurantId !== user.restaurantId) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    } else {
+      const allowed = [USER_ROLES.OWNER, USER_ROLES.MANAGER];
+      if (!allowed.includes(user.role as 'owner' | 'manager')) {
+        return NextResponse.json({ error: 'Forbidden: managers and owners only' }, { status: 403 });
+      }
+    }
+
     const updated = await approveSummary({
       summaryId: paramsParsed.data.summaryId,
-      restaurantId: user.restaurantId,
+      restaurantId,
       actorUserId: user.userId,
       input: bodyParsed.data,
     });

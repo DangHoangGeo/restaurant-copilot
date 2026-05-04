@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
   buildAuthorizationService,
+  forbidden,
   requireOrgContext,
   requirePermission,
 } from "@/lib/server/authorization/service";
+import { getEmployeeBankAccountNumber } from "@/lib/server/organizations/queries";
 import { resolveOrgContext } from "@/lib/server/organizations/service";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -52,6 +54,81 @@ const profileKeys = [
   "tax_social_number",
   "insurance_number",
 ] as const;
+
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ employeeId: string }> },
+) {
+  const ctx = await resolveOrgContext();
+  const ctxError = requireOrgContext(ctx);
+  if (ctxError) return ctxError;
+
+  const authz = buildAuthorizationService(ctx);
+  if (!authz?.can("employees") && !authz?.can("finance_exports")) {
+    return forbidden("Requires employee or finance permission");
+  }
+
+  const { employeeId } = await params;
+  const { data: employee, error: employeeError } = await supabaseAdmin
+    .from("employees")
+    .select(
+      "id, role, user_id, restaurant_id, is_active, created_at, restaurants(id, name, subdomain), users:users!employees_user_id_fkey(id, email, name), employee_private_profiles(gender, phone, contact_email, address, facebook_url, bank_name, bank_branch_name, bank_account_type, bank_account_holder, tax_social_number, insurance_number)",
+    )
+    .eq("id", employeeId)
+    .maybeSingle();
+
+  if (employeeError || !employee) {
+    return NextResponse.json({ error: "Employee not found" }, { status: 404 });
+  }
+
+  if (!ctx!.accessibleRestaurantIds.includes(employee.restaurant_id as string)) {
+    return NextResponse.json({ error: "Access denied" }, { status: 403 });
+  }
+
+  const restaurant = Array.isArray(employee.restaurants)
+    ? employee.restaurants[0]
+    : employee.restaurants;
+  const user = Array.isArray(employee.users) ? employee.users[0] : employee.users;
+  const profile = Array.isArray(employee.employee_private_profiles)
+    ? employee.employee_private_profiles[0]
+    : employee.employee_private_profiles;
+
+  const bankAccountNumber = await getEmployeeBankAccountNumber(employeeId);
+
+  return NextResponse.json({
+    employee: {
+      employee_id: employee.id,
+      user_id: employee.user_id,
+      name: user?.name ?? "",
+      email: user?.email ?? "",
+      job_title: employee.role,
+      restaurant_id: employee.restaurant_id,
+      restaurant_name: restaurant?.name ?? "",
+      restaurant_subdomain: restaurant?.subdomain ?? "",
+      is_active: employee.is_active,
+      created_at: employee.created_at,
+      private_profile: profile
+        ? {
+            ...profile,
+            bank_account_number: bankAccountNumber,
+          }
+        : {
+            gender: null,
+            phone: null,
+            contact_email: null,
+            address: null,
+            facebook_url: null,
+            bank_name: null,
+            bank_branch_name: null,
+            bank_account_type: null,
+            bank_account_number: bankAccountNumber,
+            bank_account_holder: null,
+            tax_social_number: null,
+            insurance_number: null,
+          },
+    },
+  });
+}
 
 export async function PATCH(
   req: NextRequest,

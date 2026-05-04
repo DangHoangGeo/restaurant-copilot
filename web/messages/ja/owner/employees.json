@@ -13,6 +13,268 @@
     },
     "scanExceptionWarning": "勤怠に例外が検出されました — 「承認」タブで確認してください。"
   },
+  "branchWorkspace": {
+    "eyebrow": "店舗チーム",
+    "subdomainFallback": "店舗ワークスペース",
+    "views": {
+      "label": "スタッフ管理ビュー",
+      "today": "今日",
+      "schedule": "シフト",
+      "hours": "日次勤怠",
+      "performance": "実績",
+      "scanner": "QRスキャン",
+      "staff": "従業員管理"
+    },
+    "tabs": {
+      "attendance": "勤怠",
+      "payroll": "給与準備",
+      "schedule": "スケジュール",
+      "directory": "名簿"
+    },
+    "actions": {
+      "add": "スタッフ追加",
+      "view": "詳細",
+      "cancel": "キャンセル",
+      "close": "閉じる",
+      "sendInvite": "招待を送信",
+      "openOwnerPayroll": "給与経費を記録",
+      "scanStaffQr": "スタッフQRをスキャン"
+    },
+    "metrics": {
+      "staff": "スタッフ",
+      "staffHint": "この店舗の名簿",
+      "approved": "承認済み時間",
+      "approvedHint": "給与経費に反映可能",
+      "pending": "未承認時間",
+      "pendingHint": "{count} 件のサマリー確認が必要",
+      "payroll": "給与見込み",
+      "payrollHint": "承認済み時間 × 役職別時給",
+      "needsRates": "時給設定が必要",
+      "missingRates": "未設定の時給: {roles}"
+    },
+    "filters": {
+      "search": "この店舗を検索"
+    },
+    "today": {
+      "eyebrow": "今日",
+      "title": "今日のシフト",
+      "hint": "{date} のシフト、出勤、退勤状況です。",
+      "loadError": "今日の勤怠を読み込めませんでした。",
+      "refresh": "状況を更新",
+      "statusTitle": "シフト状況",
+      "nextTitle": "その他のスタッフ業務",
+      "scheduled": "予定",
+      "checkedIn": "出勤済み",
+      "checkedOut": "退勤済み",
+      "reviewPending": "{count} 件の日次勤怠を確認",
+      "openSchedule": "月間シフトを開く",
+      "openKiosk": "打刻キオスクを開く",
+      "openHours": "日次勤怠を承認",
+      "openPerformance": "月間実績を見る",
+      "empty": "今日のシフトはありません。",
+      "table": {
+        "shift": "シフト",
+        "checkIn": "出勤",
+        "checkOut": "退勤"
+      },
+      "status": {
+        "scheduled": "予定",
+        "checkedIn": "出勤中",
+        "checkedOut": "退勤",
+        "exception": "例外",
+        "notRecorded": "未スキャン"
+      }
+    },
+    "scheduleCalendar": {
+      "eyebrow": "月間シフト",
+      "title": "シフトカレンダー",
+      "hint": "人員判断は週表示で行い、月表示で日付全体を確認します。",
+      "demandTitle": "完了注文の需要",
+      "demandHint": "濃い時間帯ほど、選択中の月に完了注文が多かった時間です。",
+      "weekView": "週表示",
+      "monthView": "月表示",
+      "previousWeek": "前の週",
+      "nextWeek": "次の週",
+      "weekRange": "{start} - {end}",
+      "demandSource": "この月の完了注文 {count} 件をもとに表示しています。",
+      "noDemandHistory": "この月はまだ完了注文の履歴がありません。",
+      "orders": "件",
+      "daySummary": "{shifts}件 · {staff}名",
+      "moreStaff": "ほか{count}件",
+      "shiftCount": "{count} 件",
+      "emptyDay": "シフトなし",
+      "off": "休み",
+      "gapCount": "不足 {count}",
+      "coverageReady": "準備OK",
+      "scheduledCount": "{count}名",
+      "covered": "充足",
+      "level": {
+        "normal": "通常",
+        "busyDinner": "夜ピーク",
+        "weekend": "週末"
+      }
+    },
+    "schedulePlanner": {
+      "eyebrow": "日別プラン",
+      "scheduledStaff": "予定スタッフ",
+      "shiftRows": "シフト数",
+      "coverage": "配置ガイド",
+      "gapSummary": "追加目安: {roles}",
+      "noGaps": "この日の基本配置は足りています。",
+      "addTitle": "定期シフトを追加",
+      "editTitle": "定期シフトを編集",
+      "recurringHint": "毎週{weekday}のシフトとして更新します。",
+      "busyWindow": "ピーク: {window}",
+      "start": "開始",
+      "end": "終了",
+      "add": "シフト追加",
+      "update": "シフト更新",
+      "edit": "編集",
+      "remove": "削除",
+      "formMissing": "スタッフと時間を選択してください。",
+      "saveError": "シフトを保存できませんでした。",
+      "addSuccess": "週間シフトに追加しました。",
+      "updateSuccess": "シフトを更新しました。",
+      "confirmRemove": "この定期シフトを週間スケジュールから削除しますか？",
+      "deleteError": "シフトを削除できませんでした。",
+      "deleteSuccess": "シフトを削除しました。",
+      "allStaffTitle": "この日の全スタッフ",
+      "notScheduled": "この日はシフトなし。",
+      "unscheduledCount": "{count} 名はこの日にシフトがありません。",
+      "noScheduledStaff": "この日に予定されているスタッフはいません。",
+      "lockedAfterCheckout": "このスタッフは本日すでに退勤済みのため、ここではシフト編集を非表示にしています。勤怠修正はオーナーの手動調整を使ってください。",
+      "todayScheduleLocked": "本日退勤済みのスタッフはここで再スケジュールできません。修正はオーナーの手動勤怠調整を使ってください。"
+    },
+    "performanceView": {
+      "eyebrow": "月間実績",
+      "title": "スタッフ実績",
+      "hint": "{month} の承認済み時間、未承認時間、給与準備です。"
+    },
+    "table": {
+      "staff": "スタッフ",
+      "role": "役職",
+      "approved": "承認済み",
+      "pending": "未承認",
+      "status": "状態",
+      "action": "操作",
+      "rate": "時給",
+      "scheduled": "予定",
+      "payroll": "給与",
+      "email": "メール",
+      "schedule": "予定",
+      "weekly": "週合計",
+      "missingRate": "時給未設定",
+      "needsRate": "時給が必要",
+      "off": "休み",
+      "noSchedule": "予定なし"
+    },
+    "payrollClose": {
+      "title": "給与経費",
+      "readyBody": "承認済み時間と時給を店舗の給与経費として記録できます。",
+      "pendingBody": "最終給与前に {count} 件の勤怠サマリー確認が必要です。"
+    },
+    "add": {
+      "title": "この店舗にスタッフを追加",
+      "description": "{branch} にスタッフを招待します。",
+      "name": "氏名",
+      "email": "メール",
+      "role": "役職"
+    },
+    "detail": {
+      "email": "メール",
+      "rate": "時給",
+      "approved": "承認済み時間",
+      "pending": "未承認時間",
+      "scheduled": "予定時間",
+      "payroll": "給与見込み",
+      "attendance": "チェックイン・アウト詳細",
+      "todayLabel": "今日 · {date}",
+      "hours": "時間",
+      "schedule": "週間スケジュール",
+      "noSchedule": "週間スケジュールは未設定です。"
+    },
+    "status": {
+      "active": "有効",
+      "inactive": "無効",
+      "ready": "準備完了",
+      "needsReview": "確認",
+      "exception": "例外",
+      "noData": "データなし"
+    },
+    "empty": {
+      "noEmployees": "この店舗・検索条件に一致するスタッフはいません。"
+    },
+    "weekdays": {
+      "1": "月",
+      "2": "火",
+      "3": "水",
+      "4": "木",
+      "5": "金",
+      "6": "土",
+      "7": "日"
+    },
+    "toasts": {
+      "addMissingFields": "スタッフ名とメールを入力してください。",
+      "addSuccess": "スタッフ招待を送信しました。",
+      "addError": "スタッフを追加できませんでした。",
+      "checkedIn": "出勤を記録しました。",
+      "checkedOut": "退勤を記録しました。"
+    },
+    "scanner": {
+      "eyebrow": "勤怠キオスク",
+      "title": "出勤・退勤スキャン",
+      "description": "このページをカウンターで開いたままにできます。スタッフはQRカードを読み取るか、スタッフカードの6文字コードを入力します。最初の読み取りは出勤、次の読み取りは退勤として記録されます。",
+      "openCamera": "カメラを開く",
+      "openContinuousCamera": "カメラを開いたままにする",
+      "cameraModeHint": "1回スキャンなら最初のボタンでiPadの電池を節約できます。連続してスタッフが来る時間だけ、開いたままモードを使ってください。",
+      "backToToday": "今日に戻る",
+      "keepOpen": "このページを一日開いたまま使えます。",
+      "manualCodeLabel": "6文字のスタッフコード",
+      "submitCode": "コードを送信",
+      "manualCodeError": "6文字のスタッフコードを入力してください。",
+      "resultHint": "読み取り後に成功またはエラー通知が表示されます。"
+    },
+    "staff": {
+      "eyebrow": "従業員管理",
+      "title": "従業員一覧とQRカード",
+      "description": "日々の店舗運営とは分けて、従業員情報、給与、週次シフト、勤怠QRカードを管理します。"
+    }
+  },
+  "dailyApproval": {
+    "eyebrow": "日次労働時間",
+    "title": "日次労働時間を承認",
+    "pendingHint": "{count} 件の承認待ちがあります",
+    "readyHint": "この日付の承認待ちはありません。",
+    "unknownStaff": "不明なスタッフ",
+    "loading": "日次労働時間を読み込み中...",
+    "empty": "この日付の労働時間サマリーはありません。",
+    "actions": {
+      "refresh": "更新",
+      "approve": "承認",
+      "reject": "却下",
+      "done": "完了"
+    },
+    "table": {
+      "staff": "スタッフ",
+      "checkIn": "出勤",
+      "checkOut": "退勤",
+      "hours": "時間",
+      "status": "状態",
+      "actions": "操作"
+    },
+    "status": {
+      "pending": "承認待ち",
+      "approved": "承認済み",
+      "rejected": "却下",
+      "correction_pending": "修正確認"
+    },
+    "toasts": {
+      "loadError": "日次労働時間を読み込めませんでした。",
+      "actionError": "日次労働時間を更新できませんでした。",
+      "approved": "労働時間を承認しました。",
+      "rejected": "労働時間を却下しました。"
+    }
+  },
   "list": {
     "title": "従業員管理",
     "actions": {
@@ -70,7 +332,8 @@
     "manager": "マネージャー",
     "chef": "シェフ",
     "server": "ホールスタッフ",
-    "cashier": "レジ係"
+    "cashier": "レジ係",
+    "part_time": "パートタイム"
   },
   "schedule": {
     "title": "週間スケジュール",
@@ -140,17 +403,23 @@
     "actions": {
       "issue": "QRコードを発行",
       "rotate": "QRコードを更新",
-      "rotating": "更新中..."
+      "rotating": "更新中...",
+      "download": "縦長PNGをダウンロード",
+      "downloading": "画像を作成中..."
     },
     "errors": {
       "loadFailed": "QRコードの読み込みに失敗しました。",
       "issueFailed": "QRコードの発行に失敗しました。",
-      "rotateFailed": "QRコードの更新に失敗しました。"
+      "rotateFailed": "QRコードの更新に失敗しました。",
+      "downloadFailed": "QRカード画像を作成できませんでした。"
     },
     "notifications": {
       "issued": "QRコードが発行されました。",
-      "rotated": "QRコードが更新されました。古いコードは無効です。"
-    }
+      "rotated": "QRコードが更新されました。古いコードは無効です。",
+      "downloaded": "勤怠QRカードをダウンロードしました。"
+    },
+    "businessCardHint": "勤怠用スタッフカード",
+    "manualCode": "手入力コード"
   },
   "summaries": {
     "title": "勤怠サマリー",
@@ -225,6 +494,13 @@
     },
     "notifications": {
       "scanSuccess": "QRコードのスキャンに成功しました。処理中...",
+      "scanComplete": "スキャンが完了しました。",
+      "alreadyCheckedOut": "このスタッフは本日すでに退勤済みです。必要な場合はオーナーに手動調整を依頼してください。",
+      "alreadyCheckedIn": "このスタッフは本日すでに出勤中です。退勤時にもう一度スキャンしてください。",
+      "notCheckedIn": "このスタッフは本日まだ出勤していません。",
+      "processingTitle": "スキャン処理中",
+      "successTitle": "勤怠を記録しました",
+      "errorTitle": "スキャン失敗",
       "scanApiError": "スキャン処理に失敗しました。QRコードを確認して再試行してください。"
     }
   },
@@ -242,6 +518,275 @@
       "loadEmployeesError": "従業員リストの読み込みに失敗しました。",
       "loadPerformanceError": "パフォーマンスデータの読み込みに失敗しました。",
       "errorTitle": "エラー"
+    }
+  },
+  "people": {
+    "common": {
+      "cancel": "キャンセル",
+      "close": "閉じる",
+      "save": "保存",
+      "edit": "編集",
+      "view": "表示",
+      "add": "追加",
+      "update": "更新",
+      "remove": "削除",
+      "manage": "管理",
+      "allBranches": "全店舗",
+      "noBranch": "店舗なし",
+      "active": "有効",
+      "inactive": "無効",
+      "activeStaff": "勤務中スタッフ",
+      "needsRates": "時給未設定",
+      "rateNeeded": "時給が必要",
+      "missing": "未設定",
+      "branch": "店舗",
+      "role": "役割",
+      "status": "状態",
+      "action": "操作",
+      "staff": "スタッフ"
+    },
+    "header": {
+      "eyebrow": "スタッフ",
+      "title": "会社スタッフ",
+      "staff": "スタッフ",
+      "access": "権限",
+      "invites": "招待"
+    },
+    "views": {
+      "directory": "一覧",
+      "schedule": "シフト",
+      "attendance": "日次時間",
+      "payroll": "給与",
+      "access": "権限"
+    },
+    "directory": {
+      "eyebrow": "一覧",
+      "title": "スタッフ一覧",
+      "add": "スタッフ追加",
+      "payroll": "給与",
+      "approved": "承認済み",
+      "pending": "未承認",
+      "branch": "店舗",
+      "search": "スタッフ検索",
+      "payrollBranch": "給与対象店舗",
+      "staff": "スタッフ",
+      "role": "役割",
+      "status": "状態",
+      "action": "操作",
+      "empty": "条件に一致するスタッフがいません。",
+      "forbidden": "この権限ではスタッフ記録を表示できません。"
+    },
+    "schedule": {
+      "noBranchTitle": "スタッフシフトを作る店舗を選択",
+      "noBranchBody": "シフト計画は店舗単位です。オーナーは管理画面内でそのまま操作できます。",
+      "eyebrow": "シフト",
+      "title": "{branch}のスタッフ計画",
+      "hint": "まずピーク時間で人員を見て、変更が必要な日だけ開きます。",
+      "demandTitle": "完了注文の需要",
+      "demandHint": "濃い時間帯ほど、選択中の月に完了注文が多かった時間です。",
+      "weekView": "週表示",
+      "monthView": "月表示",
+      "previousWeek": "前の週",
+      "nextWeek": "次の週",
+      "weekRange": "{start} - {end}",
+      "demandSource": "この月の完了注文 {count} 件をもとに表示しています。",
+      "noDemandHistory": "この月はまだ完了注文の履歴がありません。",
+      "orders": "件",
+      "weekend": "週末",
+      "busy": "混雑",
+      "normal": "通常",
+      "shifts": "{count}件",
+      "gaps": "{count}不足",
+      "coverageReady": "準備OK",
+      "scheduledCount": "{count}名",
+      "daySummary": "{shifts}件 · {staff}名",
+      "moreStaff": "ほか{count}件",
+      "emptyDay": "この日の予定スタッフはいません。",
+      "off": "休み",
+      "busyWindow": "ピーク: {window}",
+      "covered": "充足",
+      "modalDescription": "{branch}の{weekday}の繰り返しシフトを編集します。",
+      "scheduledStaff": "予定スタッフ",
+      "shiftRows": "シフト数",
+      "needRoles": "{roles} が必要",
+      "coverageMet": "必要人数を満たしています。",
+      "editShift": "シフト編集",
+      "addShift": "シフト追加",
+      "staff": "スタッフ",
+      "start": "開始",
+      "end": "終了",
+      "allStaff": "この日の全スタッフ",
+      "scheduled": "予定あり",
+      "available": "追加可能",
+      "availableNote": "現在の週間テンプレートでは追加可能です。休暇や承認済み休みは今後の空き状況テーブルで扱います。",
+      "availableCount": "{count}名が現在の週間テンプレートで追加可能です。",
+      "selectMissing": "店舗、日付、スタッフ、シフト時間を選択してください",
+      "saveError": "シフトを保存できませんでした",
+      "updateSuccess": "シフトを更新しました",
+      "addSuccess": "シフトを追加しました",
+      "confirmRemove": "この繰り返しシフトを削除しますか？",
+      "deleteError": "シフトを削除できませんでした",
+      "deleteSuccess": "シフトを削除しました",
+      "weekdaysLong": [
+        "月曜日",
+        "火曜日",
+        "水曜日",
+        "木曜日",
+        "金曜日",
+        "土曜日",
+        "日曜日"
+      ],
+      "weekdaysShort": ["月", "火", "水", "木", "金", "土", "日"]
+    },
+    "attendance": {
+      "eyebrow": "日次時間",
+      "title": "勤務時間の確認と承認",
+      "branchScope": "店舗: {branch}",
+      "selectBranch": "勤務時間を確認する店舗を選択してください。"
+    },
+    "payroll": {
+      "eyebrow": "給与",
+      "title": "スタッフ別給与支払い",
+      "description": "承認済み時間、時給、ボーナス、メモを確認して、スタッフごとに支払いを記録します。",
+      "estimated": "給与見込み",
+      "approved": "承認済み",
+      "pending": "未承認",
+      "month": "月",
+      "staff": "スタッフ",
+      "scheduled": "予定",
+      "salary": "給与",
+      "status": "状態",
+      "action": "操作",
+      "paid": "支払い済み",
+      "unpaid": "未払い",
+      "markPaid": "支払い済みにする",
+      "viewDetail": "詳細を見る",
+      "closePayment": "支払いを締める",
+      "empty": "給与を準備するには店舗と月を選択してください。",
+      "selectBranchFirst": "先に店舗と月を選択してください。",
+      "permissionNeeded": "給与支払いの記録には財務権限が必要です。",
+      "approveHoursFirst": "支払い済みにする前に勤務時間を承認してください。",
+      "error": "給与支払いを記録できませんでした",
+      "success": "給与支払いを記録しました",
+      "setRatesFirst": "支払い済みにする前に {roles} の時給を設定してください。"
+    },
+    "payment": {
+      "title": "給与を支払い済みにする",
+      "description": "承認済み時間を確認し、必要ならボーナスを追加して給与費用を記録します。",
+      "recordsTitle": "月次記録",
+      "bankTitle": "支払い情報",
+      "bankName": "銀行",
+      "bankBranch": "支店",
+      "accountType": "口座種別",
+      "accountHolder": "口座名義",
+      "contactEmail": "連絡先メール",
+      "accountNumber": "口座番号",
+      "accountNumberProtected": "安全に保存済み",
+      "noPaymentInfo": "未設定",
+      "paidSummary": "支払い済み給与",
+      "closeSummary": "給与締め",
+      "approvedHours": "承認済み時間",
+      "baseSalary": "基本給与",
+      "bonus": "ボーナス",
+      "comment": "メモ",
+      "commentPlaceholder": "振込番号、ボーナス理由、オーナーメモ",
+      "total": "記録する合計",
+      "paidAtLabel": "支払日時",
+      "paidAt": "{date} に支払い済み",
+      "expenseRecorded": "給与経費を記録済みです。",
+      "noRecords": "この月の日次勤務記録はありません。",
+      "taxAmount": "税額",
+      "taxNotRecorded": "未記録",
+      "table": {
+        "date": "日付",
+        "checkIn": "出勤",
+        "checkOut": "退勤",
+        "hours": "時間",
+        "status": "状態",
+        "notes": "メモ"
+      },
+      "status": {
+        "pending": "未承認",
+        "approved": "承認済み",
+        "rejected": "却下",
+        "correction_pending": "修正待ち"
+      }
+    },
+    "add": {
+      "title": "スタッフ追加",
+      "description": "店舗スタッフの招待を送信します。",
+      "name": "名前",
+      "email": "メール",
+      "branch": "店舗",
+      "role": "役割",
+      "send": "招待を送信",
+      "missing": "スタッフ名とメールを入力してください",
+      "error": "スタッフを追加できませんでした",
+      "success": "スタッフ招待を送信しました"
+    },
+    "access": {
+      "eyebrow": "権限",
+      "title": "オーナーとマネージャー権限",
+      "cardTitle": "権限",
+      "cardHint": "オーナー、財務、マネージャー",
+      "noBranches": "店舗なし",
+      "allBranches": "全店舗",
+      "pendingInvite": "{count}件の保留中招待",
+      "pendingInvites": "{count}件の保留中招待",
+      "branchStaffing": "店舗別スタッフ",
+      "staff": "スタッフ",
+      "employeeForbidden": "この権限ではアクセス管理はできますが、スタッフ給与は表示できません。",
+      "manageTitle": "会社権限を管理"
+    },
+    "detail": {
+      "profileTitle": "従業員プロフィール",
+      "workingHours": "勤務時間",
+      "rights": "権限",
+      "reviewDailyHours": "ここで日次時間を確認",
+      "selectBranchForHours": "このスタッフの店舗を選択すると月次時間を表示できます。",
+      "useBranch": "{branch}を使う",
+      "fields": {
+        "name": "名前",
+        "gender": "性別",
+        "phone": "電話",
+        "contact_email": "連絡先メール",
+        "email": "メール",
+        "address": "住所",
+        "facebook_url": "Facebook",
+        "bank_name": "銀行",
+        "bank_branch_name": "銀行支店",
+        "bank_account_type": "口座種別",
+        "bank_account_number": "口座番号",
+        "bank_account_holder": "口座名義",
+        "tax_social_number": "税番号",
+        "insurance_number": "保険番号",
+        "month": "月",
+        "rate": "時給",
+        "scheduled": "予定",
+        "approved": "承認済み",
+        "pending": "未承認",
+        "salary": "給与"
+      },
+      "loadError": "従業員の支払い情報を読み込めませんでした",
+      "saveError": "プロフィールを保存できませんでした",
+      "saveSuccess": "スタッフプロフィールを保存しました"
+    },
+    "detailPage": {
+      "eyebrow": "従業員記録",
+      "title": "従業員詳細",
+      "back": "スタッフ一覧へ戻る",
+      "status": "勤務状態",
+      "joined": "入社日",
+      "profile": "従業員プロフィール",
+      "paymentInfo": "支払い情報",
+      "workingHistory": "勤務履歴",
+      "roleHistory": "役割履歴",
+      "roleSince": "{date} から現在の役割",
+      "roleHistoryNote": "役割変更の監査履歴はまだ利用できません。役割履歴テーブルを追加するまでは、現在の役割と入社日を表示します。",
+      "paymentHistory": "支払い履歴",
+      "noPayments": "この従業員の給与支払いはまだ記録されていません。",
+      "portal": "従業員ポータル",
+      "portalBody": "この従業員アカウントは将来のスタッフポータルIDです。スタッフはオーナー専用操作なしで、プロフィール、勤務履歴、給与支払い、税額を確認できるようにします。"
     }
   }
 }

@@ -69,6 +69,8 @@ export default async function ControlBranchDetailPage({
   const canViewFinance = canViewFinanceIncome || canViewFinanceSpending;
   const canCloseFinance =
     ctx.member.role === "founder_full_control" && canExportFinance;
+  const canViewTeam = Boolean(authz?.can("employees"));
+  const canManageEmployees = canViewTeam;
 
   const [branchResult, employees, overview] = await Promise.all([
     supabaseAdmin
@@ -78,8 +80,10 @@ export default async function ControlBranchDetailPage({
       )
       .eq("id", branchId)
       .single(),
-    listOrganizationEmployees([branchId]),
-    getBranchOverview(branchId, ctx.organization.timezone, locale),
+    canViewTeam ? listOrganizationEmployees([branchId]) : Promise.resolve([]),
+    getBranchOverview(branchId, ctx.organization.timezone, locale, {
+      includeEmployeeCount: canViewTeam,
+    }),
   ]);
 
   if (branchResult.error || !branchResult.data) {
@@ -87,17 +91,19 @@ export default async function ControlBranchDetailPage({
   }
 
   const branch = branchResult.data as BranchSettings;
-  const teamPayroll = await getBranchTeamPayrollData({
-    branchId,
-    employees,
-    timezone: branch.timezone ?? ctx.organization.timezone,
-    currency: branch.currency ?? ctx.organization.currency,
-  });
+  const teamPayroll = canViewTeam
+    ? await getBranchTeamPayrollData({
+        branchId,
+        employees,
+        timezone: branch.timezone ?? ctx.organization.timezone,
+        currency: branch.currency ?? ctx.organization.currency,
+      })
+    : null;
   const rawTab = sp.tab;
   const activeTab: BranchDetailTab =
     rawTab === "finance" && canViewFinance
       ? "finance"
-      : rawTab === "team"
+      : rawTab === "team" && canViewTeam
         ? "team"
         : rawTab === "setup"
           ? "setup"
@@ -135,7 +141,6 @@ export default async function ControlBranchDetailPage({
   return (
     <ControlBranchDetailClient
       branch={branch}
-      employees={employees}
       overview={overview}
       teamPayroll={teamPayroll}
       initialTab={activeTab}
@@ -151,6 +156,8 @@ export default async function ControlBranchDetailPage({
       canViewFinanceIncome={canViewFinanceIncome}
       canViewFinanceSpending={canViewFinanceSpending}
       canManageExpenses={canManageExpenses}
+      canViewTeam={canViewTeam}
+      canManageEmployees={canManageEmployees}
       financeDetail={financeDetail}
     />
   );

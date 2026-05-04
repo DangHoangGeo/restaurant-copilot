@@ -13,6 +13,268 @@
     },
     "scanExceptionWarning": "Phát hiện ngoại lệ chấm công — vui lòng kiểm tra tab Phê duyệt."
   },
+  "branchWorkspace": {
+    "eyebrow": "Nhân sự chi nhánh",
+    "subdomainFallback": "Không gian chi nhánh",
+    "views": {
+      "label": "Các chế độ quản lý nhân viên",
+      "today": "Hôm nay",
+      "schedule": "Lịch",
+      "hours": "Giờ hằng ngày",
+      "performance": "Hiệu suất",
+      "scanner": "Quét QR",
+      "staff": "Hồ sơ nhân viên"
+    },
+    "tabs": {
+      "attendance": "Chấm công",
+      "payroll": "Trả lương",
+      "schedule": "Lịch",
+      "directory": "Danh sách"
+    },
+    "actions": {
+      "add": "Thêm nhân viên",
+      "view": "Xem",
+      "cancel": "Hủy",
+      "close": "Đóng",
+      "sendInvite": "Gửi lời mời",
+      "openOwnerPayroll": "Ghi chi phí lương",
+      "scanStaffQr": "Quét QR nhân viên"
+    },
+    "metrics": {
+      "staff": "Nhân viên",
+      "staffHint": "Danh sách của chi nhánh",
+      "approved": "Giờ đã duyệt",
+      "approvedHint": "Sẵn sàng ghi chi phí lương",
+      "pending": "Giờ chờ duyệt",
+      "pendingHint": "{count} tổng hợp cần xem xét",
+      "payroll": "Lương ước tính",
+      "payrollHint": "Giờ đã duyệt nhân với lương theo vai trò",
+      "needsRates": "Cần lương giờ",
+      "missingRates": "Thiếu lương giờ: {roles}"
+    },
+    "filters": {
+      "search": "Tìm trong chi nhánh này"
+    },
+    "today": {
+      "eyebrow": "Hôm nay",
+      "title": "Lịch hôm nay",
+      "hint": "Ca làm, giờ vào và giờ ra của {date}.",
+      "loadError": "Không thể tải chấm công hôm nay.",
+      "refresh": "Làm mới trạng thái",
+      "statusTitle": "Trạng thái ca",
+      "nextTitle": "Việc nhân sự khác",
+      "scheduled": "Theo lịch",
+      "checkedIn": "Đã vào ca",
+      "checkedOut": "Đã tan ca",
+      "reviewPending": "Duyệt {count} dòng ngày",
+      "openSchedule": "Mở lịch theo tháng",
+      "openKiosk": "Mở màn hình chấm công",
+      "openHours": "Duyệt giờ hằng ngày",
+      "openPerformance": "Xem hiệu suất tháng",
+      "empty": "Hôm nay chưa có ca nào.",
+      "table": {
+        "shift": "Ca",
+        "checkIn": "Giờ vào",
+        "checkOut": "Giờ ra"
+      },
+      "status": {
+        "scheduled": "Theo lịch",
+        "checkedIn": "Đang làm",
+        "checkedOut": "Đã ra",
+        "exception": "Ngoại lệ",
+        "notRecorded": "Chưa quét"
+      }
+    },
+    "scheduleCalendar": {
+      "eyebrow": "Lịch tháng",
+      "title": "Lịch ca làm",
+      "hint": "Dùng chế độ tuần để quyết định nhân sự, rồi xem tháng để kiểm tra toàn bộ lịch.",
+      "demandTitle": "Nhu cầu từ đơn đã hoàn tất",
+      "demandHint": "Ô càng đậm là giờ có nhiều đơn hoàn tất hơn trong tháng đang chọn.",
+      "weekView": "Tuần",
+      "monthView": "Tháng",
+      "previousWeek": "Tuần trước",
+      "nextWeek": "Tuần sau",
+      "weekRange": "{start} - {end}",
+      "demandSource": "Dựa trên {count} đơn đã hoàn tất trong tháng này.",
+      "noDemandHistory": "Tháng này chưa có lịch sử đơn đã hoàn tất.",
+      "orders": "đơn",
+      "daySummary": "{shifts} ca · {staff} nhân viên",
+      "moreStaff": "+{count} nữa",
+      "shiftCount": "{count} ca",
+      "emptyDay": "Không có ca",
+      "off": "Nghỉ",
+      "gapCount": "Thiếu {count}",
+      "coverageReady": "Đủ",
+      "scheduledCount": "{count} nhân viên",
+      "covered": "Đủ",
+      "level": {
+        "normal": "Bình thường",
+        "busyDinner": "Tối đông",
+        "weekend": "Cuối tuần"
+      }
+    },
+    "schedulePlanner": {
+      "eyebrow": "Kế hoạch trong ngày",
+      "scheduledStaff": "Nhân viên có ca",
+      "shiftRows": "Số ca",
+      "coverage": "Gợi ý nhân sự",
+      "gapSummary": "Nên bổ sung: {roles}",
+      "noGaps": "Nhân sự chính cho ngày này đang đủ.",
+      "addTitle": "Thêm ca lặp lại",
+      "editTitle": "Sửa ca lặp lại",
+      "recurringHint": "Cập nhật lịch hàng tuần cho mỗi {weekday}.",
+      "busyWindow": "Giờ đông: {window}",
+      "start": "Bắt đầu",
+      "end": "Kết thúc",
+      "add": "Thêm ca",
+      "update": "Cập nhật ca",
+      "edit": "Sửa",
+      "remove": "Xóa",
+      "formMissing": "Chọn nhân viên và giờ làm.",
+      "saveError": "Không thể lưu lịch.",
+      "addSuccess": "Đã thêm ca vào lịch hàng tuần.",
+      "updateSuccess": "Đã cập nhật ca.",
+      "confirmRemove": "Xóa ca lặp lại này khỏi lịch hàng tuần?",
+      "deleteError": "Không thể xóa ca.",
+      "deleteSuccess": "Đã xóa ca.",
+      "allStaffTitle": "Tất cả nhân viên trong ngày",
+      "notScheduled": "Không có ca trong ngày này.",
+      "unscheduledCount": "{count} nhân viên chưa có ca trong ngày này.",
+      "noScheduledStaff": "Chưa có nhân viên nào được xếp ca trong ngày này.",
+      "lockedAfterCheckout": "Nhân viên này đã tan ca hôm nay nên thao tác sửa lịch được ẩn ở đây. Chủ quán dùng chỉnh sửa thủ công để điều chỉnh chấm công.",
+      "todayScheduleLocked": "Nhân viên đã tan ca hôm nay không thể xếp lại lịch tại đây. Chủ quán dùng chỉnh sửa thủ công để điều chỉnh chấm công."
+    },
+    "performanceView": {
+      "eyebrow": "Hiệu suất tháng",
+      "title": "Hiệu suất nhân viên",
+      "hint": "Giờ đã duyệt, giờ chờ duyệt và chuẩn bị lương của {month}."
+    },
+    "table": {
+      "staff": "Nhân viên",
+      "role": "Vai trò",
+      "approved": "Đã duyệt",
+      "pending": "Chờ duyệt",
+      "status": "Trạng thái",
+      "action": "Hành động",
+      "rate": "Lương giờ",
+      "scheduled": "Theo lịch",
+      "payroll": "Lương",
+      "email": "Email",
+      "schedule": "Lịch",
+      "weekly": "Theo tuần",
+      "missingRate": "Thiếu lương giờ",
+      "needsRate": "Cần lương giờ",
+      "off": "Nghỉ",
+      "noSchedule": "Chưa có lịch"
+    },
+    "payrollClose": {
+      "title": "Chi phí lương",
+      "readyBody": "Giờ đã duyệt và mức lương đã sẵn sàng để ghi nhận chi phí lương của chi nhánh.",
+      "pendingBody": "Còn {count} tổng hợp chấm công cần quản lý duyệt trước khi tính lương cuối."
+    },
+    "add": {
+      "title": "Thêm nhân viên vào chi nhánh",
+      "description": "Mời nhân viên vào {branch}.",
+      "name": "Họ và tên",
+      "email": "Email",
+      "role": "Vai trò"
+    },
+    "detail": {
+      "email": "Email",
+      "rate": "Lương giờ",
+      "approved": "Giờ đã duyệt",
+      "pending": "Giờ chờ duyệt",
+      "scheduled": "Giờ theo lịch",
+      "payroll": "Lương ước tính",
+      "attendance": "Chi tiết check-in và check-out",
+      "todayLabel": "Hôm nay · {date}",
+      "hours": "Số giờ",
+      "schedule": "Lịch hàng tuần",
+      "noSchedule": "Chưa thiết lập lịch hàng tuần."
+    },
+    "status": {
+      "active": "Đang làm",
+      "inactive": "Ngưng",
+      "ready": "Sẵn sàng",
+      "needsReview": "Cần duyệt",
+      "exception": "Ngoại lệ",
+      "noData": "Chưa có dữ liệu"
+    },
+    "empty": {
+      "noEmployees": "Không có nhân viên khớp chi nhánh và tìm kiếm này."
+    },
+    "weekdays": {
+      "1": "T2",
+      "2": "T3",
+      "3": "T4",
+      "4": "T5",
+      "5": "T6",
+      "6": "T7",
+      "7": "CN"
+    },
+    "toasts": {
+      "addMissingFields": "Nhập tên và email nhân viên.",
+      "addSuccess": "Đã gửi lời mời nhân viên.",
+      "addError": "Không thể thêm nhân viên.",
+      "checkedIn": "Đã ghi nhận vào ca.",
+      "checkedOut": "Đã ghi nhận tan ca."
+    },
+    "scanner": {
+      "eyebrow": "Kiosk chấm công",
+      "title": "Nhân viên vào ca và tan ca",
+      "description": "Giữ trang này mở ở quầy. Nhân viên quét thẻ QR hoặc nhập mã 6 ký tự trên thẻ nhân viên. Lần đầu sẽ ghi vào ca, lần tiếp theo sẽ ghi tan ca.",
+      "openCamera": "Mở camera quét",
+      "openContinuousCamera": "Giữ camera mở",
+      "cameraModeHint": "Dùng nút đầu để tiết kiệm pin iPad sau một lần quét. Chỉ giữ camera mở khi nhiều nhân viên đang lần lượt đến.",
+      "backToToday": "Về lịch hôm nay",
+      "keepOpen": "Có thể giữ trang này mở cả ngày cho nhân viên dùng.",
+      "manualCodeLabel": "Mã nhân viên 6 ký tự",
+      "submitCode": "Gửi mã",
+      "manualCodeError": "Nhập mã nhân viên gồm 6 ký tự.",
+      "resultHint": "Thông báo thành công hoặc lỗi sẽ hiện sau mỗi lần quét."
+    },
+    "staff": {
+      "eyebrow": "Hồ sơ nhân viên",
+      "title": "Danh sách và thẻ QR nhân viên",
+      "description": "Quản lý chi tiết nhân viên, lương, lịch tuần và thẻ QR chấm công tách khỏi vận hành hằng ngày."
+    }
+  },
+  "dailyApproval": {
+    "eyebrow": "Giờ làm hằng ngày",
+    "title": "Duyệt giờ làm trong ngày",
+    "pendingHint": "{count} dòng cần duyệt",
+    "readyHint": "Ngày này không còn giờ chờ duyệt.",
+    "unknownStaff": "Nhân viên không rõ",
+    "loading": "Đang tải giờ làm...",
+    "empty": "Không có tổng hợp giờ làm cho ngày này.",
+    "actions": {
+      "refresh": "Tải lại",
+      "approve": "Duyệt",
+      "reject": "Từ chối",
+      "done": "Xong"
+    },
+    "table": {
+      "staff": "Nhân viên",
+      "checkIn": "Vào ca",
+      "checkOut": "Tan ca",
+      "hours": "Giờ",
+      "status": "Trạng thái",
+      "actions": "Hành động"
+    },
+    "status": {
+      "pending": "Chờ duyệt",
+      "approved": "Đã duyệt",
+      "rejected": "Đã từ chối",
+      "correction_pending": "Cần sửa"
+    },
+    "toasts": {
+      "loadError": "Không thể tải giờ làm.",
+      "actionError": "Không thể cập nhật giờ làm.",
+      "approved": "Đã duyệt giờ làm.",
+      "rejected": "Đã từ chối giờ làm."
+    }
+  },
   "list": {
     "title": "Quản lý nhân viên",
     "actions": {
@@ -70,7 +332,8 @@
     "manager": "Quản lý",
     "chef": "Đầu bếp",
     "server": "Phục vụ",
-    "cashier": "Thu ngân"
+    "cashier": "Thu ngân",
+    "part_time": "Bán thời gian"
   },
   "schedule": {
     "title": "Lịch làm việc hàng tuần",
@@ -140,17 +403,23 @@
     "actions": {
       "issue": "Cấp mã QR",
       "rotate": "Cấp lại mã QR",
-      "rotating": "Đang cấp lại..."
+      "rotating": "Đang cấp lại...",
+      "download": "Tải PNG dọc",
+      "downloading": "Đang tạo ảnh..."
     },
     "errors": {
       "loadFailed": "Không thể tải mã QR.",
       "issueFailed": "Không thể cấp mã QR.",
-      "rotateFailed": "Không thể cấp lại mã QR."
+      "rotateFailed": "Không thể cấp lại mã QR.",
+      "downloadFailed": "Không thể tạo ảnh thẻ QR."
     },
     "notifications": {
       "issued": "Mã QR đã được cấp.",
-      "rotated": "Mã QR đã được cấp lại. Mã cũ đã vô hiệu."
-    }
+      "rotated": "Mã QR đã được cấp lại. Mã cũ đã vô hiệu.",
+      "downloaded": "Đã tải thẻ QR chấm công."
+    },
+    "businessCardHint": "Thẻ chấm công nhân viên",
+    "manualCode": "Mã thủ công"
   },
   "summaries": {
     "title": "Tổng hợp chấm công",
@@ -225,6 +494,13 @@
     },
     "notifications": {
       "scanSuccess": "Quét mã QR thành công. Đang xử lý...",
+      "scanComplete": "Đã hoàn tất quét.",
+      "alreadyCheckedOut": "Nhân viên này đã tan ca hôm nay. Nếu cần chỉnh sửa, vui lòng nhờ chủ quán điều chỉnh thủ công.",
+      "alreadyCheckedIn": "Nhân viên này đã vào ca hôm nay. Quét lại khi nhân viên tan ca.",
+      "notCheckedIn": "Nhân viên này hôm nay chưa vào ca.",
+      "processingTitle": "Đang xử lý quét",
+      "successTitle": "Đã ghi chấm công",
+      "errorTitle": "Quét thất bại",
       "scanApiError": "Không thể xử lý kết quả quét. Vui lòng kiểm tra mã QR hoặc thử lại."
     }
   },
@@ -242,6 +518,275 @@
       "loadEmployeesError": "Không thể tải danh sách nhân viên.",
       "loadPerformanceError": "Không thể tải dữ liệu hiệu suất.",
       "errorTitle": "Lỗi"
+    }
+  },
+  "people": {
+    "common": {
+      "cancel": "Hủy",
+      "close": "Đóng",
+      "save": "Lưu",
+      "edit": "Sửa",
+      "view": "Xem",
+      "add": "Thêm",
+      "update": "Cập nhật",
+      "remove": "Xóa",
+      "manage": "Quản lý",
+      "allBranches": "Tất cả chi nhánh",
+      "noBranch": "Chưa có chi nhánh",
+      "active": "Hoạt động",
+      "inactive": "Ngưng",
+      "activeStaff": "Đang làm việc",
+      "needsRates": "Thiếu mức lương",
+      "rateNeeded": "Cần mức lương",
+      "missing": "Thiếu",
+      "branch": "Chi nhánh",
+      "role": "Vai trò",
+      "status": "Trạng thái",
+      "action": "Thao tác",
+      "staff": "Nhân viên"
+    },
+    "header": {
+      "eyebrow": "Nhân sự",
+      "title": "Nhân sự công ty",
+      "staff": "Nhân viên",
+      "access": "Quyền",
+      "invites": "Lời mời"
+    },
+    "views": {
+      "directory": "Danh sách",
+      "schedule": "Lịch",
+      "attendance": "Giờ hằng ngày",
+      "payroll": "Lương",
+      "access": "Quyền"
+    },
+    "directory": {
+      "eyebrow": "Danh sách",
+      "title": "Danh sách nhân viên",
+      "add": "Thêm nhân viên",
+      "payroll": "Lương",
+      "approved": "Đã duyệt",
+      "pending": "Chờ duyệt",
+      "branch": "Chi nhánh",
+      "search": "Tìm nhân viên",
+      "payrollBranch": "Chi nhánh tính lương",
+      "staff": "Nhân viên",
+      "role": "Vai trò",
+      "status": "Trạng thái",
+      "action": "Thao tác",
+      "empty": "Không có nhân viên phù hợp.",
+      "forbidden": "Vai trò của bạn không được xem hồ sơ nhân viên."
+    },
+    "schedule": {
+      "noBranchTitle": "Chọn chi nhánh để xếp lịch nhân viên",
+      "noBranchBody": "Lịch làm việc theo từng chi nhánh để chủ quán thao tác ngay trong trang điều khiển.",
+      "eyebrow": "Lịch làm",
+      "title": "Lịch nhân viên {branch}",
+      "hint": "Xem giờ đông trước, chỉ mở ngày cần chỉnh ca.",
+      "demandTitle": "Nhu cầu từ đơn đã hoàn tất",
+      "demandHint": "Ô càng đậm là giờ có nhiều đơn hoàn tất hơn trong tháng đang chọn.",
+      "weekView": "Tuần",
+      "monthView": "Tháng",
+      "previousWeek": "Tuần trước",
+      "nextWeek": "Tuần sau",
+      "weekRange": "{start} - {end}",
+      "demandSource": "Dựa trên {count} đơn đã hoàn tất trong tháng này.",
+      "noDemandHistory": "Tháng này chưa có lịch sử đơn đã hoàn tất.",
+      "orders": "đơn",
+      "weekend": "Cuối tuần",
+      "busy": "Đông",
+      "normal": "Thường",
+      "shifts": "{count} ca",
+      "gaps": "{count} thiếu",
+      "coverageReady": "đủ",
+      "scheduledCount": "{count} nhân viên",
+      "daySummary": "{shifts} ca · {staff} nhân viên",
+      "moreStaff": "+{count} nữa",
+      "emptyDay": "Chưa có nhân viên được xếp cho ngày này.",
+      "off": "Nghỉ",
+      "busyWindow": "Giờ đông: {window}",
+      "covered": "đủ",
+      "modalDescription": "Chỉnh lịch lặp lại ngày {weekday} cho {branch}.",
+      "scheduledStaff": "Nhân viên có lịch",
+      "shiftRows": "Số ca",
+      "needRoles": "Cần {roles}",
+      "coverageMet": "Đã đủ nhu cầu nhân sự.",
+      "editShift": "Sửa ca",
+      "addShift": "Thêm ca",
+      "staff": "Nhân viên",
+      "start": "Bắt đầu",
+      "end": "Kết thúc",
+      "allStaff": "Tất cả nhân viên trong ngày",
+      "scheduled": "Có lịch",
+      "available": "Có thể xếp",
+      "availableNote": "Có thể xếp theo mẫu lịch tuần hiện tại. Nghỉ phép và ngày nghỉ đã duyệt sẽ dùng bảng khả dụng sau.",
+      "availableCount": "{count} nhân viên có thể xếp theo mẫu lịch tuần hiện tại.",
+      "selectMissing": "Chọn chi nhánh, ngày, nhân viên và giờ ca",
+      "saveError": "Không thể lưu lịch",
+      "updateSuccess": "Đã cập nhật lịch",
+      "addSuccess": "Đã thêm ca",
+      "confirmRemove": "Xóa ca lặp lại này?",
+      "deleteError": "Không thể xóa ca",
+      "deleteSuccess": "Đã xóa ca",
+      "weekdaysLong": [
+        "Thứ Hai",
+        "Thứ Ba",
+        "Thứ Tư",
+        "Thứ Năm",
+        "Thứ Sáu",
+        "Thứ Bảy",
+        "Chủ nhật"
+      ],
+      "weekdaysShort": ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+    },
+    "attendance": {
+      "eyebrow": "Giờ hằng ngày",
+      "title": "Xem và duyệt giờ làm",
+      "branchScope": "Chi nhánh: {branch}",
+      "selectBranch": "Chọn chi nhánh để duyệt giờ làm."
+    },
+    "payroll": {
+      "eyebrow": "Lương",
+      "title": "Thanh toán lương từng nhân viên",
+      "description": "Trả lương từng người sau khi xem giờ đã duyệt, mức lương, thưởng và ghi chú.",
+      "estimated": "Lương ước tính",
+      "approved": "Đã duyệt",
+      "pending": "Chờ duyệt",
+      "month": "Tháng",
+      "staff": "Nhân viên",
+      "scheduled": "Theo lịch",
+      "salary": "Lương",
+      "status": "Trạng thái",
+      "action": "Thao tác",
+      "paid": "Đã trả",
+      "unpaid": "Chưa trả",
+      "markPaid": "Đánh dấu đã trả",
+      "viewDetail": "Xem chi tiết",
+      "closePayment": "Chốt thanh toán",
+      "empty": "Chọn chi nhánh và tháng để chuẩn bị lương.",
+      "selectBranchFirst": "Hãy chọn chi nhánh và tháng trước.",
+      "permissionNeeded": "Cần quyền tài chính để ghi nhận trả lương.",
+      "approveHoursFirst": "Duyệt giờ làm trước khi đánh dấu đã trả lương.",
+      "error": "Không thể đánh dấu đã trả lương",
+      "success": "Đã ghi nhận trả lương",
+      "setRatesFirst": "Thiết lập mức lương cho {roles} trước khi đánh dấu đã trả."
+    },
+    "payment": {
+      "title": "Đánh dấu đã trả lương",
+      "description": "Xem giờ đã duyệt của nhân viên, thêm thưởng nếu cần, rồi ghi nhận chi phí lương.",
+      "recordsTitle": "Ghi nhận trong tháng",
+      "bankTitle": "Thông tin thanh toán",
+      "bankName": "Ngân hàng",
+      "bankBranch": "Chi nhánh",
+      "accountType": "Loại tài khoản",
+      "accountHolder": "Chủ tài khoản",
+      "contactEmail": "Email liên hệ",
+      "accountNumber": "Số tài khoản",
+      "accountNumberProtected": "Được lưu an toàn",
+      "noPaymentInfo": "Chưa thiết lập",
+      "paidSummary": "Lương đã trả",
+      "closeSummary": "Chốt lương",
+      "approvedHours": "Giờ đã duyệt",
+      "baseSalary": "Lương cơ bản",
+      "bonus": "Thưởng",
+      "comment": "Ghi chú",
+      "commentPlaceholder": "Mã chuyển khoản, lý do thưởng hoặc ghi chú của chủ quán",
+      "total": "Tổng ghi nhận",
+      "paidAtLabel": "Thời điểm trả",
+      "paidAt": "Đã trả lúc {date}",
+      "expenseRecorded": "Đã ghi nhận chi phí lương.",
+      "noRecords": "Không có bản ghi giờ làm hằng ngày trong tháng này.",
+      "taxAmount": "Tiền thuế",
+      "taxNotRecorded": "Chưa ghi nhận",
+      "table": {
+        "date": "Ngày",
+        "checkIn": "Vào ca",
+        "checkOut": "Tan ca",
+        "hours": "Giờ",
+        "status": "Trạng thái",
+        "notes": "Ghi chú"
+      },
+      "status": {
+        "pending": "Chờ duyệt",
+        "approved": "Đã duyệt",
+        "rejected": "Từ chối",
+        "correction_pending": "Chờ chỉnh sửa"
+      }
+    },
+    "add": {
+      "title": "Thêm nhân viên",
+      "description": "Gửi lời mời nhân viên cho chi nhánh.",
+      "name": "Tên",
+      "email": "Email",
+      "branch": "Chi nhánh",
+      "role": "Vai trò",
+      "send": "Gửi lời mời",
+      "missing": "Nhập tên và email nhân viên",
+      "error": "Không thể thêm nhân viên",
+      "success": "Đã gửi lời mời nhân viên"
+    },
+    "access": {
+      "eyebrow": "Quyền",
+      "title": "Quyền chủ quán và quản lý",
+      "cardTitle": "Quyền",
+      "cardHint": "Chủ quán, tài chính, quản lý",
+      "noBranches": "Chưa có chi nhánh",
+      "allBranches": "Tất cả chi nhánh",
+      "pendingInvite": "{count} lời mời đang chờ",
+      "pendingInvites": "{count} lời mời đang chờ",
+      "branchStaffing": "Nhân sự theo chi nhánh",
+      "staff": "Nhân viên",
+      "employeeForbidden": "Vai trò của bạn quản lý quyền nhưng không được xem lương nhân viên.",
+      "manageTitle": "Quản lý quyền công ty"
+    },
+    "detail": {
+      "profileTitle": "Hồ sơ nhân viên",
+      "workingHours": "Giờ làm",
+      "rights": "Quyền",
+      "reviewDailyHours": "Duyệt giờ hằng ngày tại đây",
+      "selectBranchForHours": "Chọn chi nhánh của nhân viên này để xem giờ theo tháng.",
+      "useBranch": "Dùng {branch}",
+      "fields": {
+        "name": "Tên",
+        "gender": "Giới tính",
+        "phone": "Điện thoại",
+        "contact_email": "Email liên hệ",
+        "email": "Email",
+        "address": "Địa chỉ",
+        "facebook_url": "Facebook",
+        "bank_name": "Ngân hàng",
+        "bank_branch_name": "Chi nhánh ngân hàng",
+        "bank_account_type": "Loại tài khoản",
+        "bank_account_number": "Số tài khoản",
+        "bank_account_holder": "Chủ tài khoản",
+        "tax_social_number": "Mã thuế",
+        "insurance_number": "Bảo hiểm",
+        "month": "Tháng",
+        "rate": "Mức lương",
+        "scheduled": "Theo lịch",
+        "approved": "Đã duyệt",
+        "pending": "Chờ duyệt",
+        "salary": "Lương"
+      },
+      "loadError": "Không thể tải thông tin thanh toán của nhân viên",
+      "saveError": "Không thể lưu hồ sơ",
+      "saveSuccess": "Đã lưu hồ sơ nhân viên"
+    },
+    "detailPage": {
+      "eyebrow": "Hồ sơ nhân viên",
+      "title": "Chi tiết nhân viên",
+      "back": "Về danh sách nhân viên",
+      "status": "Trạng thái làm việc",
+      "joined": "Ngày vào làm",
+      "profile": "Hồ sơ nhân viên",
+      "paymentInfo": "Thông tin thanh toán",
+      "workingHistory": "Lịch sử làm việc",
+      "roleHistory": "Lịch sử vai trò",
+      "roleSince": "Vai trò hiện tại từ {date}",
+      "roleHistoryNote": "Chưa có lịch sử kiểm toán thay đổi vai trò. Trước khi thêm bảng lịch sử vai trò, trang này hiển thị vai trò hiện tại và ngày vào làm.",
+      "paymentHistory": "Lịch sử thanh toán",
+      "noPayments": "Chưa có thanh toán lương nào cho nhân viên này.",
+      "portal": "Cổng nhân viên",
+      "portalBody": "Tài khoản nhân viên này là danh tính cho cổng nhân viên trong tương lai. Nhân viên sẽ xem hồ sơ, lịch sử làm việc, thanh toán lương và tiền thuế mà không thấy thao tác chỉ dành cho chủ quán."
     }
   }
 }

@@ -6,10 +6,14 @@
 //  - Rebuilding a daily summary from events is idempotent.
 //  - An already-approved summary stays approved after a rebuild unless a
 //    manual_correction event was added after approval (triggers correction_pending).
-//  - has_exception = true when: no check-out found, total_hours > 14 (shift cap),
-//    or a manual_correction event exists for the day.
+//  - has_exception = true when: a past day has no check-out, total_hours > 14
+//    (shift cap), or a manual_correction event exists for the day.
 
-import type { AttendanceDailySummary, RebuildSummaryResult } from './types';
+import type {
+  AttendanceDailySummary,
+  AttendanceEvent,
+  RebuildSummaryResult,
+} from './types';
 import {
   findCredentialByToken,
   insertAttendanceEvent,
@@ -24,6 +28,10 @@ import {
   assertEmployeeBelongsToRestaurant,
 } from './queries';
 import type { ManualCorrectionInput, ApproveSummaryInput } from './schemas';
+import {
+  DEFAULT_RESTAURANT_TIMEZONE,
+  getLocalDateString,
+} from '@/lib/server/dashboard/dates';
 
 // ─── Japan-local date helper ──────────────────────────────────────────────────
 
@@ -34,6 +42,13 @@ import type { ManualCorrectionInput, ApproveSummaryInput } from './schemas';
  */
 export function getJapanLocalDate(dt: Date = new Date()): string {
   return dt.toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' });
+}
+
+export function getAttendanceWorkDate(
+  timezone: string | null | undefined = DEFAULT_RESTAURANT_TIMEZONE,
+  dt: Date = new Date()
+): string {
+  return getLocalDateString(timezone, dt);
 }
 
 // ─── QR credential management ────────────────────────────────────────────────
@@ -64,8 +79,9 @@ export interface ScanResult {
  */
 export async function processScanEvent(params: {
   credentialToken: string;
-  scanType: 'check_in' | 'check_out';
+  scanType?: 'check_in' | 'check_out';
   restaurantId: string;
+  timezone?: string | null;
 }): Promise<ScanResult> {
   // 1. Find and validate credential
   const credential = await findCredentialByToken(params.credentialToken);
@@ -88,15 +104,21 @@ export async function processScanEvent(params: {
   }
 
   const now = new Date();
-  const workDate = getJapanLocalDate(now);
+  const workDate = getAttendanceWorkDate(params.timezone, now);
   const scannedAt = now.toISOString();
+  const existingEvents = await listEventsForDay(
+    credential.employee_id,
+    workDate,
+    params.restaurantId,
+  );
+  const inferredScanType = resolveScanTypeFromEvents(existingEvents, params.scanType);
 
   // 4. Insert immutable attendance event
   const event = await insertAttendanceEvent({
     restaurantId: params.restaurantId,
     employeeId: credential.employee_id,
     workDate,
-    eventType: params.scanType,
+    eventType: inferredScanType,
     scannedAt,
     credentialId: credential.id,
     source: 'qr_self',
@@ -106,17 +128,68 @@ export async function processScanEvent(params: {
   const summary = await rebuildDailySummary(
     params.restaurantId,
     credential.employee_id,
-    workDate
+    workDate,
+    { timezone: params.timezone, now }
   );
 
   return {
     eventId: event.id,
     employeeId: credential.employee_id,
     workDate,
-    eventType: params.scanType,
+    eventType: inferredScanType,
     scannedAt,
     summary: summary.summary,
   };
+}
+
+function countCheckEvents(
+  events: Pick<AttendanceEvent, 'event_type' | 'corrected_event_type'>[],
+): { checkIns: number; checkOuts: number } {
+  return {
+    checkIns: events.filter(
+      (event) =>
+        event.event_type === 'check_in' ||
+        (event.event_type === 'manual_correction' &&
+          event.corrected_event_type === 'check_in'),
+    ).length,
+    checkOuts: events.filter(
+      (event) =>
+        event.event_type === 'check_out' ||
+        (event.event_type === 'manual_correction' &&
+          event.corrected_event_type === 'check_out'),
+    ).length,
+  };
+}
+
+function attendanceConflict(message: string): Error & { status: number } {
+  return Object.assign(new Error(message), { status: 409 });
+}
+
+function resolveScanTypeFromEvents(
+  events: Pick<AttendanceEvent, 'event_type' | 'corrected_event_type'>[],
+  requestedScanType?: 'check_in' | 'check_out',
+): 'check_in' | 'check_out' {
+  const { checkIns, checkOuts } = countCheckEvents(events);
+
+  if (checkIns > 0 && checkIns === checkOuts) {
+    throw attendanceConflict(
+      'This staff member already checked out for today. Ask the owner to make a manual adjustment if this needs to change.',
+    );
+  }
+
+  if (requestedScanType === 'check_in' && checkIns > checkOuts) {
+    throw attendanceConflict(
+      'This staff member is already checked in for today. Scan again when they finish the shift.',
+    );
+  }
+
+  if (requestedScanType === 'check_out' && checkIns <= checkOuts) {
+    throw attendanceConflict(
+      'This staff member has not checked in today yet.',
+    );
+  }
+
+  return requestedScanType ?? (checkIns > checkOuts ? 'check_out' : 'check_in');
 }
 
 // ─── Daily summary rebuild ────────────────────────────────────────────────────
@@ -127,7 +200,7 @@ export async function processScanEvent(params: {
  * the same result.
  *
  * Exception detection:
- *  - No check_out event found → has_exception (missing checkout)
+ *  - No check_out event found on a past local day → has_exception (missing checkout)
  *  - Manual correction event exists → has_exception (review required)
  *  - total_hours > 14 → has_exception (implausibly long shift)
  *  - total_hours < 0 → has_exception (clock skew / data error)
@@ -135,7 +208,8 @@ export async function processScanEvent(params: {
 export async function rebuildDailySummary(
   restaurantId: string,
   employeeId: string,
-  workDate: string
+  workDate: string,
+  options: { timezone?: string | null; now?: Date } = {}
 ): Promise<RebuildSummaryResult> {
   const events = await listEventsForDay(employeeId, workDate, restaurantId);
 
@@ -161,7 +235,9 @@ export async function rebuildDailySummary(
     totalHours = parseFloat(diff.toFixed(2));
   }
 
-  const missingCheckOut = checkIns.length > 0 && checkOuts.length === 0;
+  const localToday = getAttendanceWorkDate(options.timezone, options.now);
+  const missingCheckOut =
+    checkIns.length > 0 && checkOuts.length === 0 && workDate < localToday;
   const hasManualCorrection = corrections.length > 0;
   const implausibleHours = totalHours !== null && (totalHours > 14 || totalHours < 0);
 

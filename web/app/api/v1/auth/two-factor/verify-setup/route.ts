@@ -1,18 +1,26 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { NextRequest, NextResponse } from "next/server";
 import speakeasy from "speakeasy";
+import { createClient } from "@/lib/supabase/server";
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
 
 export async function POST(req: NextRequest) {
   try {
+    const protectionError = await protectEndpoint(
+      req,
+      RATE_LIMIT_CONFIGS.AUTH,
+      "auth-two-factor-verify-setup",
+    );
+    if (protectionError) return protectionError;
+
     const { code } = await req.json();
 
     if (!code) {
       return NextResponse.json({ error: "Verification code is required" }, { status: 400 });
     }
 
-    
-    // Get authenticated user
-    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser();
+    const supabase = await createClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

@@ -1,5 +1,8 @@
+import { notFound, redirect } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
-import EmployeesClientContent from "./employees-client-content";
+import { buildBranchPath } from "@/lib/branch-paths";
+import { getUserFromRequest } from "@/lib/server/getUserFromRequest";
+import { resolveOrgContext } from "@/lib/server/organizations/service";
 
 export default async function EmployeesPage({
   params,
@@ -9,9 +12,15 @@ export default async function EmployeesPage({
   const { locale } = await params;
   setRequestLocale(locale);
 
-  return (
-    <div className="container mx-auto py-10 px-4 sm:px-6 lg:px-8">
-      <EmployeesClientContent />
-    </div>
-  );
+  const [ctx, user] = await Promise.all([
+    resolveOrgContext(),
+    getUserFromRequest(),
+  ]);
+  const branchId = ctx?.accessibleRestaurantIds[0] ?? user?.restaurantId;
+
+  if (!branchId) {
+    notFound();
+  }
+
+  redirect(buildBranchPath(locale, branchId, "employees"));
 }

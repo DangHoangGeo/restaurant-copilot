@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { invalidateCustomerPublicCache } from "@/lib/server/customer-cache";
 
 export interface BranchWorkspaceSize {
   id?: string;
@@ -67,6 +68,18 @@ export interface BranchMenuWorkspaceData {
   summary: BranchMenuWorkspaceSummary;
 }
 
+export interface DeleteInheritedBranchMenuItemCopiesResult {
+  affectedRestaurantIds: string[];
+  deletedItems: number;
+  hiddenItems: number;
+}
+
+export interface DeleteInheritedBranchMenuCategoryCopiesResult
+  extends DeleteInheritedBranchMenuItemCopiesResult {
+  deletedCategories: number;
+  detachedCategories: number;
+}
+
 function defaultWeekdayVisibility() {
   return [1, 2, 3, 4, 5, 6, 7];
 }
@@ -112,6 +125,37 @@ async function menuInheritanceColumnsAvailable(): Promise<boolean> {
     !isMissingInheritanceColumnError(categoryCheck.error) &&
     !isMissingInheritanceColumnError(itemCheck.error)
   );
+}
+
+function uniqueStrings(values: Array<string | null | undefined>): string[] {
+  return Array.from(
+    new Set(values.filter((value): value is string => Boolean(value))),
+  );
+}
+
+function isForeignKeyConstraintError(
+  error: { code?: string; message?: string } | null | undefined,
+): boolean {
+  const message = error?.message?.toLowerCase() ?? "";
+  return error?.code === "23503" || message.includes("foreign key");
+}
+
+async function invalidateCustomerPublicCaches(
+  restaurantIds: string[],
+): Promise<void> {
+  for (const restaurantId of uniqueStrings(restaurantIds)) {
+    try {
+      await invalidateCustomerPublicCache(restaurantId);
+    } catch (error) {
+      console.error(
+        "Failed to invalidate customer public cache for inherited menu sync:",
+        {
+          restaurantId,
+          error,
+        },
+      );
+    }
+  }
 }
 
 async function loadSharedMenuForSync(organizationId: string) {
@@ -242,19 +286,18 @@ async function syncInheritedMenuItemOptions(params: {
   const [
     { data: existingSizes, error: existingSizesError },
     { data: existingToppings, error: existingToppingsError },
-  ] =
-    await Promise.all([
-      supabaseAdmin
-        .from("menu_item_sizes")
-        .select("id, size_key")
-        .eq("restaurant_id", restaurantId)
-        .eq("menu_item_id", menuItemId),
-      supabaseAdmin
-        .from("toppings")
-        .select("id, name_en")
-        .eq("restaurant_id", restaurantId)
-        .eq("menu_item_id", menuItemId),
-    ]);
+  ] = await Promise.all([
+    supabaseAdmin
+      .from("menu_item_sizes")
+      .select("id, size_key")
+      .eq("restaurant_id", restaurantId)
+      .eq("menu_item_id", menuItemId),
+    supabaseAdmin
+      .from("toppings")
+      .select("id, name_en")
+      .eq("restaurant_id", restaurantId)
+      .eq("menu_item_id", menuItemId),
+  ]);
 
   if (existingSizesError) {
     throw new Error(existingSizesError.message);
@@ -375,8 +418,7 @@ async function syncInheritedMenuItemOptions(params: {
 
   const staleToppingIds = (existingToppings ?? [])
     .filter(
-      (topping) =>
-        !desiredToppingKeys.has(normalizeOptionKey(topping.name_en)),
+      (topping) => !desiredToppingKeys.has(normalizeOptionKey(topping.name_en)),
     )
     .map((topping) => topping.id);
 
@@ -397,7 +439,7 @@ async function syncInheritedMenuItemOptions(params: {
 export async function deleteInheritedBranchMenuItemCopies(params: {
   organizationId: string;
   organizationMenuItemId: string;
-}): Promise<void> {
+}): Promise<DeleteInheritedBranchMenuItemCopiesResult> {
   const { organizationId, organizationMenuItemId } = params;
   const { data: linkedRestaurants, error: linkedRestaurantsError } =
     await supabaseAdmin
@@ -409,21 +451,283 @@ export async function deleteInheritedBranchMenuItemCopies(params: {
     throw new Error(linkedRestaurantsError.message);
   }
 
-  const restaurantIds = (linkedRestaurants ?? []).map(
-    (link) => link.restaurant_id as string,
+  const restaurantIds = uniqueStrings(
+    (linkedRestaurants ?? []).map((link) => link.restaurant_id as string),
   );
 
-  if (restaurantIds.length === 0) return;
-
-  const { error } = await supabaseAdmin
-    .from("menu_items")
-    .delete()
-    .eq("organization_menu_item_id", organizationMenuItemId)
-    .in("restaurant_id", restaurantIds);
-
-  if (error) {
-    throw new Error(error.message);
+  if (restaurantIds.length === 0) {
+    return { affectedRestaurantIds: [], deletedItems: 0, hiddenItems: 0 };
   }
+
+  const { data: inheritedItems, error: inheritedItemsError } =
+    await supabaseAdmin
+      .from("menu_items")
+      .select("id, restaurant_id")
+      .eq("organization_menu_item_id", organizationMenuItemId)
+      .in("restaurant_id", restaurantIds);
+
+  if (inheritedItemsError) {
+    throw new Error(inheritedItemsError.message);
+  }
+
+  return hideAndDeleteBranchMenuItems(
+    (inheritedItems ?? []).map((item) => ({
+      id: item.id as string,
+      restaurantId: item.restaurant_id as string,
+    })),
+  );
+}
+
+export async function deleteInheritedBranchMenuCategoryCopies(params: {
+  organizationId: string;
+  organizationMenuCategoryId: string;
+}): Promise<DeleteInheritedBranchMenuCategoryCopiesResult> {
+  const { organizationId, organizationMenuCategoryId } = params;
+  const { data: linkedRestaurants, error: linkedRestaurantsError } =
+    await supabaseAdmin
+      .from("organization_restaurants")
+      .select("restaurant_id")
+      .eq("organization_id", organizationId);
+
+  if (linkedRestaurantsError) {
+    throw new Error(linkedRestaurantsError.message);
+  }
+
+  const restaurantIds = uniqueStrings(
+    (linkedRestaurants ?? []).map((link) => link.restaurant_id as string),
+  );
+
+  if (restaurantIds.length === 0) {
+    return {
+      affectedRestaurantIds: [],
+      deletedItems: 0,
+      hiddenItems: 0,
+      deletedCategories: 0,
+      detachedCategories: 0,
+    };
+  }
+
+  const { data: sharedItems, error: sharedItemsError } = await supabaseAdmin
+    .from("organization_menu_items")
+    .select("id")
+    .eq("organization_id", organizationId)
+    .eq("category_id", organizationMenuCategoryId);
+
+  if (sharedItemsError) {
+    throw new Error(sharedItemsError.message);
+  }
+
+  let itemCleanup: DeleteInheritedBranchMenuItemCopiesResult = {
+    affectedRestaurantIds: [],
+    deletedItems: 0,
+    hiddenItems: 0,
+  };
+  const sharedItemIds = uniqueStrings(
+    (sharedItems ?? []).map((item) => item.id as string),
+  );
+
+  if (sharedItemIds.length > 0) {
+    const { data: inheritedItems, error: inheritedItemsError } =
+      await supabaseAdmin
+        .from("menu_items")
+        .select("id, restaurant_id")
+        .in("restaurant_id", restaurantIds)
+        .in("organization_menu_item_id", sharedItemIds);
+
+    if (inheritedItemsError) {
+      throw new Error(inheritedItemsError.message);
+    }
+
+    itemCleanup = await hideAndDeleteBranchMenuItems(
+      (inheritedItems ?? []).map((item) => ({
+        id: item.id as string,
+        restaurantId: item.restaurant_id as string,
+      })),
+    );
+  }
+
+  const { data: branchCategories, error: branchCategoriesError } =
+    await supabaseAdmin
+      .from("categories")
+      .select("id, restaurant_id")
+      .eq("organization_menu_category_id", organizationMenuCategoryId)
+      .in("restaurant_id", restaurantIds);
+
+  if (branchCategoriesError) {
+    throw new Error(branchCategoriesError.message);
+  }
+
+  const categoryRows = (branchCategories ?? []).map((category) => ({
+    id: category.id as string,
+    restaurantId: category.restaurant_id as string,
+  }));
+  const categoryIds = uniqueStrings(
+    categoryRows.map((category) => category.id),
+  );
+  const affectedCategoryRestaurantIds = uniqueStrings(
+    categoryRows.map((category) => category.restaurantId),
+  );
+
+  if (categoryIds.length === 0) {
+    return {
+      ...itemCleanup,
+      deletedCategories: 0,
+      detachedCategories: 0,
+    };
+  }
+
+  let shouldInvalidateCategories = false;
+  let deletedCategories = 0;
+  let detachedCategories = 0;
+
+  try {
+    const { data: remainingItems, error: remainingItemsError } =
+      await supabaseAdmin
+        .from("menu_items")
+        .select("id, category_id")
+        .in("restaurant_id", affectedCategoryRestaurantIds)
+        .in("category_id", categoryIds);
+
+    if (remainingItemsError) {
+      throw new Error(remainingItemsError.message);
+    }
+
+    const categoryIdsWithItems = new Set(
+      (remainingItems ?? []).map((item) => item.category_id as string),
+    );
+    const deletableCategoryIds = categoryIds.filter(
+      (categoryId) => !categoryIdsWithItems.has(categoryId),
+    );
+    const detachableCategoryIds = categoryIds.filter((categoryId) =>
+      categoryIdsWithItems.has(categoryId),
+    );
+
+    if (detachableCategoryIds.length > 0) {
+      const { error } = await supabaseAdmin
+        .from("categories")
+        .update({ organization_menu_category_id: null })
+        .in("restaurant_id", affectedCategoryRestaurantIds)
+        .in("id", detachableCategoryIds);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      shouldInvalidateCategories = true;
+      detachedCategories = detachableCategoryIds.length;
+    }
+
+    if (deletableCategoryIds.length > 0) {
+      const { error } = await supabaseAdmin
+        .from("categories")
+        .delete()
+        .in("restaurant_id", affectedCategoryRestaurantIds)
+        .in("id", deletableCategoryIds);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      shouldInvalidateCategories = true;
+      deletedCategories = deletableCategoryIds.length;
+    }
+  } finally {
+    if (shouldInvalidateCategories) {
+      await invalidateCustomerPublicCaches(affectedCategoryRestaurantIds);
+    }
+  }
+
+  return {
+    affectedRestaurantIds: uniqueStrings([
+      ...itemCleanup.affectedRestaurantIds,
+      ...affectedCategoryRestaurantIds,
+    ]),
+    deletedItems: itemCleanup.deletedItems,
+    hiddenItems: itemCleanup.hiddenItems,
+    deletedCategories,
+    detachedCategories,
+  };
+}
+
+async function hideAndDeleteBranchMenuItems(
+  itemRows: Array<{ id: string; restaurantId: string }>,
+): Promise<DeleteInheritedBranchMenuItemCopiesResult> {
+  const itemIds = uniqueStrings(itemRows.map((item) => item.id));
+  const affectedRestaurantIds = uniqueStrings(
+    itemRows.map((item) => item.restaurantId),
+  );
+
+  if (itemIds.length === 0 || affectedRestaurantIds.length === 0) {
+    return { affectedRestaurantIds: [], deletedItems: 0, hiddenItems: 0 };
+  }
+
+  let shouldInvalidate = false;
+  let deletedItems = 0;
+  let hiddenItems = itemIds.length;
+
+  try {
+    const { error: hideError } = await supabaseAdmin
+      .from("menu_items")
+      .update({ available: false, updated_at: new Date().toISOString() })
+      .in("restaurant_id", affectedRestaurantIds)
+      .in("id", itemIds);
+
+    if (hideError) {
+      throw new Error(hideError.message);
+    }
+
+    shouldInvalidate = true;
+
+    const { data: referencedItems, error: referencedItemsError } =
+      await supabaseAdmin
+        .from("order_items")
+        .select("menu_item_id")
+        .in("restaurant_id", affectedRestaurantIds)
+        .in("menu_item_id", itemIds);
+
+    if (referencedItemsError) {
+      throw new Error(referencedItemsError.message);
+    }
+
+    const referencedItemIds = new Set(
+      (referencedItems ?? [])
+        .map((item) => item.menu_item_id as string | null)
+        .filter((id): id is string => Boolean(id)),
+    );
+    const deletableItemIds = itemIds.filter(
+      (itemId) => !referencedItemIds.has(itemId),
+    );
+
+    hiddenItems = itemIds.length - deletableItemIds.length;
+
+    if (deletableItemIds.length > 0) {
+      const { error: deleteError } = await supabaseAdmin
+        .from("menu_items")
+        .delete()
+        .in("restaurant_id", affectedRestaurantIds)
+        .in("id", deletableItemIds);
+
+      if (deleteError) {
+        if (!isForeignKeyConstraintError(deleteError)) {
+          throw new Error(deleteError.message);
+        }
+
+        hiddenItems = itemIds.length;
+      } else {
+        deletedItems = deletableItemIds.length;
+      }
+    }
+  } finally {
+    if (shouldInvalidate) {
+      await invalidateCustomerPublicCaches(affectedRestaurantIds);
+    }
+  }
+
+  return {
+    affectedRestaurantIds,
+    deletedItems,
+    hiddenItems,
+  };
 }
 
 async function getLegacyBranchMenuWorkspace(
@@ -586,288 +890,304 @@ export async function syncOrganizationSharedMenuToBranches(params: {
     throw new Error(linkedRestaurantsError.message);
   }
 
-  for (const link of linkedRestaurants ?? []) {
-    const restaurantId = link.restaurant_id as string;
+  const linkedRestaurantIds = uniqueStrings(
+    (linkedRestaurants ?? []).map((link) => link.restaurant_id as string),
+  );
 
-    const { data: existingCategories, error: existingCategoriesError } =
-      await supabaseAdmin
-        .from("categories")
-        .select("id, organization_menu_category_id, position")
-        .eq("restaurant_id", restaurantId);
+  if (linkedRestaurantIds.length === 0) {
+    return;
+  }
 
-    if (existingCategoriesError) {
-      throw new Error(existingCategoriesError.message);
-    }
-
-    const categoryIdByOrgId = new Map<string, string>();
-    const usedCategoryPositions = new Set<number>();
-    let nextCategoryPosition = 0;
-    for (const category of existingCategories ?? []) {
-      const position = Number(category.position ?? 0);
-      usedCategoryPositions.add(position);
-      nextCategoryPosition = Math.max(nextCategoryPosition, position + 1);
-      if (category.organization_menu_category_id) {
-        categoryIdByOrgId.set(
-          category.organization_menu_category_id,
-          category.id,
-        );
-      }
-    }
-
-    const claimNextCategoryPosition = () => {
-      while (usedCategoryPositions.has(nextCategoryPosition)) {
-        nextCategoryPosition += 1;
-      }
-      const position = nextCategoryPosition;
-      usedCategoryPositions.add(position);
-      nextCategoryPosition += 1;
-      return position;
-    };
-
-    for (const sharedCategory of sharedCategories) {
-      const existingCategoryId = categoryIdByOrgId.get(sharedCategory.id);
-      if (existingCategoryId) {
-        const { error } = await supabaseAdmin
+  try {
+    for (const restaurantId of linkedRestaurantIds) {
+      const { data: existingCategories, error: existingCategoriesError } =
+        await supabaseAdmin
           .from("categories")
-          .update({
-            name_en: sharedCategory.name_en,
-            name_ja: requiredLocalizedText(
-              sharedCategory.name_ja,
-              sharedCategory.name_en,
-            ),
-            name_vi: requiredLocalizedText(
-              sharedCategory.name_vi,
-              sharedCategory.name_en,
-            ),
-          })
-          .eq("id", existingCategoryId)
+          .select("id, organization_menu_category_id, position")
           .eq("restaurant_id", restaurantId);
 
-        if (error) {
-          throw new Error(error.message);
-        }
-      } else {
-        const { data, error } = await supabaseAdmin
-          .from("categories")
-          .insert({
-            restaurant_id: restaurantId,
-            organization_menu_category_id: sharedCategory.id,
-            name_en: sharedCategory.name_en,
-            name_ja: requiredLocalizedText(
-              sharedCategory.name_ja,
-              sharedCategory.name_en,
-            ),
-            name_vi: requiredLocalizedText(
-              sharedCategory.name_vi,
-              sharedCategory.name_en,
-            ),
-            position: claimNextCategoryPosition(),
-          })
-          .select("id")
-          .single();
+      if (existingCategoriesError) {
+        throw new Error(existingCategoriesError.message);
+      }
 
-        if (error || !data) {
-          throw new Error(
-            error?.message ?? "Failed to create inherited category",
+      const categoryIdByOrgId = new Map<string, string>();
+      const usedCategoryPositions = new Set<number>();
+      let nextCategoryPosition = 0;
+      for (const category of existingCategories ?? []) {
+        const position = Number(category.position ?? 0);
+        usedCategoryPositions.add(position);
+        nextCategoryPosition = Math.max(nextCategoryPosition, position + 1);
+        if (category.organization_menu_category_id) {
+          categoryIdByOrgId.set(
+            category.organization_menu_category_id,
+            category.id,
           );
         }
-
-        categoryIdByOrgId.set(sharedCategory.id, data.id);
       }
-    }
 
-    const { data: existingItems, error: existingItemsError } =
-      await supabaseAdmin
-        .from("menu_items")
-        .select("id, organization_menu_item_id, available, weekday_visibility, stock_level")
-        .eq("restaurant_id", restaurantId);
+      const claimNextCategoryPosition = () => {
+        while (usedCategoryPositions.has(nextCategoryPosition)) {
+          nextCategoryPosition += 1;
+        }
+        const position = nextCategoryPosition;
+        usedCategoryPositions.add(position);
+        nextCategoryPosition += 1;
+        return position;
+      };
 
-    if (existingItemsError) {
-      throw new Error(existingItemsError.message);
-    }
-
-    const itemIdByOrgId = new Map<
-      string,
-      {
-        id: string;
-        available: boolean | null;
-        weekday_visibility: number[] | null;
-        stock_level: number | null;
-      }
-    >();
-    for (const item of existingItems ?? []) {
-      if (item.organization_menu_item_id) {
-        itemIdByOrgId.set(item.organization_menu_item_id, {
-          id: item.id,
-          available: item.available ?? null,
-          weekday_visibility: item.weekday_visibility ?? null,
-          stock_level: item.stock_level ?? null,
-        });
-      }
-    }
-
-    for (const sharedCategory of sharedCategories) {
-      const branchCategoryId = categoryIdByOrgId.get(sharedCategory.id);
-      if (!branchCategoryId) continue;
-
-      for (const sharedItem of sharedCategory.items) {
-        const existingItem = itemIdByOrgId.get(sharedItem.id);
-        const payload = {
-          category_id: branchCategoryId,
-          name_en: sharedItem.name_en,
-          name_ja: requiredLocalizedText(sharedItem.name_ja, sharedItem.name_en),
-          name_vi: requiredLocalizedText(sharedItem.name_vi, sharedItem.name_en),
-          description_en: sharedItem.description_en,
-          description_ja: sharedItem.description_ja,
-          description_vi: sharedItem.description_vi,
-          price: sharedItem.price,
-          tags: sharedItem.tags ?? [],
-          prep_station: sharedItem.prep_station ?? "food",
-          image_url: sharedItem.image_url,
-          available: existingItem?.available ?? sharedItem.available,
-          weekday_visibility:
-            existingItem?.weekday_visibility ??
-            sharedItem.weekday_visibility ??
-            defaultWeekdayVisibility(),
-          stock_level: existingItem?.stock_level ?? sharedItem.stock_level ?? null,
-          position: sharedItem.position,
-        };
-
-        if (existingItem) {
+      for (const sharedCategory of sharedCategories) {
+        const existingCategoryId = categoryIdByOrgId.get(sharedCategory.id);
+        if (existingCategoryId) {
           const { error } = await supabaseAdmin
-            .from("menu_items")
-            .update(payload)
-            .eq("id", existingItem.id)
+            .from("categories")
+            .update({
+              name_en: sharedCategory.name_en,
+              name_ja: requiredLocalizedText(
+                sharedCategory.name_ja,
+                sharedCategory.name_en,
+              ),
+              name_vi: requiredLocalizedText(
+                sharedCategory.name_vi,
+                sharedCategory.name_en,
+              ),
+            })
+            .eq("id", existingCategoryId)
             .eq("restaurant_id", restaurantId);
 
           if (error) {
             throw new Error(error.message);
           }
-
-          await syncInheritedMenuItemOptions({
-            restaurantId,
-            menuItemId: existingItem.id,
-            sizes: sharedItem.sizes,
-            toppings: sharedItem.toppings,
-          });
         } else {
           const { data, error } = await supabaseAdmin
-            .from("menu_items")
+            .from("categories")
             .insert({
               restaurant_id: restaurantId,
-              organization_menu_item_id: sharedItem.id,
-              ...payload,
+              organization_menu_category_id: sharedCategory.id,
+              name_en: sharedCategory.name_en,
+              name_ja: requiredLocalizedText(
+                sharedCategory.name_ja,
+                sharedCategory.name_en,
+              ),
+              name_vi: requiredLocalizedText(
+                sharedCategory.name_vi,
+                sharedCategory.name_en,
+              ),
+              position: claimNextCategoryPosition(),
             })
             .select("id")
             .single();
 
           if (error || !data) {
             throw new Error(
-              error?.message ?? "Failed to create inherited item",
+              error?.message ?? "Failed to create inherited category",
             );
           }
 
-          itemIdByOrgId.set(sharedItem.id, {
-            id: data.id,
-            available: payload.available,
-            weekday_visibility: payload.weekday_visibility,
-            stock_level: payload.stock_level,
-          });
-
-          await syncInheritedMenuItemOptions({
-            restaurantId,
-            menuItemId: data.id,
-            sizes: sharedItem.sizes,
-            toppings: sharedItem.toppings,
-          });
+          categoryIdByOrgId.set(sharedCategory.id, data.id);
         }
       }
-    }
 
-    const sharedCategoryIds = new Set(
-      sharedCategories.map((category) => category.id),
-    );
-    const sharedItemIds = new Set(
-      sharedCategories.flatMap((category) =>
-        category.items.map((item) => item.id),
-      ),
-    );
-
-    const staleItemIds = (existingItems ?? [])
-      .filter(
-        (item) =>
-          item.organization_menu_item_id &&
-          !sharedItemIds.has(item.organization_menu_item_id),
-      )
-      .map((item) => item.id);
-
-    if (staleItemIds.length > 0) {
-      const { error } = await supabaseAdmin
-        .from("menu_items")
-        .delete()
-        .eq("restaurant_id", restaurantId)
-        .in("id", staleItemIds);
-
-      if (error) {
-        throw new Error(error.message);
-      }
-    }
-
-    const staleCategoryIds = (existingCategories ?? [])
-      .filter(
-        (category) =>
-          category.organization_menu_category_id &&
-          !sharedCategoryIds.has(category.organization_menu_category_id),
-      )
-      .map((category) => category.id);
-
-    if (staleCategoryIds.length > 0) {
-      const { data: remainingItems, error: remainingItemsError } =
+      const { data: existingItems, error: existingItemsError } =
         await supabaseAdmin
           .from("menu_items")
-          .select("id, category_id")
-          .eq("restaurant_id", restaurantId)
-          .in("category_id", staleCategoryIds);
+          .select(
+            "id, organization_menu_item_id, available, weekday_visibility, stock_level",
+          )
+          .eq("restaurant_id", restaurantId);
 
-      if (remainingItemsError) {
-        throw new Error(remainingItemsError.message);
+      if (existingItemsError) {
+        throw new Error(existingItemsError.message);
       }
 
-      const categoryIdsWithItems = new Set(
-        (remainingItems ?? []).map((item) => item.category_id as string),
-      );
-
-      const deletableCategoryIds = staleCategoryIds.filter(
-        (categoryId) => !categoryIdsWithItems.has(categoryId),
-      );
-      const detachableCategoryIds = staleCategoryIds.filter((categoryId) =>
-        categoryIdsWithItems.has(categoryId),
-      );
-
-      if (detachableCategoryIds.length > 0) {
-        const { error } = await supabaseAdmin
-          .from("categories")
-          .update({ organization_menu_category_id: null })
-          .eq("restaurant_id", restaurantId)
-          .in("id", detachableCategoryIds);
-
-        if (error) {
-          throw new Error(error.message);
+      const itemIdByOrgId = new Map<
+        string,
+        {
+          id: string;
+          available: boolean | null;
+          weekday_visibility: number[] | null;
+          stock_level: number | null;
+        }
+      >();
+      for (const item of existingItems ?? []) {
+        if (item.organization_menu_item_id) {
+          itemIdByOrgId.set(item.organization_menu_item_id, {
+            id: item.id,
+            available: item.available ?? null,
+            weekday_visibility: item.weekday_visibility ?? null,
+            stock_level: item.stock_level ?? null,
+          });
         }
       }
 
-      if (deletableCategoryIds.length > 0) {
-        const { error } = await supabaseAdmin
-          .from("categories")
-          .delete()
-          .eq("restaurant_id", restaurantId)
-          .in("id", deletableCategoryIds);
+      for (const sharedCategory of sharedCategories) {
+        const branchCategoryId = categoryIdByOrgId.get(sharedCategory.id);
+        if (!branchCategoryId) continue;
 
-        if (error) {
-          throw new Error(error.message);
+        for (const sharedItem of sharedCategory.items) {
+          const existingItem = itemIdByOrgId.get(sharedItem.id);
+          const payload = {
+            category_id: branchCategoryId,
+            name_en: sharedItem.name_en,
+            name_ja: requiredLocalizedText(
+              sharedItem.name_ja,
+              sharedItem.name_en,
+            ),
+            name_vi: requiredLocalizedText(
+              sharedItem.name_vi,
+              sharedItem.name_en,
+            ),
+            description_en: sharedItem.description_en,
+            description_ja: sharedItem.description_ja,
+            description_vi: sharedItem.description_vi,
+            price: sharedItem.price,
+            tags: sharedItem.tags ?? [],
+            prep_station: sharedItem.prep_station ?? "food",
+            image_url: sharedItem.image_url,
+            available: existingItem?.available ?? sharedItem.available,
+            weekday_visibility:
+              existingItem?.weekday_visibility ??
+              sharedItem.weekday_visibility ??
+              defaultWeekdayVisibility(),
+            stock_level:
+              existingItem?.stock_level ?? sharedItem.stock_level ?? null,
+            position: sharedItem.position,
+          };
+
+          if (existingItem) {
+            const { error } = await supabaseAdmin
+              .from("menu_items")
+              .update(payload)
+              .eq("id", existingItem.id)
+              .eq("restaurant_id", restaurantId);
+
+            if (error) {
+              throw new Error(error.message);
+            }
+
+            await syncInheritedMenuItemOptions({
+              restaurantId,
+              menuItemId: existingItem.id,
+              sizes: sharedItem.sizes,
+              toppings: sharedItem.toppings,
+            });
+          } else {
+            const { data, error } = await supabaseAdmin
+              .from("menu_items")
+              .insert({
+                restaurant_id: restaurantId,
+                organization_menu_item_id: sharedItem.id,
+                ...payload,
+              })
+              .select("id")
+              .single();
+
+            if (error || !data) {
+              throw new Error(
+                error?.message ?? "Failed to create inherited item",
+              );
+            }
+
+            itemIdByOrgId.set(sharedItem.id, {
+              id: data.id,
+              available: payload.available,
+              weekday_visibility: payload.weekday_visibility,
+              stock_level: payload.stock_level,
+            });
+
+            await syncInheritedMenuItemOptions({
+              restaurantId,
+              menuItemId: data.id,
+              sizes: sharedItem.sizes,
+              toppings: sharedItem.toppings,
+            });
+          }
+        }
+      }
+
+      const sharedCategoryIds = new Set(
+        sharedCategories.map((category) => category.id),
+      );
+      const sharedItemIds = new Set(
+        sharedCategories.flatMap((category) =>
+          category.items.map((item) => item.id),
+        ),
+      );
+
+      const staleItemIds = (existingItems ?? [])
+        .filter(
+          (item) =>
+            item.organization_menu_item_id &&
+            !sharedItemIds.has(item.organization_menu_item_id),
+        )
+        .map((item) => item.id);
+
+      if (staleItemIds.length > 0) {
+        await hideAndDeleteBranchMenuItems(
+          staleItemIds.map((itemId) => ({
+            id: itemId as string,
+            restaurantId,
+          })),
+        );
+      }
+
+      const staleCategoryIds = (existingCategories ?? [])
+        .filter(
+          (category) =>
+            category.organization_menu_category_id &&
+            !sharedCategoryIds.has(category.organization_menu_category_id),
+        )
+        .map((category) => category.id);
+
+      if (staleCategoryIds.length > 0) {
+        const { data: remainingItems, error: remainingItemsError } =
+          await supabaseAdmin
+            .from("menu_items")
+            .select("id, category_id")
+            .eq("restaurant_id", restaurantId)
+            .in("category_id", staleCategoryIds);
+
+        if (remainingItemsError) {
+          throw new Error(remainingItemsError.message);
+        }
+
+        const categoryIdsWithItems = new Set(
+          (remainingItems ?? []).map((item) => item.category_id as string),
+        );
+
+        const deletableCategoryIds = staleCategoryIds.filter(
+          (categoryId) => !categoryIdsWithItems.has(categoryId),
+        );
+        const detachableCategoryIds = staleCategoryIds.filter((categoryId) =>
+          categoryIdsWithItems.has(categoryId),
+        );
+
+        if (detachableCategoryIds.length > 0) {
+          const { error } = await supabaseAdmin
+            .from("categories")
+            .update({ organization_menu_category_id: null })
+            .eq("restaurant_id", restaurantId)
+            .in("id", detachableCategoryIds);
+
+          if (error) {
+            throw new Error(error.message);
+          }
+        }
+
+        if (deletableCategoryIds.length > 0) {
+          const { error } = await supabaseAdmin
+            .from("categories")
+            .delete()
+            .eq("restaurant_id", restaurantId)
+            .in("id", deletableCategoryIds);
+
+          if (error) {
+            throw new Error(error.message);
+          }
         }
       }
     }
+  } finally {
+    await invalidateCustomerPublicCaches(linkedRestaurantIds);
   }
 }
 

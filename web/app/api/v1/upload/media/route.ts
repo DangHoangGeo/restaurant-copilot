@@ -1,24 +1,48 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUserFromRequest } from '@/lib/server/getUserFromRequest';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from '@/lib/server/rateLimit';
+import { resolveRestaurantSettingsAccess } from '@/lib/server/restaurant-settings-access';
+import {
+  detectImageMimeType,
+  getSafeLogoExtension,
+  isAllowedLogoMimeType,
+} from '@/lib/utils/branding-assets';
 
 /**
  * API endpoint for uploading media files during onboarding
  * POST /api/v1/upload/media
  */
 export async function POST(request: NextRequest) {
+  const protectionError = await protectEndpoint(
+    request,
+    RATE_LIMIT_CONFIGS.UPLOAD,
+    'upload-media',
+  );
+  if (protectionError) {
+    return protectionError;
+  }
+
   const user = await getUserFromRequest();
 
   if (!user || !user.restaurantId) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const canAccessSettings = await resolveRestaurantSettingsAccess(user);
+  if (!canAccessSettings) {
+    return NextResponse.json(
+      { error: 'Forbidden: Insufficient permissions' },
+      { status: 403 },
+    );
+  }
+
   try {
     const formData = await request.formData();
-    const file = formData.get('file') as File;
+    const file = formData.get('file');
     const type = formData.get('type') as string;
 
-    if (!file) {
+    if (!(file instanceof File)) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
     }
 
@@ -27,17 +51,25 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate file size (5MB limit)
+    if (file.size <= 0) {
+      return NextResponse.json({ error: 'Invalid file' }, { status: 400 });
+    }
+
     if (file.size > 5 * 1024 * 1024) {
       return NextResponse.json({ error: 'File too large' }, { status: 400 });
     }
 
-    // Validate file type
-    if (!file.type.startsWith('image/')) {
+    // Convert File to ArrayBuffer and detect the real MIME type from bytes.
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = new Uint8Array(arrayBuffer);
+    const detectedMimeType = detectImageMimeType(buffer);
+
+    if (!detectedMimeType || !isAllowedLogoMimeType(detectedMimeType)) {
       return NextResponse.json({ error: 'Invalid file format' }, { status: 400 });
     }
 
     // Generate file path based on type
-    const fileExtension = file.name.split('.').pop() || 'jpg';
+    const fileExtension = getSafeLogoExtension(file.name, detectedMimeType);
     const timestamp = Date.now();
     let filePath: string;
 
@@ -55,15 +87,11 @@ export async function POST(request: NextRequest) {
         throw new Error('Invalid file type');
     }
 
-    // Convert File to ArrayBuffer
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = new Uint8Array(arrayBuffer);
-
     // Upload to Supabase Storage
     const { data, error } = await supabaseAdmin.storage
       .from('restaurant-uploads')
       .upload(filePath, buffer, {
-        contentType: file.type,
+        contentType: detectedMimeType,
         upsert: true,
       });
 

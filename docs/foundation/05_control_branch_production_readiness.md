@@ -94,11 +94,20 @@ It is intentionally practical. It should tell future agents and engineers what i
 
 ### People foundation
 
-- Status: partial but meaningful
+- Status: usable for owner and branch review, still transitional for edits
 - Current shape:
   - org members and pending invites exist
   - employee invite flow exists
+  - founder `control/people` is the company-level place to search staff, review protected employee detail and attendance QR/code cards, approve daily working hours by branch, manage recurring branch schedules in-place, manage access, and mark salary paid one employee at a time when the caller has finance access
+  - branch `/{locale}/branch/{branchId}/employees` is branch-resolved from server data and separates daily schedule, schedule planning, working-hour approval, performance, and staff directory into focused views without relying on the old empty client-side tabs
+  - staff schedule planning in both founder control and branch operations must default to a weekly planning surface that shows the actual staff scheduled for each dated weekday, supports previous/next week navigation inside the selected month, and aligns demand columns with roster weekday columns; any demand heatmap must come from real completed-order history for the selected month, and the monthly view is a compact inspection mode
+  - branch attendance scanning lives on the separate kiosk route `/{locale}/branch/{branchId}/employees/scanner`, not inside the employee workspace tabs; managers can choose one-scan camera mode to save tablet battery or keep-camera-open mode for arrival rushes
+  - recurring schedule changes use org-aware founder APIs under `owner/organization/restaurants/{branchId}/schedules`; the current schema still models weekly templates, not date-specific holidays, breaks, or approved days off
+  - attendance QR credentials now include a six-character active manual code for kiosk fallback; scanner access stays manager/accountant scoped through attendance permissions
+  - salary payment records are per employee/month in `branch_salary_employee_payments`; marking one employee paid creates a linked `expenses` row with category `payroll`, and the old batch salary-close route is no longer exposed
 - Remaining work:
+  - migrate remaining legacy branch employee and attendance mutation APIs onto org-aware route handlers
+  - add date-specific availability, holiday demand overrides, breaks, and approved day-off schema on top of the recurring `weekday/start_time/end_time` schedule model
   - verify end-to-end role onboarding for founder finance, branch manager, and employee edge cases
 
 ### Menu foundation

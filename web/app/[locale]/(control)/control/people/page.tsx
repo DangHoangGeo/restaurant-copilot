@@ -4,6 +4,8 @@ import { ControlPeopleClient } from "@/components/features/admin/control/control
 import { buildAuthorizationService } from "@/lib/server/authorization/service";
 import { resolveFounderControlContext } from "@/lib/server/control/access";
 import { getBranchTeamPayrollData } from "@/lib/server/control/branch-team";
+import { listBranchSalaryEmployeePayments } from "@/lib/server/control/salary-payments";
+import { getLocalDateString } from "@/lib/server/dashboard/dates";
 import { listPendingInvites } from "@/lib/server/organizations/invites";
 import {
   listOrganizationBranches,
@@ -43,6 +45,7 @@ export default async function ControlPeoplePage({
   const authz = buildAuthorizationService(ctx);
   const canManage = authz?.canManageMembers() ?? false;
   const canViewEmployees = authz?.can("employees") ?? false;
+  const canCloseSalary = canViewEmployees && (authz?.can("finance_exports") ?? false);
   const canViewPeople = canManage || canViewEmployees;
 
   if (!canViewPeople) {
@@ -109,6 +112,13 @@ export default async function ControlPeoplePage({
           monthKey: requestedMonth,
         })
       : null;
+  const salaryPayments =
+    selectedBranch && selectedTeamPayroll && canCloseSalary
+      ? await listBranchSalaryEmployeePayments(
+          selectedBranch.id,
+          selectedTeamPayroll.monthKey,
+        )
+      : [];
 
   return (
     <ControlPeopleClient
@@ -119,9 +129,12 @@ export default async function ControlPeoplePage({
       employees={employees}
       selectedBranchId={selectedBranch?.id ?? null}
       selectedTeamPayroll={selectedTeamPayroll}
+      salaryPayments={salaryPayments}
+      dailyDate={getLocalDateString(ctx.organization.timezone)}
       currency={ctx.organization.currency}
       canManage={canManage}
       canViewEmployees={canViewEmployees}
+      canCloseSalary={canCloseSalary}
     />
   );
 }

@@ -15,7 +15,6 @@ import {
   getMonthlyRollupForBranches,
   parseYearMonth,
 } from "@/lib/server/finance/service";
-import { listOrganizationEmployees } from "@/lib/server/organizations/queries";
 
 export interface BranchTopItem {
   item_name: string;
@@ -50,7 +49,9 @@ export async function getBranchOverview(
   restaurantId: string,
   timezone?: string | null,
   locale?: string | null,
+  options: { includeEmployeeCount?: boolean } = {},
 ): Promise<BranchOverviewData> {
+  const includeEmployeeCount = options.includeEmployeeCount ?? true;
   const tz = timezone ?? DEFAULT_RESTAURANT_TIMEZONE;
   const localToday = getLocalDateString(tz);
   const dayRange = getLocalDayRange(localToday, tz);
@@ -67,7 +68,7 @@ export async function getBranchOverview(
   const [
     todaySalesResult,
     openOrdersResult,
-    employees,
+    employeeCountResult,
     monthlyRollup,
     purchaseOrdersResult,
     expensesResult,
@@ -89,7 +90,13 @@ export async function getBranchOverview(
       .eq("restaurant_id", restaurantId)
       .not("status", "in", '("completed","canceled")'),
 
-    listOrganizationEmployees([restaurantId]),
+    includeEmployeeCount
+      ? supabaseAdmin
+          .from("employees")
+          .select("id", { count: "exact", head: true })
+          .eq("restaurant_id", restaurantId)
+          .eq("is_active", true)
+      : Promise.resolve({ count: 0 }),
 
     getMonthlyRollupForBranches({ branchIds: [restaurantId], year, month }),
 
@@ -139,7 +146,7 @@ export async function getBranchOverview(
   );
   const today_order_count = todaySalesResult.data?.length ?? 0;
   const open_orders_count = openOrdersResult.data?.length ?? 0;
-  const employee_count = employees.length;
+  const employee_count = employeeCountResult.count ?? 0;
   const snapshot = monthlyRollup.snapshots[0] ?? null;
   const spending_total =
     (purchaseOrdersResult.data ?? []).reduce(

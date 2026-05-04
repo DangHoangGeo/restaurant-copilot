@@ -59,8 +59,8 @@ export default function LoginPage() {
 
       const data = await response.json();
 
-      if (data.twoFactorRequired && data.token) {
-        router.push(`/${locale}/two-factor?token=${encodeURIComponent(data.token)}`);
+      if (data.twoFactorRequired) {
+        router.push(data.redirectUrl || `/${locale}/two-factor`);
       } else if (data.redirectUrl) {
         window.location.href = data.redirectUrl;
       } else {

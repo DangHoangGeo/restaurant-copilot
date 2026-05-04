@@ -1,16 +1,19 @@
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
 import {
   buildAuthorizationService,
   forbidden,
   requireOrgContext,
-} from '@/lib/server/authorization/service';
-import { syncOrganizationSharedMenuToBranches } from '@/lib/server/organizations/menu-inheritance';
-import { organizationSharedMenuItemUpdateSchema } from '@/lib/server/organizations/schemas';
+} from "@/lib/server/authorization/service";
+import {
+  deleteInheritedBranchMenuItemCopies,
+  syncOrganizationSharedMenuToBranches,
+} from "@/lib/server/organizations/menu-inheritance";
+import { organizationSharedMenuItemUpdateSchema } from "@/lib/server/organizations/schemas";
 import {
   deleteOrganizationSharedMenuItem,
   updateOrganizationSharedMenuItem,
-} from '@/lib/server/organizations/shared-menu';
-import { resolveOrgContext } from '@/lib/server/organizations/service';
+} from "@/lib/server/organizations/shared-menu";
+import { resolveOrgContext } from "@/lib/server/organizations/service";
 
 export async function PATCH(
   req: Request,
@@ -22,21 +25,21 @@ export async function PATCH(
   if (contextError) return contextError;
 
   const authz = buildAuthorizationService(ctx);
-  if (!authz?.can('restaurant_settings')) {
-    return forbidden('Requires restaurant_settings permission');
+  if (!authz?.can("restaurant_settings")) {
+    return forbidden("Requires restaurant_settings permission");
   }
 
   let body: unknown;
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
   const input = organizationSharedMenuItemUpdateSchema.safeParse(body);
   if (!input.success) {
     return NextResponse.json(
-      { error: 'Invalid shared item payload', details: input.error.flatten() },
+      { error: "Invalid shared item payload", details: input.error.flatten() },
       { status: 400 },
     );
   }
@@ -46,7 +49,9 @@ export async function PATCH(
     ...(input.data.category_id !== undefined
       ? { category_id: input.data.category_id }
       : {}),
-    ...(input.data.name_en !== undefined ? { name_en: input.data.name_en } : {}),
+    ...(input.data.name_en !== undefined
+      ? { name_en: input.data.name_en }
+      : {}),
     ...(input.data.name_ja !== undefined
       ? { name_ja: input.data.name_ja || null }
       : {}),
@@ -79,9 +84,13 @@ export async function PATCH(
     ...(input.data.stock_level !== undefined
       ? { stock_level: input.data.stock_level }
       : {}),
-    ...(input.data.position !== undefined ? { position: input.data.position } : {}),
+    ...(input.data.position !== undefined
+      ? { position: input.data.position }
+      : {}),
     ...(input.data.sizes !== undefined ? { sizes: input.data.sizes } : {}),
-    ...(input.data.toppings !== undefined ? { toppings: input.data.toppings } : {}),
+    ...(input.data.toppings !== undefined
+      ? { toppings: input.data.toppings }
+      : {}),
   };
   const item = await updateOrganizationSharedMenuItem(
     ctx!.organization.id,
@@ -90,7 +99,10 @@ export async function PATCH(
   );
 
   if (!item) {
-    return NextResponse.json({ error: 'Failed to update shared item' }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to update shared item" },
+      { status: 500 },
+    );
   }
 
   await syncOrganizationSharedMenuToBranches({
@@ -102,7 +114,7 @@ export async function PATCH(
 
 export async function DELETE(
   _req: Request,
-  { params }: { params: Promise<{ itemId: string }> }
+  { params }: { params: Promise<{ itemId: string }> },
 ) {
   const ctx = await resolveOrgContext();
 
@@ -110,15 +122,34 @@ export async function DELETE(
   if (contextError) return contextError;
 
   const authz = buildAuthorizationService(ctx);
-  if (!authz?.can('restaurant_settings')) {
-    return forbidden('Requires restaurant_settings permission');
+  if (!authz?.can("restaurant_settings")) {
+    return forbidden("Requires restaurant_settings permission");
   }
 
   const { itemId } = await params;
-  const success = await deleteOrganizationSharedMenuItem(ctx!.organization.id, itemId);
+  try {
+    await deleteInheritedBranchMenuItemCopies({
+      organizationId: ctx!.organization.id,
+      organizationMenuItemId: itemId,
+    });
+  } catch (error) {
+    console.error("Failed to clean up inherited branch item copies:", error);
+    return NextResponse.json(
+      { error: "Failed to clean up inherited branch item copies" },
+      { status: 500 },
+    );
+  }
+
+  const success = await deleteOrganizationSharedMenuItem(
+    ctx!.organization.id,
+    itemId,
+  );
 
   if (!success) {
-    return NextResponse.json({ error: 'Failed to delete shared item' }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to delete shared item" },
+      { status: 500 },
+    );
   }
 
   await syncOrganizationSharedMenuToBranches({

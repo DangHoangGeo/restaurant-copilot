@@ -291,7 +291,9 @@ export interface OrgEmployee {
     bank_branch_name: string | null;
     bank_account_type: string | null;
     bank_account_holder: string | null;
-    // bank_account_number is encrypted at rest; retrieve via get_employee_bank_account() RPC, never returned in list/detail responses
+    // bank_account_number is encrypted at rest; list responses keep it null.
+    // Dedicated employee detail/payment views may reveal it after an explicit permission check.
+    bank_account_number: string | null;
     tax_social_number: string | null;
     insurance_number: string | null;
   } | null;

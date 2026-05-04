@@ -13,6 +13,268 @@
     },
     "scanExceptionWarning": "Attendance exception detected — please review in the Approvals tab."
   },
+  "branchWorkspace": {
+    "eyebrow": "Branch team",
+    "subdomainFallback": "Branch workspace",
+    "views": {
+      "label": "Staff workspace views",
+      "today": "Today",
+      "schedule": "Schedule",
+      "hours": "Daily hours",
+      "performance": "Performance",
+      "scanner": "QR scanner",
+      "staff": "Staff records"
+    },
+    "tabs": {
+      "attendance": "Attendance",
+      "payroll": "Pay run",
+      "schedule": "Schedule",
+      "directory": "Directory"
+    },
+    "actions": {
+      "add": "Add staff",
+      "view": "View",
+      "cancel": "Cancel",
+      "close": "Close",
+      "sendInvite": "Send invite",
+      "openOwnerPayroll": "Record payroll expense",
+      "scanStaffQr": "Scan staff QR"
+    },
+    "metrics": {
+      "staff": "Staff",
+      "staffHint": "Active branch roster",
+      "approved": "Approved hours",
+      "approvedHint": "Ready for payroll expense",
+      "pending": "Pending hours",
+      "pendingHint": "{count} summaries need review",
+      "payroll": "Estimated pay",
+      "payrollHint": "Approved hours times role rates",
+      "needsRates": "Needs rates",
+      "missingRates": "Missing rates: {roles}"
+    },
+    "filters": {
+      "search": "Search this branch"
+    },
+    "today": {
+      "eyebrow": "Today",
+      "title": "Today schedule",
+      "hint": "{date} shifts, check-in, and check-out status.",
+      "loadError": "Could not load today's attendance.",
+      "refresh": "Refresh status",
+      "statusTitle": "Shift status",
+      "nextTitle": "Other staff work",
+      "scheduled": "Scheduled",
+      "checkedIn": "Checked in",
+      "checkedOut": "Checked out",
+      "reviewPending": "Review {count} daily rows",
+      "openSchedule": "Open monthly schedule",
+      "openKiosk": "Open check-in kiosk",
+      "openHours": "Approve daily hours",
+      "openPerformance": "View monthly performance",
+      "empty": "No shifts are scheduled for today.",
+      "table": {
+        "shift": "Shift",
+        "checkIn": "Check-in",
+        "checkOut": "Check-out"
+      },
+      "status": {
+        "scheduled": "Scheduled",
+        "checkedIn": "In",
+        "checkedOut": "Out",
+        "exception": "Exception",
+        "notRecorded": "No scan"
+      }
+    },
+    "scheduleCalendar": {
+      "eyebrow": "Month schedule",
+      "title": "Schedule calendar",
+      "hint": "Use week planning for staffing decisions, then switch to month to inspect the calendar.",
+      "demandTitle": "Completed order demand",
+      "demandHint": "Darker blocks show when completed orders happened in the selected month.",
+      "weekView": "Week view",
+      "monthView": "Month view",
+      "previousWeek": "Previous week",
+      "nextWeek": "Next week",
+      "weekRange": "{start} - {end}",
+      "demandSource": "Based on {count} completed orders in this month.",
+      "noDemandHistory": "No completed order history for this month yet.",
+      "orders": "orders",
+      "daySummary": "{shifts} shifts · {staff} staff",
+      "moreStaff": "+{count} more",
+      "shiftCount": "{count} shifts",
+      "emptyDay": "No shift",
+      "off": "Off",
+      "gapCount": "{count} gaps",
+      "coverageReady": "Ready",
+      "scheduledCount": "{count} staff",
+      "covered": "Covered",
+      "level": {
+        "normal": "Normal",
+        "busyDinner": "Busy dinner",
+        "weekend": "Weekend"
+      }
+    },
+    "schedulePlanner": {
+      "eyebrow": "Day planner",
+      "scheduledStaff": "Scheduled staff",
+      "shiftRows": "Shift rows",
+      "coverage": "Coverage guide",
+      "gapSummary": "Add coverage: {roles}",
+      "noGaps": "Core coverage looks ready for this day.",
+      "addTitle": "Add recurring shift",
+      "editTitle": "Edit recurring shift",
+      "recurringHint": "This updates every {weekday} in the weekly schedule.",
+      "busyWindow": "Busy window: {window}",
+      "start": "Start",
+      "end": "End",
+      "add": "Add shift",
+      "update": "Update shift",
+      "edit": "Edit",
+      "remove": "Remove",
+      "formMissing": "Choose staff and shift time.",
+      "saveError": "Could not save schedule.",
+      "addSuccess": "Shift added to the weekly schedule.",
+      "updateSuccess": "Shift updated.",
+      "confirmRemove": "Remove this recurring shift from the weekly schedule?",
+      "deleteError": "Could not remove schedule.",
+      "deleteSuccess": "Shift removed.",
+      "allStaffTitle": "All staff on this day",
+      "notScheduled": "Not scheduled on this day.",
+      "unscheduledCount": "{count} staff have no shift on this day.",
+      "noScheduledStaff": "No staff are scheduled on this day.",
+      "lockedAfterCheckout": "This staff member already checked out today, so schedule edits are hidden here. Use owner manual adjustment for attendance corrections.",
+      "todayScheduleLocked": "Today's checked-out staff cannot be rescheduled here. Owners can use manual attendance adjustment for corrections."
+    },
+    "performanceView": {
+      "eyebrow": "Month performance",
+      "title": "Staff performance",
+      "hint": "{month} approved hours, pending hours, and payroll preparation."
+    },
+    "table": {
+      "staff": "Staff",
+      "role": "Role",
+      "approved": "Approved",
+      "pending": "Pending",
+      "status": "Status",
+      "action": "Action",
+      "rate": "Rate",
+      "scheduled": "Scheduled",
+      "payroll": "Pay",
+      "email": "Email",
+      "schedule": "Schedule",
+      "weekly": "Weekly",
+      "missingRate": "Missing rate",
+      "needsRate": "Needs rate",
+      "off": "Off",
+      "noSchedule": "No schedule"
+    },
+    "payrollClose": {
+      "title": "Payroll expense",
+      "readyBody": "Approved hours and rates are ready to record as branch payroll expense.",
+      "pendingBody": "{count} attendance summaries still need manager review before final payroll."
+    },
+    "add": {
+      "title": "Add staff to this branch",
+      "description": "Invite a staff member to {branch}.",
+      "name": "Full name",
+      "email": "Email",
+      "role": "Role"
+    },
+    "detail": {
+      "email": "Email",
+      "rate": "Hourly rate",
+      "approved": "Approved hours",
+      "pending": "Pending hours",
+      "scheduled": "Scheduled hours",
+      "payroll": "Estimated pay",
+      "attendance": "Check-in and check-out detail",
+      "todayLabel": "Today · {date}",
+      "hours": "Hours",
+      "schedule": "Weekly schedule",
+      "noSchedule": "No weekly schedule has been set."
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "ready": "Ready",
+      "needsReview": "Review",
+      "exception": "Exception",
+      "noData": "No data"
+    },
+    "empty": {
+      "noEmployees": "No staff match this branch and search."
+    },
+    "weekdays": {
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat",
+      "7": "Sun"
+    },
+    "toasts": {
+      "addMissingFields": "Enter staff name and email.",
+      "addSuccess": "Staff invite sent.",
+      "addError": "Could not add staff.",
+      "checkedIn": "Staff checked in.",
+      "checkedOut": "Staff checked out."
+    },
+    "scanner": {
+      "eyebrow": "Attendance kiosk",
+      "title": "Staff check-in and check-out",
+      "description": "Keep this page open near the counter. Staff scan their QR card or enter the six-character code from their staff card. The system records check-in first, then check-out on the next scan.",
+      "openCamera": "Open camera scanner",
+      "openContinuousCamera": "Keep camera open",
+      "cameraModeHint": "Use the first button to save iPad battery after one scan. Use keep-open mode only when staff are arriving continuously.",
+      "backToToday": "Back to today",
+      "keepOpen": "Leave this page open all day for staff arrivals and breaks.",
+      "manualCodeLabel": "Six-character staff code",
+      "submitCode": "Submit code",
+      "manualCodeError": "Enter the six-character staff code.",
+      "resultHint": "A success or error notification appears after each scan."
+    },
+    "staff": {
+      "eyebrow": "Staff records",
+      "title": "Employee list and QR cards",
+      "description": "Manage employee details, salary context, weekly schedule, and attendance QR cards away from daily restaurant operations."
+    }
+  },
+  "dailyApproval": {
+    "eyebrow": "Daily hours",
+    "title": "Approve daily working hours",
+    "pendingHint": "{count} rows need approval",
+    "readyHint": "No pending rows for this date.",
+    "unknownStaff": "Unknown staff",
+    "loading": "Loading daily hours...",
+    "empty": "No working-hour summaries for this date.",
+    "actions": {
+      "refresh": "Refresh",
+      "approve": "Approve",
+      "reject": "Reject",
+      "done": "Done"
+    },
+    "table": {
+      "staff": "Staff",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "hours": "Hours",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "correction_pending": "Correction needed"
+    },
+    "toasts": {
+      "loadError": "Could not load daily hours.",
+      "actionError": "Could not update daily hours.",
+      "approved": "Working hours approved.",
+      "rejected": "Working hours rejected."
+    }
+  },
   "list": {
     "title": "Employee Management",
     "actions": {
@@ -70,7 +332,8 @@
     "manager": "Manager",
     "chef": "Chef",
     "server": "Server",
-    "cashier": "Cashier"
+    "cashier": "Cashier",
+    "part_time": "Part-time"
   },
   "schedule": {
     "title": "Weekly Schedule",
@@ -140,17 +403,23 @@
     "actions": {
       "issue": "Issue QR Code",
       "rotate": "Rotate QR Code",
-      "rotating": "Rotating..."
+      "rotating": "Rotating...",
+      "download": "Download portrait PNG",
+      "downloading": "Preparing image..."
     },
     "errors": {
       "loadFailed": "Failed to load QR credential.",
       "issueFailed": "Failed to issue QR credential.",
-      "rotateFailed": "Failed to rotate QR credential."
+      "rotateFailed": "Failed to rotate QR credential.",
+      "downloadFailed": "Could not prepare the QR card image."
     },
     "notifications": {
       "issued": "QR credential issued.",
-      "rotated": "QR credential rotated. Old code is now invalid."
-    }
+      "rotated": "QR credential rotated. Old code is now invalid.",
+      "downloaded": "QR attendance card downloaded."
+    },
+    "businessCardHint": "Staff attendance card",
+    "manualCode": "Manual code"
   },
   "summaries": {
     "title": "Attendance Summaries",
@@ -225,6 +494,13 @@
     },
     "notifications": {
       "scanSuccess": "QR code scanned successfully. Processing...",
+      "scanComplete": "Scan completed.",
+      "alreadyCheckedOut": "This staff member already checked out today. Please ask the owner to make a manual adjustment if needed.",
+      "alreadyCheckedIn": "This staff member is already checked in today. Scan again when they finish the shift.",
+      "notCheckedIn": "This staff member has not checked in today yet.",
+      "processingTitle": "Processing scan",
+      "successTitle": "Attendance recorded",
+      "errorTitle": "Scan failed",
       "scanApiError": "Could not process scan. Please check the QR code or try again."
     }
   },
@@ -242,6 +518,275 @@
       "loadEmployeesError": "Failed to load employees list.",
       "loadPerformanceError": "Failed to load performance data.",
       "errorTitle": "Error"
+    }
+  },
+  "people": {
+    "common": {
+      "cancel": "Cancel",
+      "close": "Close",
+      "save": "Save",
+      "edit": "Edit",
+      "view": "View",
+      "add": "Add",
+      "update": "Update",
+      "remove": "Remove",
+      "manage": "Manage",
+      "allBranches": "All branches",
+      "noBranch": "No branch",
+      "active": "Active",
+      "inactive": "Inactive",
+      "activeStaff": "Active staff",
+      "needsRates": "Needs rates",
+      "rateNeeded": "Rate needed",
+      "missing": "Missing",
+      "branch": "Branch",
+      "role": "Role",
+      "status": "Status",
+      "action": "Action",
+      "staff": "Staff"
+    },
+    "header": {
+      "eyebrow": "Staff",
+      "title": "Company staff",
+      "staff": "Staff",
+      "access": "Access",
+      "invites": "Invites"
+    },
+    "views": {
+      "directory": "Directory",
+      "schedule": "Schedule",
+      "attendance": "Daily hours",
+      "payroll": "Salary",
+      "access": "Access"
+    },
+    "directory": {
+      "eyebrow": "Directory",
+      "title": "Staff list",
+      "add": "Add staff",
+      "payroll": "Payroll",
+      "approved": "Approved",
+      "pending": "Pending",
+      "branch": "Branch",
+      "search": "Search staff",
+      "payrollBranch": "Payroll branch",
+      "staff": "Staff",
+      "role": "Role",
+      "status": "Status",
+      "action": "Action",
+      "empty": "No staff match this filter.",
+      "forbidden": "Your role cannot view employee records."
+    },
+    "schedule": {
+      "noBranchTitle": "Select a branch to plan staff schedule",
+      "noBranchBody": "Schedule planning is branch-scoped so owners can act without leaving control.",
+      "eyebrow": "Schedule",
+      "title": "{branch} staff plan",
+      "hint": "Plan by busy hours first, then open a day only when you need to change shifts.",
+      "demandTitle": "Completed order demand",
+      "demandHint": "Darker blocks show when completed orders happened in the selected month.",
+      "weekView": "Week view",
+      "monthView": "Month view",
+      "previousWeek": "Previous week",
+      "nextWeek": "Next week",
+      "weekRange": "{start} - {end}",
+      "demandSource": "Based on {count} completed orders in this month.",
+      "noDemandHistory": "No completed order history for this month yet.",
+      "orders": "orders",
+      "weekend": "Weekend",
+      "busy": "Busy",
+      "normal": "Normal",
+      "shifts": "{count} shifts",
+      "gaps": "{count} gaps",
+      "coverageReady": "ready",
+      "scheduledCount": "{count} staff",
+      "daySummary": "{shifts} shifts · {staff} staff",
+      "moreStaff": "+{count} more",
+      "emptyDay": "No staff scheduled for this day.",
+      "off": "Off",
+      "busyWindow": "Busy window: {window}",
+      "covered": "covered",
+      "modalDescription": "Modify the recurring {weekday} schedule for {branch}.",
+      "scheduledStaff": "Scheduled staff",
+      "shiftRows": "Shift rows",
+      "needRoles": "Need {roles}",
+      "coverageMet": "Coverage target is met.",
+      "editShift": "Edit shift",
+      "addShift": "Add shift",
+      "staff": "Staff",
+      "start": "Start",
+      "end": "End",
+      "allStaff": "All staff for this day",
+      "scheduled": "Scheduled",
+      "available": "Available",
+      "availableNote": "Available in the current weekly template. Breaks and approved days off need the future availability table.",
+      "availableCount": "{count} staff are available from the current weekly template.",
+      "selectMissing": "Select a branch, day, staff member, and shift time",
+      "saveError": "Could not save schedule",
+      "updateSuccess": "Schedule updated",
+      "addSuccess": "Shift added",
+      "confirmRemove": "Remove this recurring shift?",
+      "deleteError": "Could not remove schedule",
+      "deleteSuccess": "Shift removed",
+      "weekdaysLong": [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "weekdaysShort": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    },
+    "attendance": {
+      "eyebrow": "Daily hours",
+      "title": "Review and approve working hours",
+      "branchScope": "Branch scope: {branch}",
+      "selectBranch": "Select a branch to review attendance."
+    },
+    "payroll": {
+      "eyebrow": "Salary",
+      "title": "Employee salary payments",
+      "description": "Pay employees one by one after reviewing approved hours, rate, bonus, and notes.",
+      "estimated": "Estimated salary",
+      "approved": "Approved",
+      "pending": "Pending",
+      "month": "Month",
+      "staff": "Staff",
+      "scheduled": "Scheduled",
+      "salary": "Salary",
+      "status": "Status",
+      "action": "Action",
+      "paid": "Paid",
+      "unpaid": "Unpaid",
+      "markPaid": "Mark paid",
+      "viewDetail": "View detail",
+      "closePayment": "Close payment",
+      "empty": "Select a branch and month to prepare payroll.",
+      "selectBranchFirst": "Select a branch and month first.",
+      "permissionNeeded": "Recording salary payment needs finance permission.",
+      "approveHoursFirst": "Approve attendance hours before marking salary paid.",
+      "error": "Could not mark salary paid",
+      "success": "Salary marked paid",
+      "setRatesFirst": "Set rates for {roles} before marking salaries paid."
+    },
+    "payment": {
+      "title": "Mark salary paid",
+      "description": "Review this employee’s approved hours, add a bonus if needed, then record the salary expense.",
+      "recordsTitle": "Month records",
+      "bankTitle": "Payment information",
+      "bankName": "Bank",
+      "bankBranch": "Branch",
+      "accountType": "Account type",
+      "accountHolder": "Account holder",
+      "contactEmail": "Contact email",
+      "accountNumber": "Account number",
+      "accountNumberProtected": "Stored securely",
+      "noPaymentInfo": "Not set",
+      "paidSummary": "Paid salary",
+      "closeSummary": "Close salary",
+      "approvedHours": "Approved hours",
+      "baseSalary": "Base salary",
+      "bonus": "Bonus",
+      "comment": "Comment",
+      "commentPlaceholder": "Transfer reference, bonus reason, or owner note",
+      "total": "Total to record",
+      "paidAtLabel": "Paid at",
+      "paidAt": "Paid at {date}",
+      "expenseRecorded": "Payroll expense was recorded.",
+      "noRecords": "No daily working-hour records for this month.",
+      "taxAmount": "Tax amount",
+      "taxNotRecorded": "Not recorded",
+      "table": {
+        "date": "Date",
+        "checkIn": "Check-in",
+        "checkOut": "Check-out",
+        "hours": "Hours",
+        "status": "Status",
+        "notes": "Notes"
+      },
+      "status": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "correction_pending": "Correction"
+      }
+    },
+    "add": {
+      "title": "Add staff",
+      "description": "Send the branch staff invite.",
+      "name": "Name",
+      "email": "Email",
+      "branch": "Branch",
+      "role": "Role",
+      "send": "Send invite",
+      "missing": "Enter employee name and email",
+      "error": "Could not add employee",
+      "success": "Employee invitation sent"
+    },
+    "access": {
+      "eyebrow": "Access",
+      "title": "Owner and manager access",
+      "cardTitle": "Access",
+      "cardHint": "Owners, finance, managers",
+      "noBranches": "No branches",
+      "allBranches": "All branches",
+      "pendingInvite": "{count} pending invite",
+      "pendingInvites": "{count} pending invites",
+      "branchStaffing": "Branch staffing",
+      "staff": "Staff",
+      "employeeForbidden": "Your role can manage access, but cannot view employee payroll.",
+      "manageTitle": "Manage organization access"
+    },
+    "detail": {
+      "profileTitle": "Employee profile",
+      "workingHours": "Working hours",
+      "rights": "Rights",
+      "reviewDailyHours": "Review daily hours here",
+      "selectBranchForHours": "Select this staff member’s branch to view month hours.",
+      "useBranch": "Use {branch}",
+      "fields": {
+        "name": "Name",
+        "gender": "Gender",
+        "phone": "Phone",
+        "contact_email": "Contact email",
+        "email": "Email",
+        "address": "Address",
+        "facebook_url": "Facebook",
+        "bank_name": "Bank",
+        "bank_branch_name": "Bank branch",
+        "bank_account_type": "Account type",
+        "bank_account_number": "Account number",
+        "bank_account_holder": "Account holder",
+        "tax_social_number": "Tax number",
+        "insurance_number": "Insurance",
+        "month": "Month",
+        "rate": "Rate",
+        "scheduled": "Scheduled",
+        "approved": "Approved",
+        "pending": "Pending",
+        "salary": "Salary"
+      },
+      "loadError": "Could not load employee payment details",
+      "saveError": "Could not save profile",
+      "saveSuccess": "Staff profile saved"
+    },
+    "detailPage": {
+      "eyebrow": "Employee record",
+      "title": "Employee detail",
+      "back": "Back to staff",
+      "status": "Working status",
+      "joined": "Joined",
+      "profile": "Employee profile",
+      "paymentInfo": "Payment information",
+      "workingHistory": "Working history",
+      "roleHistory": "Role history",
+      "roleSince": "Current role since {date}",
+      "roleHistoryNote": "Role change audit history is not available yet. This page keeps the current role and joined date visible until the role-history table is added.",
+      "paymentHistory": "Payment history",
+      "noPayments": "No salary payments have been recorded for this employee.",
+      "portal": "Employee portal",
+      "portalBody": "This employee account is the future staff portal identity. The portal should let staff view profile details, working history, salary payments, and tax amounts without exposing owner-only controls."
     }
   }
 }

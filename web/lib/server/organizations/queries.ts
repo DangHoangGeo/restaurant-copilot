@@ -1183,7 +1183,7 @@ export async function listOrganizationEmployees(
     return [];
   }
 
-  const employees = (
+  return (
     data as Array<{
       id: string;
       role: string;
@@ -1228,38 +1228,35 @@ export async function listOrganizationEmployees(
         private_profile: profile
           ? {
               ...profile,
+              // Bank account numbers require an explicit reveal flow.
               bank_account_number: null,
             }
           : null,
       },
     ];
   });
+}
 
-  return Promise.all(
-    employees.map(async (employee) => {
-      if (!employee.private_profile) return employee;
+export async function getEmployeeBankAccountNumber(
+  employeeId: string,
+): Promise<string | null> {
+  const { data, error } = await supabaseAdmin.rpc("get_employee_bank_account", {
+    p_employee_id: employeeId,
+  });
 
-      const { data: bankAccountNumber, error: bankAccountError } =
-        await supabaseAdmin.rpc("get_employee_bank_account", {
-          p_employee_id: employee.employee_id,
-        });
+  if (error) {
+    if (
+      error.message.includes("get_employee_bank_account") &&
+      error.message.includes("schema cache")
+    ) {
+      console.warn(
+        "getEmployeeBankAccountNumber: bank account helper is not available yet",
+        error.message,
+      );
+      return null;
+    }
+    throw new Error(`getEmployeeBankAccountNumber: ${error.message}`);
+  }
 
-      if (bankAccountError) {
-        console.error("Failed to decrypt employee bank account:", {
-          employeeId: employee.employee_id,
-          error: bankAccountError.message,
-        });
-        return employee;
-      }
-
-      return {
-        ...employee,
-        private_profile: {
-          ...employee.private_profile,
-          bank_account_number:
-            typeof bankAccountNumber === "string" ? bankAccountNumber : null,
-        },
-      };
-    }),
-  );
+  return (data as string | null) ?? null;
 }

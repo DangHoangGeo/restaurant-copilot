@@ -33,6 +33,12 @@ ALTER TABLE ONLY public.branch_salary_month_closes
 ALTER TABLE ONLY public.branch_salary_month_closes
     ADD CONSTRAINT branch_salary_month_closes_restaurant_month_key UNIQUE (restaurant_id, month_key);
 
+ALTER TABLE ONLY public.branch_salary_employee_payments
+    ADD CONSTRAINT branch_salary_employee_payments_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.branch_salary_employee_payments
+    ADD CONSTRAINT branch_salary_employee_payments_restaurant_employee_month_key UNIQUE (restaurant_id, employee_id, month_key);
+
 ALTER TABLE ONLY public.restaurant_role_pay_rates
     ADD CONSTRAINT restaurant_role_pay_rates_pkey PRIMARY KEY (id);
 
@@ -67,6 +73,12 @@ CREATE INDEX idx_eqr_restaurant_id ON public.employee_qr_credentials USING btree
 
 CREATE INDEX idx_eqr_token_active ON public.employee_qr_credentials USING btree (token) WHERE (is_active = true);
 
+CREATE UNIQUE INDEX idx_eqr_manual_code_active ON public.employee_qr_credentials USING btree (manual_code) WHERE ((is_active = true) AND (manual_code IS NOT NULL));
+
 CREATE INDEX idx_branch_salary_month_closes_restaurant_month ON public.branch_salary_month_closes USING btree (restaurant_id, month_key);
+
+CREATE INDEX idx_branch_salary_employee_payments_restaurant_month ON public.branch_salary_employee_payments USING btree (restaurant_id, month_key);
+
+CREATE INDEX idx_branch_salary_employee_payments_employee ON public.branch_salary_employee_payments USING btree (employee_id, month_key);
 
 CREATE INDEX idx_restaurant_role_pay_rates_restaurant ON public.restaurant_role_pay_rates USING btree (restaurant_id);

@@ -65,7 +65,6 @@ import {
 } from "@/components/ui/table";
 import { normalizeOpeningHours } from "@/lib/utils/opening-hours";
 import { cn } from "@/lib/utils";
-import type { OrgEmployeeRow } from "@/lib/server/organizations/queries";
 import type { BranchOverviewData } from "@/lib/server/control/branch-overview";
 import type { BranchFinanceDetailData } from "@/lib/server/control/branch-finance-detail";
 import type { BranchTeamPayrollData } from "@/lib/server/control/branch-team";
@@ -80,9 +79,8 @@ import type {
 
 interface ControlBranchDetailClientProps {
   branch: BranchSettings;
-  employees: OrgEmployeeRow[];
   overview: BranchOverviewData;
-  teamPayroll: BranchTeamPayrollData;
+  teamPayroll: BranchTeamPayrollData | null;
   initialTab: BranchDetailTab;
   currency: string;
   orgTimezone: string;
@@ -96,6 +94,8 @@ interface ControlBranchDetailClientProps {
   canViewFinanceIncome: boolean;
   canViewFinanceSpending: boolean;
   canManageExpenses: boolean;
+  canViewTeam: boolean;
+  canManageEmployees: boolean;
   financeDetail: BranchFinanceDetailData | null;
 }
 
@@ -226,7 +226,6 @@ function HoursTooltip({
 
 export function ControlBranchDetailClient({
   branch: initialBranch,
-  employees: initialEmployees,
   overview,
   teamPayroll,
   initialTab,
@@ -241,6 +240,8 @@ export function ControlBranchDetailClient({
   canViewFinanceIncome,
   canViewFinanceSpending,
   canManageExpenses,
+  canViewTeam,
+  canManageEmployees,
   financeDetail,
 }: ControlBranchDetailClientProps) {
   const appLocale = useLocale();
@@ -277,7 +278,7 @@ export function ControlBranchDetailClient({
     ...(canViewFinance
       ? [{ key: "finance" as const, label: t("tabs.finance") }]
       : []),
-    { key: "team", label: t("tabs.staff") },
+    ...(canViewTeam ? [{ key: "team" as const, label: t("tabs.staff") }] : []),
     { key: "setup", label: t("tabs.setup") },
   ];
 
@@ -304,7 +305,7 @@ export function ControlBranchDetailClient({
   });
   const [addingEmployee, setAddingEmployee] = useState(false);
 
-  const employees = initialEmployees;
+  const teamEmployeeCount = teamPayroll?.totals.employeeCount ?? 0;
   const monthLabel = `${overview.month.year}/${String(overview.month.month).padStart(2, "0")}`;
   const revenueTrendData = overview.sales_last_14d.map((point) => ({
     ...point,
@@ -313,7 +314,7 @@ export function ControlBranchDetailClient({
   const hasRevenueTrend = revenueTrendData.some((point) => point.revenue > 0);
   const hoursByEmployeeData = useMemo(
     () =>
-      teamPayroll.employees
+      (teamPayroll?.employees ?? [])
         .map((employee) => ({
           name: employee.name,
           shortName:
@@ -330,7 +331,7 @@ export function ControlBranchDetailClient({
             (left.approvedHours + left.pendingHours),
         )
         .slice(0, 8),
-    [teamPayroll.employees],
+    [teamPayroll?.employees],
   );
   const hasHoursData = hoursByEmployeeData.some(
     (employee) => employee.approvedHours > 0 || employee.pendingHours > 0,
@@ -480,12 +481,14 @@ export function ControlBranchDetailClient({
             <span>{initialBranch.subdomain}.coorder.ai</span>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <OwnerBranchExpenseDialog
-              branchId={initialBranch.id}
-              branchName={initialBranch.name}
-              currency={financeCurrency}
-              className="rounded-xl border-[#F1DCC4]/14 bg-[#FFF7E9]/8 text-[#FFF7E9] hover:bg-[#FFF7E9]/12"
-            />
+            {canManageExpenses ? (
+              <OwnerBranchExpenseDialog
+                branchId={initialBranch.id}
+                branchName={initialBranch.name}
+                currency={financeCurrency}
+                className="rounded-xl border-[#F1DCC4]/14 bg-[#FFF7E9]/8 text-[#FFF7E9] hover:bg-[#FFF7E9]/12"
+              />
+            ) : null}
             <Button
               variant="outline"
               size="sm"
@@ -655,17 +658,23 @@ export function ControlBranchDetailClient({
                         : t("common.notSet")}
                     </TableCell>
                   </TableRow>
-                  <TableRow className="border-[#F1DCC4]/10">
-                    <TableCell className="px-4 py-3 text-sm font-medium">
-                      {t("info.workingHours")}
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-sm text-[#C9B7A0]">
-                      {t("info.workingHoursValue", {
-                        approved: formatHours(teamPayroll.totals.approvedHours),
-                        pending: formatHours(teamPayroll.totals.pendingHours),
-                      })}
-                    </TableCell>
-                  </TableRow>
+                  {canViewTeam && teamPayroll ? (
+                    <TableRow className="border-[#F1DCC4]/10">
+                      <TableCell className="px-4 py-3 text-sm font-medium">
+                        {t("info.workingHours")}
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-sm text-[#C9B7A0]">
+                        {t("info.workingHoursValue", {
+                          approved: formatHours(
+                            teamPayroll.totals.approvedHours,
+                          ),
+                          pending: formatHours(
+                            teamPayroll.totals.pendingHours,
+                          ),
+                        })}
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
                   <TableRow className="border-[#F1DCC4]/10">
                     <TableCell className="px-4 py-3 text-sm font-medium">
                       {t("info.bestSeller")}
@@ -833,64 +842,73 @@ export function ControlBranchDetailClient({
               </ResponsiveContainer>
             </ChartPanel>
 
-            <ChartPanel
-              title={t("charts.hoursTitle")}
-              subtitle={t("charts.hoursSubtitle")}
-              empty={!hasHoursData}
-              emptyText={t("charts.hoursEmpty")}
-            >
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart
-                  data={hoursByEmployeeData}
-                  margin={{ top: 4, right: 4, left: -12, bottom: 0 }}
-                  barCategoryGap="30%"
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    stroke="rgba(241, 220, 196, 0.14)"
-                    vertical={false}
-                  />
-                  <XAxis
-                    dataKey="shortName"
-                    tick={{ fontSize: 10, fill: "#C9B7A0" }}
-                    tickLine={false}
-                    axisLine={false}
-                    interval={0}
-                  />
-                  <YAxis
-                    tick={{ fontSize: 10, fill: "#C9B7A0" }}
-                    tickLine={false}
-                    axisLine={false}
-                    width={36}
-                  />
-                  <Tooltip content={<HoursTooltip />} />
-                  <Legend
-                    iconType="circle"
-                    iconSize={8}
-                    wrapperStyle={{
-                      fontSize: "11px",
-                      paddingTop: "8px",
-                      color: "#C9B7A0",
-                    }}
-                  />
-                  <Bar
-                    dataKey="approvedHours"
-                    name={t("charts.approved")}
-                    fill="#0f766e"
-                    radius={[4, 4, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="pendingHours"
-                    name={t("charts.pending")}
-                    fill="#d97706"
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartPanel>
+            {canViewTeam && teamPayroll ? (
+              <ChartPanel
+                title={t("charts.hoursTitle")}
+                subtitle={t("charts.hoursSubtitle")}
+                empty={!hasHoursData}
+                emptyText={t("charts.hoursEmpty")}
+              >
+                <ResponsiveContainer width="100%" height={220}>
+                  <BarChart
+                    data={hoursByEmployeeData}
+                    margin={{ top: 4, right: 4, left: -12, bottom: 0 }}
+                    barCategoryGap="30%"
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="rgba(241, 220, 196, 0.14)"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="shortName"
+                      tick={{ fontSize: 10, fill: "#C9B7A0" }}
+                      tickLine={false}
+                      axisLine={false}
+                      interval={0}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 10, fill: "#C9B7A0" }}
+                      tickLine={false}
+                      axisLine={false}
+                      width={36}
+                    />
+                    <Tooltip content={<HoursTooltip />} />
+                    <Legend
+                      iconType="circle"
+                      iconSize={8}
+                      wrapperStyle={{
+                        fontSize: "11px",
+                        paddingTop: "8px",
+                        color: "#C9B7A0",
+                      }}
+                    />
+                    <Bar
+                      dataKey="approvedHours"
+                      name={t("charts.approved")}
+                      fill="#0f766e"
+                      radius={[4, 4, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="pendingHours"
+                      name={t("charts.pending")}
+                      fill="#d97706"
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </ChartPanel>
+            ) : null}
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
+          <div
+            className={cn(
+              "grid gap-4",
+              canViewTeam && teamPayroll
+                ? "xl:grid-cols-[1.1fr_0.9fr]"
+                : "xl:grid-cols-1",
+            )}
+          >
             <div
               id="branch-best-sellers"
               className="rounded-xl border border-[#F1DCC4]/14 bg-[#FFF7E9]/[0.075] p-4 text-[#FFF7E9] backdrop-blur-xl"
@@ -955,49 +973,51 @@ export function ControlBranchDetailClient({
               )}
             </div>
 
-            <div className="rounded-xl border border-[#F1DCC4]/14 bg-[#FFF7E9]/[0.075] p-4 text-[#FFF7E9] backdrop-blur-xl">
-              <div className="mb-4">
-                <p className="text-sm font-medium">
-                  {t("hoursSnapshot.title")}
-                </p>
-                <p className="mt-0.5 text-xs text-[#C9B7A0]">
-                  {t("hoursSnapshot.subtitle")}
-                </p>
+            {canViewTeam && teamPayroll ? (
+              <div className="rounded-xl border border-[#F1DCC4]/14 bg-[#FFF7E9]/[0.075] p-4 text-[#FFF7E9] backdrop-blur-xl">
+                <div className="mb-4">
+                  <p className="text-sm font-medium">
+                    {t("hoursSnapshot.title")}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#C9B7A0]">
+                    {t("hoursSnapshot.subtitle")}
+                  </p>
+                </div>
+                <div className="space-y-3">
+                  <div className="rounded-lg bg-[#FFF7E9]/8 px-4 py-3">
+                    <p className="text-xs text-[#C9B7A0]">
+                      {t("hoursSnapshot.approvedHours")}
+                    </p>
+                    <p className="mt-1 text-lg font-semibold text-[#B9D79B]">
+                      {formatHours(teamPayroll.totals.approvedHours)}
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-[#FFF7E9]/8 px-4 py-3">
+                    <p className="text-xs text-[#C9B7A0]">
+                      {t("hoursSnapshot.pendingReview")}
+                    </p>
+                    <p className="mt-1 text-lg font-semibold text-[#F2B36F]">
+                      {formatHours(teamPayroll.totals.pendingHours)}
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-[#FFF7E9]/8 px-4 py-3">
+                    <p className="text-xs text-[#C9B7A0]">
+                      {t("hoursSnapshot.reviewLabel")}
+                    </p>
+                    <p className="mt-1 text-sm text-[#F1DCC4]">
+                      {t("hoursSnapshot.reviewBody")}
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    className="w-full rounded-lg border-[#F1DCC4]/18 bg-[#FFF7E9]/8 text-[#FFF7E9] hover:bg-[#FFF7E9]/12"
+                    onClick={() => switchTab("team")}
+                  >
+                    {t("hoursSnapshot.openTeam")}
+                  </Button>
+                </div>
               </div>
-              <div className="space-y-3">
-                <div className="rounded-lg bg-[#FFF7E9]/8 px-4 py-3">
-                  <p className="text-xs text-[#C9B7A0]">
-                    {t("hoursSnapshot.approvedHours")}
-                  </p>
-                  <p className="mt-1 text-lg font-semibold text-[#B9D79B]">
-                    {formatHours(teamPayroll.totals.approvedHours)}
-                  </p>
-                </div>
-                <div className="rounded-lg bg-[#FFF7E9]/8 px-4 py-3">
-                  <p className="text-xs text-[#C9B7A0]">
-                    {t("hoursSnapshot.pendingReview")}
-                  </p>
-                  <p className="mt-1 text-lg font-semibold text-[#F2B36F]">
-                    {formatHours(teamPayroll.totals.pendingHours)}
-                  </p>
-                </div>
-                <div className="rounded-lg bg-[#FFF7E9]/8 px-4 py-3">
-                  <p className="text-xs text-[#C9B7A0]">
-                    {t("hoursSnapshot.reviewLabel")}
-                  </p>
-                  <p className="mt-1 text-sm text-[#F1DCC4]">
-                    {t("hoursSnapshot.reviewBody")}
-                  </p>
-                </div>
-                <Button
-                  variant="outline"
-                  className="w-full rounded-lg border-[#F1DCC4]/18 bg-[#FFF7E9]/8 text-[#FFF7E9] hover:bg-[#FFF7E9]/12"
-                  onClick={() => switchTab("team")}
-                >
-                  {t("hoursSnapshot.openTeam")}
-                </Button>
-              </div>
-            </div>
+            ) : null}
           </div>
         </div>
       )}
@@ -1024,7 +1044,7 @@ export function ControlBranchDetailClient({
         </div>
       )}
 
-      {activeTab === "team" && (
+      {activeTab === "team" && canViewTeam && teamPayroll && (
         <div className="space-y-4">
           <section className="overflow-hidden rounded-xl border border-[#F1DCC4]/14 bg-[#FFF7E9]/[0.075] text-[#FFF7E9] backdrop-blur-xl">
             <div className="flex flex-col gap-3 border-b border-[#F1DCC4]/10 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1034,14 +1054,16 @@ export function ControlBranchDetailClient({
                   {t("team.rosterDescription")}
                 </p>
               </div>
-              <Button
-                size="sm"
-                className="gap-1.5 rounded-lg bg-[#C8773E] text-white hover:bg-[#A95F2F]"
-                onClick={() => setShowAddEmployee(true)}
-              >
-                <Plus className="h-4 w-4" />
-                {t("team.addEmployee")}
-              </Button>
+              {canManageEmployees ? (
+                <Button
+                  size="sm"
+                  className="gap-1.5 rounded-lg bg-[#C8773E] text-white hover:bg-[#A95F2F]"
+                  onClick={() => setShowAddEmployee(true)}
+                >
+                  <Plus className="h-4 w-4" />
+                  {t("team.addEmployee")}
+                </Button>
+              ) : null}
             </div>
             <div className="grid gap-y-4 py-4 sm:grid-cols-4">
               <div className="border-l border-[#F1DCC4]/12 px-4 first:border-l-0">
@@ -1049,7 +1071,7 @@ export function ControlBranchDetailClient({
                   {t("team.staff")}
                 </p>
                 <p className="mt-1 text-lg font-semibold tabular-nums">
-                  {employees.length}
+                  {teamEmployeeCount}
                 </p>
               </div>
               <div className="border-l border-[#F1DCC4]/12 px-4 first:border-l-0">
@@ -1085,7 +1107,7 @@ export function ControlBranchDetailClient({
             </div>
           </section>
 
-          {employees.length === 0 ? (
+          {teamEmployeeCount === 0 ? (
             <div className="rounded-xl border border-dashed border-[#F1DCC4]/18 bg-[#FFF7E9]/[0.055] py-14 text-center text-[#FFF7E9]">
               <p className="text-sm font-medium">{t("team.emptyTitle")}</p>
               <p className="mt-1 text-xs text-[#C9B7A0]">
@@ -1099,91 +1121,93 @@ export function ControlBranchDetailClient({
             />
           )}
 
-          <Dialog open={showAddEmployee} onOpenChange={setShowAddEmployee}>
-            <DialogContent className="rounded-xl sm:max-w-lg">
-              <DialogHeader>
-                <DialogTitle>{t("team.inviteTitle")}</DialogTitle>
-                <DialogDescription>{t("team.inviteHelp")}</DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label className="text-xs">{t("team.fullName")}</Label>
-                  <Input
-                    value={addForm.name}
-                    onChange={(event) =>
-                      setAddForm((current) => ({
-                        ...current,
-                        name: event.target.value,
-                      }))
-                    }
-                    className="h-10 rounded-lg text-sm"
-                    placeholder={t("team.fullNamePlaceholder")}
-                    autoFocus
-                  />
+          {canManageEmployees ? (
+            <Dialog open={showAddEmployee} onOpenChange={setShowAddEmployee}>
+              <DialogContent className="rounded-xl sm:max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>{t("team.inviteTitle")}</DialogTitle>
+                  <DialogDescription>{t("team.inviteHelp")}</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">{t("team.fullName")}</Label>
+                    <Input
+                      value={addForm.name}
+                      onChange={(event) =>
+                        setAddForm((current) => ({
+                          ...current,
+                          name: event.target.value,
+                        }))
+                      }
+                      className="h-10 rounded-lg text-sm"
+                      placeholder={t("team.fullNamePlaceholder")}
+                      autoFocus
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">{t("team.email")}</Label>
+                    <Input
+                      type="email"
+                      value={addForm.email}
+                      onChange={(event) =>
+                        setAddForm((current) => ({
+                          ...current,
+                          email: event.target.value,
+                        }))
+                      }
+                      className="h-10 rounded-lg text-sm"
+                      placeholder={t("team.emailPlaceholder")}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">{t("team.role")}</Label>
+                    <Select
+                      value={addForm.job_title}
+                      onValueChange={(value) =>
+                        setAddForm((current) => ({
+                          ...current,
+                          job_title: value,
+                        }))
+                      }
+                    >
+                      <SelectTrigger className="h-10 rounded-lg text-sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {jobTitleOptions.map((job) => (
+                          <SelectItem key={job.value} value={job.value}>
+                            {job.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs">{t("team.email")}</Label>
-                  <Input
-                    type="email"
-                    value={addForm.email}
-                    onChange={(event) =>
-                      setAddForm((current) => ({
-                        ...current,
-                        email: event.target.value,
-                      }))
-                    }
-                    className="h-10 rounded-lg text-sm"
-                    placeholder={t("team.emailPlaceholder")}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs">{t("team.role")}</Label>
-                  <Select
-                    value={addForm.job_title}
-                    onValueChange={(value) =>
-                      setAddForm((current) => ({
-                        ...current,
-                        job_title: value,
-                      }))
-                    }
+                <DialogFooter>
+                  <Button
+                    variant="ghost"
+                    className="rounded-lg"
+                    onClick={() => {
+                      setShowAddEmployee(false);
+                      setAddForm({ name: "", email: "", job_title: "server" });
+                    }}
                   >
-                    <SelectTrigger className="h-10 rounded-lg text-sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {jobTitleOptions.map((job) => (
-                        <SelectItem key={job.value} value={job.value}>
-                          {job.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <DialogFooter>
-                <Button
-                  variant="ghost"
-                  className="rounded-lg"
-                  onClick={() => {
-                    setShowAddEmployee(false);
-                    setAddForm({ name: "", email: "", job_title: "server" });
-                  }}
-                >
-                  {t("team.cancel")}
-                </Button>
-                <Button
-                  onClick={handleAddEmployee}
-                  disabled={addingEmployee}
-                  className="gap-1.5 rounded-lg"
-                >
-                  {addingEmployee ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : null}
-                  {t("team.sendInvitation")}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+                    {t("team.cancel")}
+                  </Button>
+                  <Button
+                    onClick={handleAddEmployee}
+                    disabled={addingEmployee}
+                    className="gap-1.5 rounded-lg"
+                  >
+                    {addingEmployee ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : null}
+                    {t("team.sendInvitation")}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          ) : null}
         </div>
       )}
 

@@ -56,6 +56,16 @@ describe("canAccessRestaurantSettings", () => {
     ).toBe(false);
   });
 
+  it("blocks legacy owner access to a different target branch", () => {
+    expect(
+      canAccessRestaurantSettings({
+        user: { role: "owner", restaurantId: "branch-1" },
+        orgContext: null,
+        targetRestaurantId: "branch-2",
+      }),
+    ).toBe(false);
+  });
+
   it("blocks founder finance when org context denies restaurant settings", () => {
     const orgContext = buildOrgContext({
       member: {
@@ -99,5 +109,19 @@ describe("canAccessRestaurantSettings", () => {
         orgContext,
       }),
     ).toBe(false);
+  });
+
+  it("allows org members with restaurant settings permission to manage an accessible target branch", () => {
+    const orgContext = buildOrgContext({
+      accessibleRestaurantIds: ["branch-1", "branch-2"],
+    });
+
+    expect(
+      canAccessRestaurantSettings({
+        user: { role: "owner", restaurantId: "branch-1" },
+        orgContext,
+        targetRestaurantId: "branch-2",
+      }),
+    ).toBe(true);
   });
 });

@@ -2,6 +2,7 @@
 // Route handlers call service functions, not these queries directly.
 
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { randomInt } from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import type {
   EmployeeQrCredential,
@@ -76,31 +77,52 @@ export async function rotateCredential(
 
   if (deactivateError) throw new Error(`rotateCredential deactivate: ${deactivateError.message}`);
 
-  // Issue new credential with a cryptographically random token
-  const newToken = uuidv4() + '-' + uuidv4(); // Two UUIDs concatenated for extra entropy
-  const { data, error } = await supabaseAdmin
-    .from('employee_qr_credentials')
-    .insert({
-      restaurant_id: restaurantId,
-      employee_id: employeeId,
-      token: newToken,
-      is_active: true,
-    })
-    .select('*')
-    .single();
+  // Issue new credential with a cryptographically random token and a short
+  // human-entered code for kiosk fallback. Retry short-code collisions.
+  const newToken = uuidv4() + '-' + uuidv4();
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const { data, error } = await supabaseAdmin
+      .from('employee_qr_credentials')
+      .insert({
+        restaurant_id: restaurantId,
+        employee_id: employeeId,
+        token: newToken,
+        manual_code: generateManualCode(),
+        is_active: true,
+      })
+      .select('*')
+      .single();
 
-  if (error) throw new Error(`rotateCredential insert: ${error.message}`);
-  return data as EmployeeQrCredential;
+    if (!error) return data as EmployeeQrCredential;
+    if (error.code !== '23505') {
+      throw new Error(`rotateCredential insert: ${error.message}`);
+    }
+  }
+
+  throw new Error('rotateCredential insert: failed to allocate a unique manual code');
 }
 
-/** Look up a credential by token (active only). */
+function generateManualCode(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
+}
+
+/** Look up a credential by QR token or six-character manual code (active only). */
 export async function findCredentialByToken(
   token: string
 ): Promise<EmployeeQrCredential | null> {
+  const trimmedToken = token.trim();
+  const normalizedManualCode = trimmedToken.toUpperCase();
+  const lookupColumn = /^[A-Z0-9]{6}$/.test(normalizedManualCode)
+    ? 'manual_code'
+    : 'token';
+  const lookupValue =
+    lookupColumn === 'manual_code' ? normalizedManualCode : trimmedToken;
+
   const { data, error } = await supabaseAdmin
     .from('employee_qr_credentials')
     .select('*')
-    .eq('token', token)
+    .eq(lookupColumn, lookupValue)
     .eq('is_active', true)
     .maybeSingle();
 
@@ -274,7 +296,7 @@ export async function listDailySummaries(
       *,
       employees!inner (
         id,
-        users ( name, email )
+        users!employees_user_id_fkey ( name, email )
       )
     `)
     .eq('restaurant_id', restaurantId)
