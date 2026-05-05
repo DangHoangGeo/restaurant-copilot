@@ -326,6 +326,7 @@ export function SmartMenu({
   );
   const safeBrandColor = customerTheme.primary;
   const itemDetailRequestRef = useRef(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Data fetching hooks
   const {
@@ -918,19 +919,25 @@ export function SmartMenu({
           <label className="relative flex h-12 items-center rounded-[16px] border border-[var(--co-menu-chip-border)] bg-[var(--co-menu-chip)] px-4 shadow-[0_18px_40px_-34px_rgba(0,0,0,0.72)] backdrop-blur-xl">
             <Search className="h-4 w-4 shrink-0 text-[var(--co-menu-muted)]" />
             <input
+              ref={searchInputRef}
               value={searchTerm}
               onChange={(event) => {
                 setSearchTerm(event.target.value);
                 setHasUserInteracted(true);
               }}
               placeholder={tMenu("search_placeholder")}
+              aria-label={tMenu("search_placeholder")}
               className="h-full min-w-0 flex-1 bg-transparent px-3 text-sm text-[var(--co-menu-text)] outline-none placeholder:text-[var(--co-menu-muted)]"
               type="search"
             />
             {searchTerm ? (
               <button
                 type="button"
-                onClick={() => setSearchTerm("")}
+                onClick={() => {
+                  setSearchTerm("");
+                  searchInputRef.current?.focus();
+                }}
+                aria-label={tMenu("clear_search")}
                 className="mr-1 rounded-full px-2 py-1 text-xs font-semibold text-[var(--co-menu-muted)] transition-colors hover:text-[var(--co-menu-text)]"
               >
                 {tMenu("clear_search")}
@@ -955,6 +962,7 @@ export function SmartMenu({
                 setActiveCategoryFilter(null);
                 setHasUserInteracted(true);
               }}
+              aria-pressed={!activeCategoryFilter}
               className="flex h-9 shrink-0 items-center gap-1.5 rounded-[12px] border border-[var(--co-menu-chip-border)] px-3 text-[11px] font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--co-menu-accent)]"
               style={
                 !activeCategoryFilter
@@ -993,6 +1001,7 @@ export function SmartMenu({
                     setActiveCategoryFilter(isActive ? null : category.id);
                     setHasUserInteracted(true);
                   }}
+                  aria-pressed={isActive}
                   className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[12px] border border-[var(--co-menu-chip-border)] px-3 text-[11px] font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--co-menu-accent)]"
                   style={
                     isActive
@@ -1037,6 +1046,7 @@ export function SmartMenu({
                   setActiveSmartCategory("all");
                   setHasUserInteracted(true);
                 }}
+                aria-pressed={activeSmartCategory === "all"}
                 className={`flex-shrink-0 ${
                   activeSmartCategory === "all"
                     ? "text-white font-medium border-0"
@@ -1068,6 +1078,7 @@ export function SmartMenu({
                       setActiveSmartCategory(categoryKey);
                       setHasUserInteracted(true);
                     }}
+                    aria-pressed={isActive}
                     className={`flex-shrink-0 flex items-center gap-2 ${
                       isActive ? "text-white font-medium border-0" : ""
                     }`}
