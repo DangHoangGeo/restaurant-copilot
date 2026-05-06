@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getRestaurantIdFromSubdomain } from "@/lib/server/restaurant-settings";
 import { getSubdomainFromHost } from "@/lib/utils";
 import { z } from "zod";
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
 
 const reviewSchema = z.object({
   menuItemId: z.string().uuid(),
@@ -12,6 +13,18 @@ const reviewSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const requestId = `review-create-${Date.now()}-${Math.random()}`;
+
+  const protectionError = await protectEndpoint(
+    req,
+    RATE_LIMIT_CONFIGS.MUTATION,
+    "customer-reviews-create",
+    requestId,
+  );
+  if (protectionError) {
+    return protectionError;
+  }
+
   try {
     const body = await req.json();
     const parse = reviewSchema.safeParse(body);
