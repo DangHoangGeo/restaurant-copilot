@@ -916,7 +916,10 @@ export function SmartMenu({
       <div className="relative z-20 px-4 pb-3 md:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl">
           <label className="relative flex h-12 items-center rounded-[16px] border border-[var(--co-menu-chip-border)] bg-[var(--co-menu-chip)] px-4 shadow-[0_18px_40px_-34px_rgba(0,0,0,0.72)] backdrop-blur-xl">
-            <Search className="h-4 w-4 shrink-0 text-[var(--co-menu-muted)]" />
+            <Search
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 text-[var(--co-menu-muted)]"
+            />
             <input
               value={searchTerm}
               onChange={(event) => {
@@ -937,7 +940,7 @@ export function SmartMenu({
               </button>
             ) : null}
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[11px] border border-[var(--co-menu-chip-border)] bg-[var(--co-menu-subtle)] text-[var(--co-menu-text)]">
-              <SlidersHorizontal className="h-4 w-4" />
+              <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
             </span>
           </label>
         </div>
@@ -951,6 +954,7 @@ export function SmartMenu({
           >
             <button
               type="button"
+              aria-pressed={!activeCategoryFilter}
               onClick={() => {
                 setActiveCategoryFilter(null);
                 setHasUserInteracted(true);
@@ -969,7 +973,7 @@ export function SmartMenu({
               }
             >
               <span className="grid h-4 w-4 shrink-0 place-items-center rounded-[5px] border border-current/35">
-                <UtensilsCrossed className="h-3 w-3" />
+                <UtensilsCrossed aria-hidden="true" className="h-3 w-3" />
               </span>
               {tMenu("category_nav.all")}
             </button>
@@ -989,6 +993,7 @@ export function SmartMenu({
                 <button
                   key={category.id}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => {
                     setActiveCategoryFilter(isActive ? null : category.id);
                     setHasUserInteracted(true);
@@ -1033,6 +1038,7 @@ export function SmartMenu({
             <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
               <Button
                 variant={activeSmartCategory === "all" ? "default" : "outline"}
+                aria-pressed={activeSmartCategory === "all"}
                 onClick={() => {
                   setActiveSmartCategory("all");
                   setHasUserInteracted(true);
@@ -1064,6 +1070,7 @@ export function SmartMenu({
                   <Button
                     key={categoryKey}
                     variant={isActive ? "default" : "outline"}
+                    aria-pressed={isActive}
                     onClick={() => {
                       setActiveSmartCategory(categoryKey);
                       setHasUserInteracted(true);
@@ -1083,6 +1090,7 @@ export function SmartMenu({
                     }}
                   >
                     <IconComponent
+                      aria-hidden="true"
                       className={`h-4 w-4 ${isActive ? "text-white" : ""}`}
                     />
                     {category.name}
@@ -1153,7 +1161,7 @@ export function SmartMenu({
                 ) : (
                   <div className="py-16 text-center">
                     <div className="mb-4 text-[var(--co-menu-muted)]">
-                      <Search className="h-16 w-16 mx-auto" />
+                      <Search aria-hidden="true" className="h-16 w-16 mx-auto" />
                     </div>
                     <h3 className="mb-2 text-xl font-semibold text-[var(--co-menu-text)]">
                       {t("menu.no_items_found")}
