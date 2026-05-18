@@ -100,7 +100,7 @@ export function MenuSection({
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--co-menu-chip)] text-[var(--co-menu-text)] transition-colors hover:bg-[var(--co-menu-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--co-menu-accent)]"
                 aria-label={tMenu("scroll_previous")}
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -108,7 +108,7 @@ export function MenuSection({
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--co-menu-chip)] text-[var(--co-menu-text)] transition-colors hover:bg-[var(--co-menu-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--co-menu-accent)]"
                 aria-label={tMenu("scroll_next")}
               >
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           ) : null}
