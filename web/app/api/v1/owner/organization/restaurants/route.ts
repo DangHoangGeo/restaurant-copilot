@@ -12,6 +12,7 @@ import {
   requireOrgContext,
   forbidden,
 } from '@/lib/server/authorization/service';
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from '@/lib/server/rateLimit';
 import { addBranchSchema } from '@/lib/server/organizations/schemas';
 import { createClient } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
@@ -51,6 +52,9 @@ export async function GET(_req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const protectionError = await protectEndpoint(req, RATE_LIMIT_CONFIGS.MUTATION, 'org-add-restaurant');
+  if (protectionError) return protectionError;
+
   const ctx = await resolveOrgContext();
 
   const contextError = requireOrgContext(ctx);

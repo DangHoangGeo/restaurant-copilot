@@ -10,12 +10,16 @@ import {
   requireOrgContext,
   forbidden,
 } from '@/lib/server/authorization/service';
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from '@/lib/server/rateLimit';
 import { resendPendingInvite } from '@/lib/server/organizations/invites';
 
 export async function POST(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ inviteId: string }> }
 ) {
+  const protectionError = await protectEndpoint(req, RATE_LIMIT_CONFIGS.MUTATION, 'org-resend-invite');
+  if (protectionError) return protectionError;
+
   const ctx = await resolveOrgContext();
   const ctxError = requireOrgContext(ctx);
   if (ctxError) return ctxError;

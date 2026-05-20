@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveOrgContext, getOrganizationMembers, inviteOrganizationMember } from '@/lib/server/organizations/service';
 import { buildAuthorizationService, requireOrgContext, forbidden } from '@/lib/server/authorization/service';
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from '@/lib/server/rateLimit';
 import { inviteOrgMemberSchema } from '@/lib/server/organizations/schemas';
 import { ZodError } from 'zod';
 
@@ -19,6 +20,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const protectionError = await protectEndpoint(req, RATE_LIMIT_CONFIGS.MUTATION, 'org-invite-member');
+  if (protectionError) return protectionError;
+
   const ctx = await resolveOrgContext();
 
   const contextError = requireOrgContext(ctx);
