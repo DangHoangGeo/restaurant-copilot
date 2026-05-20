@@ -200,13 +200,17 @@ export function FloatingCart({
               <button
                 onClick={() => handleEditItem(item)}
                 className="group -m-1 w-full rounded-xl p-1 text-left transition-colors hover:bg-[var(--co-menu-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--co-menu-accent)]"
+                aria-label={`${t("item_card.edit_item")}: ${localizedItemName}`}
               >
                 <p
                   className="truncate text-sm font-semibold text-[var(--co-cart-text)] group-hover:text-[var(--co-menu-accent)]"
                   title={localizedItemName}
                 >
                   {localizedItemName}
-                  <Edit className="inline h-3 w-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <Edit
+                    aria-hidden="true"
+                    className="inline h-3 w-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                  />
                 </p>
 
                 {(item.selectedSize ||
@@ -251,7 +255,7 @@ export function FloatingCart({
                         variant="outline"
                         className="border-0 bg-[var(--co-menu-subtle)] text-xs text-[var(--co-cart-text)]"
                       >
-                        <Edit className="mr-1 h-3 w-3" />
+                        <Edit aria-hidden="true" className="mr-1 h-3 w-3" />
                         {item.notes.length > 20
                           ? `${item.notes.substring(0, 20)}...`
                           : item.notes}
@@ -276,9 +280,9 @@ export function FloatingCart({
                   handleUpdateQuantity(item.uniqueId, item.qty - 1)
                 }
                 className="h-10 w-10 rounded-full border-0 bg-[var(--co-menu-subtle)] p-0 text-[var(--co-cart-text)] hover:brightness-105"
-                aria-label={t("decrease_quantity")}
+                aria-label={`${t("decrease_quantity")} ${localizedItemName}`}
               >
-                <Minus className="h-4 w-4" />
+                <Minus aria-hidden="true" className="h-4 w-4" />
               </Button>
               <span className="min-w-[1.5rem] text-center text-sm font-semibold text-[var(--co-cart-text)]">
                 {item.qty}
@@ -290,9 +294,9 @@ export function FloatingCart({
                   handleUpdateQuantity(item.uniqueId, item.qty + 1)
                 }
                 className="h-10 w-10 rounded-full border-0 bg-[var(--co-menu-subtle)] p-0 text-[var(--co-cart-text)] hover:brightness-105"
-                aria-label={t("increase_quantity")}
+                aria-label={`${t("increase_quantity")} ${localizedItemName}`}
               >
-                <Plus className="h-4 w-4" />
+                <Plus aria-hidden="true" className="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -319,6 +323,9 @@ export function FloatingCart({
               className="mb-2"
             >
               <Card
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="cart-title"
                 className="rounded-[20px] border p-4 text-[var(--co-cart-text)] shadow-[0_24px_80px_-44px_rgba(0,0,0,0.78)] backdrop-blur-xl"
                 style={{
                   background: "var(--co-cart-panel-bg, var(--co-cart-bg))",
@@ -326,7 +333,10 @@ export function FloatingCart({
                 }}
               >
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-semibold text-[var(--co-cart-text)]">
+                  <h3
+                    id="cart-title"
+                    className="font-semibold text-[var(--co-cart-text)]"
+                  >
                     {t("floating_cart.title")}
                   </h3>
                   <Button
@@ -336,7 +346,7 @@ export function FloatingCart({
                     className="h-8 w-8 p-0 text-[var(--co-cart-text)] hover:bg-[var(--co-menu-subtle)]"
                     aria-label={tCommon("close_modal")}
                   >
-                    <X className="h-4 w-4" />
+                    <X aria-hidden="true" className="h-4 w-4" />
                   </Button>
                 </div>
 
@@ -363,11 +373,13 @@ export function FloatingCart({
                   <Button
                     onClick={handlePlaceOrder}
                     disabled={isPlacingOrder || count === 0}
+                    aria-busy={isPlacingOrder}
                     className="h-12 w-full rounded-[14px] bg-[var(--co-menu-accent)] text-white shadow-[0_14px_34px_-18px_rgba(0,0,0,0.9)] transition-colors hover:bg-[var(--co-menu-accent-strong)]"
                   >
                     {isPlacingOrder ? (
                       <>
                         <motion.div
+                          aria-hidden="true"
                           animate={{ rotate: 360 }}
                           transition={{
                             duration: 1,
@@ -383,7 +395,10 @@ export function FloatingCart({
                     ) : (
                       <>
                         {t("floating_cart.place_order")}
-                        <ChevronRight className="h-4 w-4 ml-2" />
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="h-4 w-4 ml-2"
+                        />
                       </>
                     )}
                   </Button>
@@ -420,7 +435,7 @@ export function FloatingCart({
                 >
                   <div className="relative">
                     <span className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-[var(--co-menu-accent)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]">
-                      <ShoppingCart className="h-5 w-5" />
+                      <ShoppingCart aria-hidden="true" className="h-5 w-5" />
                     </span>
                     <motion.div
                       key={count}

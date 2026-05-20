@@ -286,13 +286,19 @@ export function ItemDetailModal({
                 </>
               ) : (
                 <div className="absolute inset-0 flex items-center justify-center bg-[var(--co-menu-subtle)]">
-                  <UtensilsCrossed className="h-16 w-16 text-[var(--co-menu-card-muted)]" />
+                  <UtensilsCrossed
+                    aria-hidden="true"
+                    className="h-16 w-16 text-[var(--co-menu-card-muted)]"
+                  />
                 </div>
               )}
               {/* Rating pill */}
               {displayItem.averageRating && displayItem.averageRating > 0 && (
                 <div className="absolute left-3 top-3 z-20 flex items-center gap-1 rounded-full bg-[var(--co-menu-price-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--co-menu-price-text)] backdrop-blur-xl">
-                  <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                  <Star
+                    aria-hidden="true"
+                    className="h-3 w-3 fill-yellow-400 text-yellow-400"
+                  />
                   {displayItem.averageRating.toFixed(1)}
                 </div>
               )}
@@ -315,7 +321,7 @@ export function ItemDetailModal({
                 className="absolute right-3 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--co-menu-price-bg)] text-[var(--co-menu-price-text)] backdrop-blur-xl transition-colors hover:brightness-110"
                 aria-label={tCommon("close_modal")}
               >
-                <X className="h-5 w-5" />
+                <X aria-hidden="true" className="h-5 w-5" />
               </button>
             </div>
 
@@ -424,6 +430,7 @@ export function ItemDetailModal({
                               >
                                 {active && (
                                   <Check
+                                    aria-hidden="true"
                                     className="h-2 w-2 text-white"
                                     strokeWidth={3.5}
                                   />
@@ -480,9 +487,9 @@ export function ItemDetailModal({
                     onClick={decQty}
                     disabled={quantity <= 1}
                     className="h-11 w-10 rounded-none text-[var(--co-menu-card-text)] hover:bg-[var(--co-menu-subtle)] disabled:opacity-40"
-                    aria-label={t("decrease_quantity")}
+                    aria-label={`${t("decrease_quantity")} ${itemName}`}
                   >
-                    <Minus className="h-4 w-4" />
+                    <Minus aria-hidden="true" className="h-4 w-4" />
                   </Button>
                   <span className="w-8 select-none text-center text-base font-bold text-[var(--co-menu-card-text)]">
                     {quantity}
@@ -492,9 +499,9 @@ export function ItemDetailModal({
                     size="icon"
                     onClick={incQty}
                     className="h-11 w-10 rounded-none text-[var(--co-menu-card-text)] hover:bg-[var(--co-menu-subtle)]"
-                    aria-label={t("increase_quantity")}
+                    aria-label={`${t("increase_quantity")} ${itemName}`}
                   >
-                    <Plus className="h-4 w-4" />
+                    <Plus aria-hidden="true" className="h-4 w-4" />
                   </Button>
                 </div>
 
@@ -508,9 +515,12 @@ export function ItemDetailModal({
                 >
                   <div className="flex items-center gap-2">
                     {isAdding ? (
-                      <span className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                      <span
+                        aria-hidden="true"
+                        className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin"
+                      />
                     ) : (
-                      <ShoppingCart className="h-4 w-4" />
+                      <ShoppingCart aria-hidden="true" className="h-4 w-4" />
                     )}
                     <span className="whitespace-nowrap">
                       {isEditMode ? t("update") : t("add_to_cart")}
