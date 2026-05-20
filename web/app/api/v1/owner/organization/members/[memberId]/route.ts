@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveOrgContext, removeMember, editMember } from '@/lib/server/organizations/service';
 import { buildAuthorizationService, requireOrgContext, forbidden } from '@/lib/server/authorization/service';
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from '@/lib/server/rateLimit';
 import { createClient } from '@/lib/supabase/server';
 import { updateMemberSchema } from '@/lib/server/organizations/schemas';
 import { ZodError } from 'zod';
@@ -13,6 +14,9 @@ interface Params {
 }
 
 export async function PATCH(req: NextRequest, { params }: Params) {
+  const protectionError = await protectEndpoint(req, RATE_LIMIT_CONFIGS.MUTATION, 'org-edit-member');
+  if (protectionError) return protectionError;
+
   const { memberId } = await params;
 
   const ctx = await resolveOrgContext();
@@ -77,7 +81,10 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: Params) {
+export async function DELETE(req: NextRequest, { params }: Params) {
+  const protectionError = await protectEndpoint(req, RATE_LIMIT_CONFIGS.MUTATION, 'org-remove-member');
+  if (protectionError) return protectionError;
+
   const { memberId } = await params;
 
   const ctx = await resolveOrgContext();
