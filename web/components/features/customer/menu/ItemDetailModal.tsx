@@ -447,15 +447,27 @@ export function ItemDetailModal({
                 {/* ── Special Request ── */}
                 {showOrderNotes && (
                   <div className="space-y-2">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--co-menu-card-muted)]">
-                      {t("special_instructions")}
-                    </p>
+                    <div className="flex items-center justify-between">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--co-menu-card-muted)]">
+                        {t("special_instructions")}
+                      </p>
+                      <span
+                        id="notes-counter"
+                        aria-live="polite"
+                        className="text-[10px] font-medium text-[var(--co-menu-card-muted)]"
+                      >
+                        {t("characters_remaining", { count: notes.length })}
+                      </span>
+                    </div>
                     <Textarea
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder={t("special_instructions_placeholder")}
+                      aria-describedby="notes-counter"
                       className="min-h-[60px] resize-none rounded-2xl border-0 bg-[var(--co-menu-subtle)] text-xs text-[var(--co-menu-card-text)] placeholder:text-[var(--co-menu-card-muted)] focus-visible:ring-1"
-                      style={{ "--tw-ring-color": brandColor } as React.CSSProperties}
+                      style={
+                        { "--tw-ring-color": brandColor } as React.CSSProperties
+                      }
                       maxLength={200}
                     />
                   </div>
