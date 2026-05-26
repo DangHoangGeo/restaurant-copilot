@@ -286,13 +286,19 @@ export function ItemDetailModal({
                 </>
               ) : (
                 <div className="absolute inset-0 flex items-center justify-center bg-[var(--co-menu-subtle)]">
-                  <UtensilsCrossed className="h-16 w-16 text-[var(--co-menu-card-muted)]" />
+                  <UtensilsCrossed
+                    aria-hidden="true"
+                    className="h-16 w-16 text-[var(--co-menu-card-muted)]"
+                  />
                 </div>
               )}
               {/* Rating pill */}
               {displayItem.averageRating && displayItem.averageRating > 0 && (
                 <div className="absolute left-3 top-3 z-20 flex items-center gap-1 rounded-full bg-[var(--co-menu-price-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--co-menu-price-text)] backdrop-blur-xl">
-                  <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                  <Star
+                    aria-hidden="true"
+                    className="h-3 w-3 fill-yellow-400 text-yellow-400"
+                  />
                   {displayItem.averageRating.toFixed(1)}
                 </div>
               )}
@@ -315,7 +321,7 @@ export function ItemDetailModal({
                 className="absolute right-3 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--co-menu-price-bg)] text-[var(--co-menu-price-text)] backdrop-blur-xl transition-colors hover:brightness-110"
                 aria-label={tCommon("close_modal")}
               >
-                <X className="h-5 w-5" />
+                <X aria-hidden="true" className="h-5 w-5" />
               </button>
             </div>
 
@@ -447,17 +453,31 @@ export function ItemDetailModal({
                 {/* ── Special Request ── */}
                 {showOrderNotes && (
                   <div className="space-y-2">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--co-menu-card-muted)]">
+                    <label
+                      htmlFor="special-instructions"
+                      className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--co-menu-card-muted)]"
+                    >
                       {t("special_instructions")}
-                    </p>
+                    </label>
                     <Textarea
+                      id="special-instructions"
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder={t("special_instructions_placeholder")}
                       className="min-h-[60px] resize-none rounded-2xl border-0 bg-[var(--co-menu-subtle)] text-xs text-[var(--co-menu-card-text)] placeholder:text-[var(--co-menu-card-muted)] focus-visible:ring-1"
-                      style={{ "--tw-ring-color": brandColor } as React.CSSProperties}
+                      style={
+                        { "--tw-ring-color": brandColor } as React.CSSProperties
+                      }
                       maxLength={200}
+                      aria-describedby="notes-counter"
                     />
+                    <div
+                      id="notes-counter"
+                      className="text-right text-[10px] text-[var(--co-menu-card-muted)]"
+                      aria-live="polite"
+                    >
+                      {t("characters_remaining", { count: notes.length })}
+                    </div>
                   </div>
                 )}
               </div>
@@ -482,7 +502,7 @@ export function ItemDetailModal({
                     className="h-11 w-10 rounded-none text-[var(--co-menu-card-text)] hover:bg-[var(--co-menu-subtle)] disabled:opacity-40"
                     aria-label={t("decrease_quantity")}
                   >
-                    <Minus className="h-4 w-4" />
+                    <Minus aria-hidden="true" className="h-4 w-4" />
                   </Button>
                   <span className="w-8 select-none text-center text-base font-bold text-[var(--co-menu-card-text)]">
                     {quantity}
@@ -494,7 +514,7 @@ export function ItemDetailModal({
                     className="h-11 w-10 rounded-none text-[var(--co-menu-card-text)] hover:bg-[var(--co-menu-subtle)]"
                     aria-label={t("increase_quantity")}
                   >
-                    <Plus className="h-4 w-4" />
+                    <Plus aria-hidden="true" className="h-4 w-4" />
                   </Button>
                 </div>
 
@@ -502,6 +522,7 @@ export function ItemDetailModal({
                 <button
                   onClick={handleAddToCart}
                   disabled={!canAddItems || !displayItem.available || isAdding}
+                  aria-busy={isAdding}
                   className="flex h-11 flex-1 items-center justify-between rounded-2xl px-4 text-sm font-bold text-white transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                   style={{ backgroundColor: brandColor }}
                   aria-label={`${isEditMode ? t("update") : t("add_to_cart")} — ${fp(totalPrice)}`}
@@ -510,7 +531,7 @@ export function ItemDetailModal({
                     {isAdding ? (
                       <span className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
                     ) : (
-                      <ShoppingCart className="h-4 w-4" />
+                      <ShoppingCart aria-hidden="true" className="h-4 w-4" />
                     )}
                     <span className="whitespace-nowrap">
                       {isEditMode ? t("update") : t("add_to_cart")}
