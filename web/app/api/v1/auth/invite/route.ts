@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { supabaseAdmin } from '@/lib/supabaseAdmin'; // Assuming this is the correct path
 import { getUserFromRequest, AuthUser } from '@/lib/server/getUserFromRequest'; // Assuming this is the correct path
 import { USER_ROLES } from '@/lib/constants'; // Assuming a constants file for roles might exist
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from '@/lib/server/rateLimit';
 
 // Define a schema for the request body
 const inviteUserSchema = z.object({
@@ -15,6 +16,13 @@ const ALLOWED_INVITER_ROLES = [USER_ROLES.OWNER, USER_ROLES.MANAGER];
 
 export async function POST(request: NextRequest) {
   try {
+    const protectionError = await protectEndpoint(
+      request,
+      RATE_LIMIT_CONFIGS.AUTH,
+      'auth-invite'
+    );
+    if (protectionError) return protectionError;
+
     const callingUser: AuthUser | null = await getUserFromRequest();
 
     if (!callingUser) {
