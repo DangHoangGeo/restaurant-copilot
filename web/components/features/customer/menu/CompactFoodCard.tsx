@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, memo } from "react";
 import {
   Check,
   Plus,
@@ -18,8 +18,8 @@ import { cn } from "@/lib/utils";
 interface CompactFoodCardProps {
   item: FoodItem;
   qtyInCart: number;
-  onAdd: () => void;
-  onCardClick: () => void;
+  onAdd: (item: FoodItem) => void;
+  onCardClick: (item: FoodItem) => void;
   brandColor: string;
   locale: string;
   currency?: string;
@@ -30,7 +30,7 @@ interface CompactFoodCardProps {
   priorityImage?: boolean;
 }
 
-export function CompactFoodCard({
+export const CompactFoodCard = memo(function CompactFoodCard({
   item,
   qtyInCart,
   onAdd,
@@ -112,12 +112,12 @@ export function CompactFoodCard({
       (item.menu_item_sizes && item.menu_item_sizes.length > 0) ||
       (item.toppings && item.toppings.length > 0)
     ) {
-      onCardClick();
+      onCardClick(item);
       return;
     }
 
     setIsAddingToCart(true);
-    onAdd();
+    onAdd(item);
     window.setTimeout(() => setIsAddingToCart(false), 520);
   };
 
@@ -186,7 +186,7 @@ export function CompactFoodCard({
 
         <button
           type="button"
-          onClick={onCardClick}
+          onClick={() => onCardClick(item)}
           className="absolute inset-0 z-10 rounded-[18px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--co-menu-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--co-menu-focus-offset)]"
           aria-label={itemName}
         />
@@ -283,4 +283,4 @@ export function CompactFoodCard({
       </div>
     </motion.article>
   );
-}
+});

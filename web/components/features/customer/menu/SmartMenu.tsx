@@ -1139,8 +1139,8 @@ export function SmartMenu({
                         <CompactFoodCard
                           item={item}
                           qtyInCart={getQuantityByItemId(item.id)}
-                          onAdd={() => handleAddToCart(item)}
-                          onCardClick={() => handleItemClick(item)}
+                          onAdd={handleAddToCart}
+                          onCardClick={handleItemClick}
                           brandColor={safeBrandColor}
                           locale={locale}
                           currency={currency}
