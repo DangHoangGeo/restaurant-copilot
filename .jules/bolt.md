@@ -1,0 +1,3 @@
+## 2024-05-20 - Menu Rendering and Price Formatting Optimization
+**Learning:** Constructing `Intl.NumberFormat` instances on every render, especially in large lists like a restaurant menu, is a significant performance bottleneck. React components like `CompactFoodCard` that are rendered many times should be memoized, but memoization only works if the parent passes stable callback references.
+**Action:** Always cache `Intl.NumberFormat` instances and use `React.memo` on list items, ensuring that callbacks are passed in a way that doesn't break the memoization (e.g., by making the component accept the item as an argument to the callback).

@@ -1,6 +1,9 @@
 // web/lib/customerUtils.ts
 import { useParams } from "next/navigation";
 
+// Cache for Intl.NumberFormat instances to avoid expensive recreation
+const priceFormatterCache = new Map<string, Intl.NumberFormat>();
+
 /**
  * Format a monetary amount using the restaurant's configured currency.
  * Falls back to JPY (¥) when currency is unset, preserving existing behaviour.
@@ -11,12 +14,21 @@ export function formatPrice(
   locale = "en",
 ): string {
   const cur = currency || "JPY";
+  const cacheKey = `${locale}-${cur}`;
+
   try {
-    return new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: cur,
-      maximumFractionDigits: cur === "JPY" ? 0 : 2,
-    }).format(amount);
+    let formatter = priceFormatterCache.get(cacheKey);
+
+    if (!formatter) {
+      formatter = new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency: cur,
+        maximumFractionDigits: cur === "JPY" ? 0 : 2,
+      });
+      priceFormatterCache.set(cacheKey, formatter);
+    }
+
+    return formatter.format(amount);
   } catch {
     // Fallback if the currency code is invalid
     return `${amount}`;
