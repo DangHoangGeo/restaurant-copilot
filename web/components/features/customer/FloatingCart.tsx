@@ -276,9 +276,9 @@ export function FloatingCart({
                   handleUpdateQuantity(item.uniqueId, item.qty - 1)
                 }
                 className="h-10 w-10 rounded-full border-0 bg-[var(--co-menu-subtle)] p-0 text-[var(--co-cart-text)] hover:brightness-105"
-                aria-label={t("decrease_quantity")}
+                aria-label={`${t("decrease_quantity")} ${localizedItemName}`}
               >
-                <Minus className="h-4 w-4" />
+                <Minus className="h-4 w-4" aria-hidden="true" />
               </Button>
               <span className="min-w-[1.5rem] text-center text-sm font-semibold text-[var(--co-cart-text)]">
                 {item.qty}
@@ -290,9 +290,9 @@ export function FloatingCart({
                   handleUpdateQuantity(item.uniqueId, item.qty + 1)
                 }
                 className="h-10 w-10 rounded-full border-0 bg-[var(--co-menu-subtle)] p-0 text-[var(--co-cart-text)] hover:brightness-105"
-                aria-label={t("increase_quantity")}
+                aria-label={`${t("increase_quantity")} ${localizedItemName}`}
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
           </div>
