@@ -1,15 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest } from "@/lib/server/getUserFromRequest";
 import { createClient } from "@/lib/supabase/server";
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
 
 export async function PUT(req: NextRequest) {
   try {
+    const protectionError = await protectEndpoint(
+      req,
+      RATE_LIMIT_CONFIGS.MUTATION,
+      "user-profile-update",
+    );
+    if (protectionError) return protectionError;
+
     const { name } = await req.json();
 
     if (!name || typeof name !== "string" || name.trim().length === 0) {
       return NextResponse.json({ error: "Name is required" }, { status: 400 });
     }
 
+    if (name.length > 100) {
+      return NextResponse.json({ error: "Name must be 100 characters or less" }, { status: 400 });
+    }
 
     // Get authenticated user using session cookies
     const user = await getUserFromRequest();
