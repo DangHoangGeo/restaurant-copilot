@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, memo } from "react";
 import {
   Check,
   Plus,
@@ -30,7 +30,7 @@ interface CompactFoodCardProps {
   priorityImage?: boolean;
 }
 
-export function CompactFoodCard({
+export const CompactFoodCard = memo(function CompactFoodCard({
   item,
   qtyInCart,
   onAdd,
@@ -283,4 +283,4 @@ export function CompactFoodCard({
       </div>
     </motion.article>
   );
-}
+});
