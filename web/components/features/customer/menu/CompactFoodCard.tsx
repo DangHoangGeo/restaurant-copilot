@@ -152,7 +152,10 @@ export function CompactFoodCard({
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_30%_20%,rgba(233,163,94,0.26),transparent_32%),var(--co-menu-card)]">
-              <UtensilsCrossed className="h-10 w-10 text-[var(--co-menu-card-muted)]" />
+              <UtensilsCrossed
+                className="h-10 w-10 text-[var(--co-menu-card-muted)]"
+                aria-hidden="true"
+              />
             </div>
           )}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[rgba(0,0,0,0.2)] to-transparent opacity-70" />
@@ -170,13 +173,13 @@ export function CompactFoodCard({
             <div className="pointer-events-none absolute left-3 top-0 z-20 flex flex-wrap gap-1.5">
               {showPopularBadge ? (
                 <span className="inline-flex h-8 items-start gap-1 bg-[var(--co-menu-hanko)] px-2.5 pt-1.5 text-[10px] font-semibold text-[var(--co-menu-hanko-text)] shadow-sm [clip-path:polygon(0_0,100%_0,100%_78%,58%_78%,50%_100%,42%_78%,0_78%)]">
-                  <TrendingUp className="h-3 w-3" />
+                  <TrendingUp className="h-3 w-3" aria-hidden="true" />
                   {tMenu("food_card.popular")}
                 </span>
               ) : null}
               {showRecommendedBadge ? (
                 <span className="inline-flex h-8 items-start gap-1 bg-[var(--co-menu-hanko)] px-2.5 pt-1.5 text-[10px] font-semibold text-[var(--co-menu-hanko-text)] shadow-sm [clip-path:polygon(0_0,100%_0,100%_78%,58%_78%,50%_100%,42%_78%,0_78%)]">
-                  <Sparkles className="h-3 w-3" />
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
                   {tMenu("food_card.recommended")}
                 </span>
               ) : null}
@@ -257,9 +260,9 @@ export function CompactFoodCard({
             aria-label={`${tMenu("food_card.add_to_cart")} ${itemName}`}
           >
             {isAddingToCart ? (
-              <Check className="h-3.5 w-3.5" />
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             )}
           </button>
         ) : null}
