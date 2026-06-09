@@ -859,7 +859,7 @@ export function SmartMenu({
                   className="flex h-9 w-9 items-center justify-center rounded-[13px] border border-[var(--co-menu-chip-border)] bg-[var(--co-menu-chip)] text-[var(--co-menu-text)] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition-colors hover:bg-[var(--co-menu-subtle)] sm:h-10 sm:w-10 sm:rounded-[14px]"
                   aria-label={t("order_history_label")}
                 >
-                  <Clock className="h-4 w-4" />
+                  <Clock className="h-4 w-4" aria-hidden="true" />
                 </button>
               )}
               <button
@@ -878,9 +878,9 @@ export function SmartMenu({
                 }
               >
                 {menuTone === "dark" ? (
-                  <Sun className="h-4 w-4" />
+                  <Sun className="h-4 w-4" aria-hidden="true" />
                 ) : (
-                  <Moon className="h-4 w-4" />
+                  <Moon className="h-4 w-4" aria-hidden="true" />
                 )}
               </button>
               <div className="[&_button]:h-9 [&_button]:w-10 [&_button]:rounded-[13px] [&_button]:border [&_button]:border-[var(--co-menu-chip-border)] [&_button]:bg-[var(--co-menu-chip)] [&_button]:px-0 [&_button]:text-[13px] [&_button]:font-semibold [&_button]:text-[var(--co-menu-text)] [&_button]:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] [&_button]:hover:bg-[var(--co-menu-subtle)] sm:[&_button]:h-10 sm:[&_button]:w-11 sm:[&_button]:rounded-[14px]">
@@ -915,9 +915,13 @@ export function SmartMenu({
 
       <div className="relative z-20 px-4 pb-3 md:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl">
-          <label className="relative flex h-12 items-center rounded-[16px] border border-[var(--co-menu-chip-border)] bg-[var(--co-menu-chip)] px-4 shadow-[0_18px_40px_-34px_rgba(0,0,0,0.72)] backdrop-blur-xl">
-            <Search className="h-4 w-4 shrink-0 text-[var(--co-menu-muted)]" />
+          <label
+            htmlFor="menu-search"
+            className="relative flex h-12 items-center rounded-[16px] border border-[var(--co-menu-chip-border)] bg-[var(--co-menu-chip)] px-4 shadow-[0_18px_40px_-34px_rgba(0,0,0,0.72)] backdrop-blur-xl"
+          >
+            <Search className="h-4 w-4 shrink-0 text-[var(--co-menu-muted)]" aria-hidden="true" />
             <input
+              id="menu-search"
               value={searchTerm}
               onChange={(event) => {
                 setSearchTerm(event.target.value);
@@ -937,7 +941,7 @@ export function SmartMenu({
               </button>
             ) : null}
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[11px] border border-[var(--co-menu-chip-border)] bg-[var(--co-menu-subtle)] text-[var(--co-menu-text)]">
-              <SlidersHorizontal className="h-4 w-4" />
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             </span>
           </label>
         </div>
@@ -951,6 +955,7 @@ export function SmartMenu({
           >
             <button
               type="button"
+              aria-pressed={!activeCategoryFilter}
               onClick={() => {
                 setActiveCategoryFilter(null);
                 setHasUserInteracted(true);
@@ -969,7 +974,7 @@ export function SmartMenu({
               }
             >
               <span className="grid h-4 w-4 shrink-0 place-items-center rounded-[5px] border border-current/35">
-                <UtensilsCrossed className="h-3 w-3" />
+                <UtensilsCrossed className="h-3 w-3" aria-hidden="true" />
               </span>
               {tMenu("category_nav.all")}
             </button>
@@ -989,6 +994,7 @@ export function SmartMenu({
                 <button
                   key={category.id}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => {
                     setActiveCategoryFilter(isActive ? null : category.id);
                     setHasUserInteracted(true);
