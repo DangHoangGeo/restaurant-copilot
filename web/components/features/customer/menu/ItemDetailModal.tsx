@@ -315,7 +315,7 @@ export function ItemDetailModal({
                 className="absolute right-3 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--co-menu-price-bg)] text-[var(--co-menu-price-text)] backdrop-blur-xl transition-colors hover:brightness-110"
                 aria-label={tCommon("close_modal")}
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
@@ -447,17 +447,29 @@ export function ItemDetailModal({
                 {/* ── Special Request ── */}
                 {showOrderNotes && (
                   <div className="space-y-2">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--co-menu-card-muted)]">
+                    <label
+                      htmlFor="special-instructions"
+                      className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--co-menu-card-muted)]"
+                    >
                       {t("special_instructions")}
-                    </p>
+                    </label>
                     <Textarea
+                      id="special-instructions"
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder={t("special_instructions_placeholder")}
                       className="min-h-[60px] resize-none rounded-2xl border-0 bg-[var(--co-menu-subtle)] text-xs text-[var(--co-menu-card-text)] placeholder:text-[var(--co-menu-card-muted)] focus-visible:ring-1"
                       style={{ "--tw-ring-color": brandColor } as React.CSSProperties}
                       maxLength={200}
+                      aria-describedby="notes-counter"
                     />
+                    <div
+                      id="notes-counter"
+                      className="flex justify-end text-[10px] font-medium text-[var(--co-menu-card-muted)]"
+                      aria-live="polite"
+                    >
+                      {t("characters_remaining", { count: notes.length })}
+                    </div>
                   </div>
                 )}
               </div>
@@ -505,6 +517,7 @@ export function ItemDetailModal({
                   className="flex h-11 flex-1 items-center justify-between rounded-2xl px-4 text-sm font-bold text-white transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                   style={{ backgroundColor: brandColor }}
                   aria-label={`${isEditMode ? t("update") : t("add_to_cart")} — ${fp(totalPrice)}`}
+                  aria-busy={isAdding}
                 >
                   <div className="flex items-center gap-2">
                     {isAdding ? (
