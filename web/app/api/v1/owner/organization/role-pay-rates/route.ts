@@ -5,6 +5,7 @@ import {
   requireOrgContext,
 } from "@/lib/server/authorization/service";
 import { resolveOrgContext } from "@/lib/server/organizations/service";
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 const JOB_TITLES = [
@@ -25,7 +26,10 @@ const rolePayRateSchema = z.object({
   ),
 });
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const protectionError = await protectEndpoint(req, RATE_LIMIT_CONFIGS.QUERY, 'org-pay-rates');
+  if (protectionError) return protectionError;
+
   const ctx = await resolveOrgContext();
   const ctxError = requireOrgContext(ctx);
   if (ctxError) return ctxError;
@@ -68,6 +72,9 @@ export async function GET() {
 }
 
 export async function PATCH(req: NextRequest) {
+  const protectionError = await protectEndpoint(req, RATE_LIMIT_CONFIGS.MUTATION, 'org-pay-rates');
+  if (protectionError) return protectionError;
+
   const ctx = await resolveOrgContext();
   const ctxError = requireOrgContext(ctx);
   if (ctxError) return ctxError;

@@ -20,14 +20,18 @@ import {
   resetMemberPermissions,
 } from '@/lib/server/organizations/queries';
 import { updateMemberPermissionsSchema } from '@/lib/server/organizations/schemas';
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from '@/lib/server/rateLimit';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import type { OrgMemberRole, OrgPermission } from '@/lib/server/organizations/types';
 import { ZodError } from 'zod';
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ memberId: string }> }
 ) {
+  const protectionError = await protectEndpoint(req, RATE_LIMIT_CONFIGS.QUERY, 'org-permissions');
+  if (protectionError) return protectionError;
+
   const ctx = await resolveOrgContext();
   const ctxError = requireOrgContext(ctx);
   if (ctxError) return ctxError;
@@ -64,6 +68,9 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ memberId: string }> }
 ) {
+  const protectionError = await protectEndpoint(req, RATE_LIMIT_CONFIGS.MUTATION, 'org-permissions');
+  if (protectionError) return protectionError;
+
   const ctx = await resolveOrgContext();
   const ctxError = requireOrgContext(ctx);
   if (ctxError) return ctxError;
