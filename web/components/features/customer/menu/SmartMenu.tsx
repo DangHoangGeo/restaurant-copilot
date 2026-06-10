@@ -326,6 +326,7 @@ export function SmartMenu({
   );
   const safeBrandColor = customerTheme.primary;
   const itemDetailRequestRef = useRef(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Data fetching hooks
   const {
@@ -918,6 +919,7 @@ export function SmartMenu({
           <label className="relative flex h-12 items-center rounded-[16px] border border-[var(--co-menu-chip-border)] bg-[var(--co-menu-chip)] px-4 shadow-[0_18px_40px_-34px_rgba(0,0,0,0.72)] backdrop-blur-xl">
             <Search className="h-4 w-4 shrink-0 text-[var(--co-menu-muted)]" />
             <input
+              ref={searchInputRef}
               value={searchTerm}
               onChange={(event) => {
                 setSearchTerm(event.target.value);
@@ -930,7 +932,10 @@ export function SmartMenu({
             {searchTerm ? (
               <button
                 type="button"
-                onClick={() => setSearchTerm("")}
+                onClick={() => {
+                  setSearchTerm("");
+                  searchInputRef.current?.focus();
+                }}
                 className="mr-1 rounded-full px-2 py-1 text-xs font-semibold text-[var(--co-menu-muted)] transition-colors hover:text-[var(--co-menu-text)]"
               >
                 {tMenu("clear_search")}
