@@ -4,12 +4,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { resolveOrgContext } from '@/lib/server/organizations/service';
 import { buildAuthorizationService, requireOrgContext, forbidden } from '@/lib/server/authorization/service';
 import { revokePendingInvite } from '@/lib/server/organizations/invites';
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from '@/lib/server/rateLimit';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ inviteId: string }> }
 ) {
+  const protectionError = await protectEndpoint(req, RATE_LIMIT_CONFIGS.MUTATION, 'org-invites');
+  if (protectionError) return protectionError;
+
   const ctx = await resolveOrgContext();
   const ctxError = requireOrgContext(ctx);
   if (ctxError) return ctxError;

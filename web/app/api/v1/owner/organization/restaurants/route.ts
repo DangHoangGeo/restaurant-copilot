@@ -13,10 +13,14 @@ import {
   forbidden,
 } from '@/lib/server/authorization/service';
 import { addBranchSchema } from '@/lib/server/organizations/schemas';
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from '@/lib/server/rateLimit';
 import { createClient } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 
-export async function GET(_req: NextRequest) {
+export async function GET(req: NextRequest) {
+  const protectionError = await protectEndpoint(req, RATE_LIMIT_CONFIGS.QUERY, 'org-restaurants');
+  if (protectionError) return protectionError;
+
   const ctx = await resolveOrgContext();
 
   const contextError = requireOrgContext(ctx);
@@ -51,6 +55,9 @@ export async function GET(_req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const protectionError = await protectEndpoint(req, RATE_LIMIT_CONFIGS.MUTATION, 'org-restaurants');
+  if (protectionError) return protectionError;
+
   const ctx = await resolveOrgContext();
 
   const contextError = requireOrgContext(ctx);

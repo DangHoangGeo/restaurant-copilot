@@ -6,9 +6,13 @@ import { resolveOrgContext } from '@/lib/server/organizations/service';
 import { buildAuthorizationService, requireOrgContext, forbidden } from '@/lib/server/authorization/service';
 import { createPendingInvite, listPendingInvites } from '@/lib/server/organizations/invites';
 import { createPendingInviteSchema } from '@/lib/server/organizations/schemas';
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from '@/lib/server/rateLimit';
 import { ZodError } from 'zod';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const protectionError = await protectEndpoint(req, RATE_LIMIT_CONFIGS.QUERY, 'org-invites');
+  if (protectionError) return protectionError;
+
   const ctx = await resolveOrgContext();
   const ctxError = requireOrgContext(ctx);
   if (ctxError) return ctxError;
@@ -18,6 +22,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const protectionError = await protectEndpoint(req, RATE_LIMIT_CONFIGS.MUTATION, 'org-invites');
+  if (protectionError) return protectionError;
+
   const ctx = await resolveOrgContext();
   const ctxError = requireOrgContext(ctx);
   if (ctxError) return ctxError;
