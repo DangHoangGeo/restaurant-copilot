@@ -31,12 +31,24 @@ export const FaqSection = () => {
               <button
                 onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
                 className="flex w-full items-center justify-between gap-4 p-5 text-left transition-colors duration-150 hover:bg-[#fff7e9]/8 sm:p-6"
+                aria-expanded={openFaq === idx}
+                aria-controls={`faq-answer-${idx}`}
               >
-                <h3 className="text-lg font-semibold text-[#fff7e9]">{t(faq.q)}</h3>
-                <Icon name={openFaq === idx ? Minus : Plus} size={20} className="text-[#e9a35e]" />
+                <h3 id={`faq-question-${idx}`} className="text-lg font-semibold text-[#fff7e9]">{t(faq.q)}</h3>
+                <Icon
+                  name={openFaq === idx ? Minus : Plus}
+                  size={20}
+                  className="text-[#e9a35e]"
+                  aria-hidden="true"
+                />
               </button>
               {openFaq === idx && (
-                <div className="border-t border-[#f1dcc4]/12 bg-[#080705]/18 p-5 sm:p-6">
+                <div
+                  id={`faq-answer-${idx}`}
+                  role="region"
+                  aria-labelledby={`faq-question-${idx}`}
+                  className="border-t border-[#f1dcc4]/12 bg-[#080705]/18 p-5 sm:p-6"
+                >
                   <p className="text-[#c9b7a0]">{t(faq.a)}</p>
                 </div>
               )}
