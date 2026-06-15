@@ -471,6 +471,7 @@ function PermissionEditor({
   onClose: () => void;
 }) {
   const t = useTranslations("owner.organization");
+  const tCommon = useTranslations("common");
   const [permissions, setPermissions] = useState<MemberPermissionState[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -588,7 +589,14 @@ function PermissionEditor({
           <ShieldCheck className="h-3.5 w-3.5" />
           {t("permissionsTitle")}
         </p>
-        <Button size="icon" variant="ghost" className="h-6 w-6" onClick={onClose}>
+        <Button
+          size="icon"
+          variant="ghost"
+          className="h-6 w-6"
+          onClick={onClose}
+          aria-label={tCommon("close_modal")}
+          title={tCommon("close_modal")}
+        >
           <X className="h-3.5 w-3.5" />
         </Button>
       </div>

@@ -32,6 +32,7 @@ export function VariantsOptionsTab({
   onTranslate
 }: VariantsOptionsTabProps) {
   const t = useTranslations('owner.menu.itemModal.variants');
+  const tCommon = useTranslations('common');
 
   const { fields: toppingFields, append: appendTopping, remove: removeTopping } = useFieldArray({
     control: form.control,
@@ -130,7 +131,15 @@ export function VariantsOptionsTab({
                 <p className="text-sm font-semibold text-[#5b3d28] dark:text-[#f1d1b1]">
                   {t('sizes_title')} {index + 1}
                 </p>
-                <Button type="button" variant="ghost" size="icon" onClick={() => removeSize(index)} className="h-8 w-8 rounded-lg text-[#86583b] hover:bg-[#ead9c6] dark:text-[#f1d1b1] dark:hover:bg-white/10">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => removeSize(index)}
+                  className="h-8 w-8 rounded-lg text-[#86583b] hover:bg-[#ead9c6] dark:text-[#f1d1b1] dark:hover:bg-white/10"
+                  aria-label={tCommon('delete')}
+                  title={tCommon('delete')}
+                >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
@@ -246,10 +255,20 @@ export function VariantsOptionsTab({
                     onClick={() => handleTranslateTopping(index, form.getValues(`toppings.${index}.${primaryNameField}`) || '')}
                     disabled={!onTranslate}
                     className="h-8 rounded-lg px-2 text-[#86583b] hover:bg-[#ead9c6] dark:text-[#f1d1b1] dark:hover:bg-white/10"
+                    aria-label={t('translateButton')}
+                    title={t('translateButton')}
                   >
                     <Sparkles className="h-4 w-4" />
                   </Button>
-                  <Button type="button" variant="ghost" size="icon" onClick={() => removeTopping(index)} className="h-8 w-8 rounded-lg text-[#86583b] hover:bg-[#ead9c6] dark:text-[#f1d1b1] dark:hover:bg-white/10">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => removeTopping(index)}
+                    className="h-8 w-8 rounded-lg text-[#86583b] hover:bg-[#ead9c6] dark:text-[#f1d1b1] dark:hover:bg-white/10"
+                    aria-label={tCommon('delete')}
+                    title={tCommon('delete')}
+                  >
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
