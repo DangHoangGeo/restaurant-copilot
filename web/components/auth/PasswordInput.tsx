@@ -118,28 +118,33 @@ export function PasswordInput({
           )}
         />
         
-        <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
+        <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden="true" />
         
         <button
           type="button"
           onClick={() => setShowPassword(!showPassword)}
           className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+          aria-label={showPassword ? t("password.hidePassword") : t("password.showPassword")}
         >
-          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          {showPassword ? (
+            <EyeOff className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Eye className="h-4 w-4" aria-hidden="true" />
+          )}
         </button>
       </div>
 
       {/* Password Match Indicator */}
       {confirmPassword !== undefined && password && confirmPassword && (
-        <div className="flex items-center text-xs">
+        <div className="flex items-center text-xs" aria-live="polite" aria-atomic="true">
           {isPasswordMatch ? (
             <div className="flex items-center text-green-600 dark:text-green-400">
-              <CheckCircle className="w-3 h-3 mr-1" />
+              <CheckCircle className="w-3 h-3 mr-1" aria-hidden="true" />
               {t("password.passwordMatch") || "Passwords match!"}
             </div>
           ) : isPasswordMismatch ? (
             <div className="flex items-center text-red-600 dark:text-red-400">
-              <AlertCircle className="w-3 h-3 mr-1" />
+              <AlertCircle className="w-3 h-3 mr-1" aria-hidden="true" />
               {t("password.passwordMismatch") || "Passwords do not match"}
             </div>
           ) : null}
@@ -148,8 +153,8 @@ export function PasswordInput({
 
       {/* Password Strength Indicator */}
       {showStrengthIndicator && password && (
-        <div className="space-y-2">
-          <div className="flex space-x-1">
+        <div className="space-y-2" aria-live="polite" aria-atomic="true">
+          <div className="flex space-x-1" aria-hidden="true">
             {[1, 2, 3, 4, 5].map((level) => (
               <div
                 key={level}
@@ -163,7 +168,7 @@ export function PasswordInput({
             ))}
           </div>
           <p className={cn("text-xs font-medium", passwordStrength.color)}>
-            {t("password.passwordStrength") || "Password Strength: "}
+            <span className="sr-only">{t("password.passwordStrength") || "Password Strength: "}</span>
             {t(`password.strength.${passwordStrength.label}`) || passwordStrength.label}
           </p>
         </div>
