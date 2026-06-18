@@ -11,6 +11,8 @@
   "edit": "編集",
   "delete": "削除",
   "confirm": "確認",
+  "confirm_delete": "このアイテムを削除してもよろしいですか？",
+  "confirm_archive": "このアイテムをアーカイブしてもよろしいですか？",
   "view_details": "詳細を表示",
   "close_modal": "モーダルを閉じる",
   "search": "検索...",

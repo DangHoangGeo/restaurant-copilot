@@ -13,6 +13,7 @@ interface SupplierListProps {
 
 export function SupplierList({ initialSuppliers, canWrite }: SupplierListProps) {
   const t = useTranslations("owner.purchasing");
+  const tCommon = useTranslations("common");
   const [suppliers, setSuppliers] = useState<Supplier[]>(initialSuppliers);
   const [showForm, setShowForm] = useState(false);
 
@@ -22,6 +23,10 @@ export function SupplierList({ initialSuppliers, canWrite }: SupplierListProps) 
   };
 
   const handleArchive = async (id: string) => {
+    if (!window.confirm(tCommon("confirm_archive"))) {
+      return;
+    }
+
     const res = await fetch(`/api/v1/owner/purchasing/suppliers/${id}`, {
       method: "DELETE",
     });
@@ -181,10 +186,14 @@ function AddSupplierForm({ onCreated, onCancel }: AddSupplierFormProps) {
       {/* Name + Category */}
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2 sm:col-span-1">
-          <label className="text-xs font-medium text-muted-foreground block mb-1">
+          <label
+            htmlFor="supplier-name"
+            className="text-xs font-medium text-muted-foreground block mb-1"
+          >
             {t("fields.supplierName")} *
           </label>
           <input
+            id="supplier-name"
             type="text"
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -193,10 +202,14 @@ function AddSupplierForm({ onCreated, onCancel }: AddSupplierFormProps) {
           />
         </div>
         <div>
-          <label className="text-xs font-medium text-muted-foreground block mb-1">
+          <label
+            htmlFor="supplier-category"
+            className="text-xs font-medium text-muted-foreground block mb-1"
+          >
             {t("fields.category")}
           </label>
           <select
+            id="supplier-category"
             value={form.category}
             onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
             className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
@@ -213,10 +226,14 @@ function AddSupplierForm({ onCreated, onCancel }: AddSupplierFormProps) {
       {/* Contact info */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="text-xs font-medium text-muted-foreground block mb-1">
+          <label
+            htmlFor="supplier-contact-name"
+            className="text-xs font-medium text-muted-foreground block mb-1"
+          >
             {t("fields.contactName")}
           </label>
           <input
+            id="supplier-contact-name"
             type="text"
             value={form.contact_name}
             onChange={(e) => setForm((f) => ({ ...f, contact_name: e.target.value }))}
@@ -224,10 +241,14 @@ function AddSupplierForm({ onCreated, onCancel }: AddSupplierFormProps) {
           />
         </div>
         <div>
-          <label className="text-xs font-medium text-muted-foreground block mb-1">
+          <label
+            htmlFor="supplier-contact-phone"
+            className="text-xs font-medium text-muted-foreground block mb-1"
+          >
             {t("fields.contactPhone")}
           </label>
           <input
+            id="supplier-contact-phone"
             type="tel"
             value={form.contact_phone}
             onChange={(e) => setForm((f) => ({ ...f, contact_phone: e.target.value }))}
@@ -237,10 +258,14 @@ function AddSupplierForm({ onCreated, onCancel }: AddSupplierFormProps) {
       </div>
 
       <div>
-        <label className="text-xs font-medium text-muted-foreground block mb-1">
+        <label
+          htmlFor="supplier-contact-email"
+          className="text-xs font-medium text-muted-foreground block mb-1"
+        >
           {t("fields.contactEmail")}
         </label>
         <input
+          id="supplier-contact-email"
           type="email"
           value={form.contact_email}
           onChange={(e) => setForm((f) => ({ ...f, contact_email: e.target.value }))}
