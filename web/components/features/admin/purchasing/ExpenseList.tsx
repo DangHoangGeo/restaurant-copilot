@@ -29,6 +29,7 @@ export function ExpenseList({
   canWrite,
 }: ExpenseListProps) {
   const t = useTranslations("owner.purchasing");
+  const tCommon = useTranslations("common");
   const [expenses, setExpenses] = useState<Expense[]>(initialExpenses);
   const [showForm, setShowForm] = useState(false);
 
@@ -38,6 +39,10 @@ export function ExpenseList({
   };
 
   const handleDelete = async (id: string) => {
+    if (!window.confirm(tCommon("confirm_delete"))) {
+      return;
+    }
+
     const res = await fetch(`/api/v1/owner/purchasing/expenses/${id}`, {
       method: "DELETE",
     });
@@ -201,10 +206,14 @@ function AddExpenseForm({ onCreated, onCancel }: AddExpenseFormProps) {
 
       {/* Description */}
       <div>
-        <label className="text-xs font-medium text-muted-foreground block mb-1">
+        <label
+          htmlFor="expense-description"
+          className="text-xs font-medium text-muted-foreground block mb-1"
+        >
           {t("fields.description")}
         </label>
         <input
+          id="expense-description"
           type="text"
           value={form.description}
           onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
@@ -217,10 +226,14 @@ function AddExpenseForm({ onCreated, onCancel }: AddExpenseFormProps) {
       {/* Category + Date */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="text-xs font-medium text-muted-foreground block mb-1">
+          <label
+            htmlFor="expense-category"
+            className="text-xs font-medium text-muted-foreground block mb-1"
+          >
             {t("fields.category")}
           </label>
           <select
+            id="expense-category"
             value={form.category}
             onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
             className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
@@ -233,10 +246,14 @@ function AddExpenseForm({ onCreated, onCancel }: AddExpenseFormProps) {
           </select>
         </div>
         <div>
-          <label className="text-xs font-medium text-muted-foreground block mb-1">
+          <label
+            htmlFor="expense-date"
+            className="text-xs font-medium text-muted-foreground block mb-1"
+          >
             {t("fields.expenseDate")}
           </label>
           <input
+            id="expense-date"
             type="date"
             value={form.expense_date}
             onChange={(e) => setForm((f) => ({ ...f, expense_date: e.target.value }))}
@@ -248,10 +265,14 @@ function AddExpenseForm({ onCreated, onCancel }: AddExpenseFormProps) {
 
       {/* Amount */}
       <div>
-        <label className="text-xs font-medium text-muted-foreground block mb-1">
+        <label
+          htmlFor="expense-amount"
+          className="text-xs font-medium text-muted-foreground block mb-1"
+        >
           {t("fields.amount")}
         </label>
         <input
+          id="expense-amount"
           type="number"
           min="1"
           step="1"
@@ -265,10 +286,14 @@ function AddExpenseForm({ onCreated, onCancel }: AddExpenseFormProps) {
 
       {/* Notes */}
       <div>
-        <label className="text-xs font-medium text-muted-foreground block mb-1">
+        <label
+          htmlFor="expense-notes"
+          className="text-xs font-medium text-muted-foreground block mb-1"
+        >
           {t("fields.notes")}
         </label>
         <input
+          id="expense-notes"
           type="text"
           value={form.notes}
           onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}

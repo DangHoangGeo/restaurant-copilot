@@ -11,6 +11,8 @@
   "edit": "Chỉnh sửa",
   "delete": "Xóa",
   "confirm": "Xác nhận",
+  "confirm_delete": "Bạn có chắc chắn muốn xóa mục này không?",
+  "confirm_archive": "Bạn có chắc chắn muốn lưu trữ mục này không?",
   "view_details": "Xem chi tiết",
   "close_modal": "Đóng cửa sổ",
   "search": "Tìm kiếm...",
