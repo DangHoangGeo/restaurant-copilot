@@ -10,6 +10,7 @@
   "cancel": "Cancel",
   "edit": "Edit",
   "delete": "Delete",
+  "confirm_delete": "Are you sure you want to delete this item? This action cannot be undone.",
   "confirm": "Confirm",
   "view_details": "View Details",
   "close_modal": "Close modal",

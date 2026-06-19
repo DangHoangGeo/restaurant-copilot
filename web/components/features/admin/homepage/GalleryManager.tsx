@@ -111,6 +111,7 @@ export function GalleryManager({  }: GalleryManagerProps) {
   };
 
   const deleteImage = async (imageId: string) => {
+    if (!window.confirm(tCommon("confirm_delete"))) return;
     try {
       const response = await fetch(`/api/v1/restaurant/gallery/${imageId}`, {
         method: 'DELETE',
@@ -292,20 +293,22 @@ export function GalleryManager({  }: GalleryManagerProps) {
                         <Button
                           size="sm"
                           variant="ghost"
+                          aria-label={tCommon("edit")}
                           onClick={() => {
                             setEditingImage(image);
                             setEditAltText(image.alt_text);
                           }}
                         >
-                          <Edit className="h-3 w-3" />
+                          <Edit className="h-3 w-3" aria-hidden="true" />
                         </Button>
                         <Button
                           size="sm"
                           variant="ghost"
+                          aria-label={tCommon("delete")}
                           onClick={() => deleteImage(image.id)}
                           className="text-red-500 hover:text-red-700"
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <Trash2 className="h-3 w-3" aria-hidden="true" />
                         </Button>
                       </div>
                     </div>
