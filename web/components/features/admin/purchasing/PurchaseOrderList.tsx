@@ -42,6 +42,7 @@ export function PurchaseOrderList({
   canWrite,
 }: PurchaseOrderListProps) {
   const t = useTranslations("owner.purchasing");
+  const tCommon = useTranslations("common");
   const [orders, setOrders] = useState<PurchaseOrder[]>(initialOrders);
   const [showForm, setShowForm] = useState(false);
 
@@ -77,6 +78,7 @@ export function PurchaseOrderList({
   };
 
   const handleDelete = async (orderId: string) => {
+    if (!window.confirm(tCommon("confirm_delete"))) return;
     const res = await fetch(`/api/v1/owner/purchasing/orders/${orderId}`, {
       method: "DELETE",
     });

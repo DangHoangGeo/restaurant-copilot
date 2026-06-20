@@ -37,6 +37,8 @@
   "sold": "販売済み",
   "cancel_booking": "予約をキャンセル",
   "confirm_booking": "予約を確認",
+  "confirm_delete": "このアイテムを削除してもよろしいですか？",
+  "confirm_archive": "このアイテムをアーカイブしてもよろしいですか？",
   "selectedPlanLabel": "選択したプラン",
   "changePlan": "プランを変更",
   "ask_ai": "AIに質問",
