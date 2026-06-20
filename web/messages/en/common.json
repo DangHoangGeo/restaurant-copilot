@@ -37,6 +37,8 @@
   "sold": "sold",
   "cancel_booking": "Cancel Booking",
   "confirm_booking": "Confirm Booking",
+  "confirm_delete": "Are you sure you want to delete this item?",
+  "confirm_archive": "Are you sure you want to archive this item?",
   "selectedPlanLabel": "Selected Plan",
   "changePlan": "Change Plan",
   "ask_ai": "Ask AI",

@@ -37,6 +37,8 @@
   "sold": "đã bán",
   "cancel_booking": "Hủy đặt chỗ",
   "confirm_booking": "Xác nhận đặt chỗ",
+  "confirm_delete": "Bạn có chắc chắn muốn xóa mục này không?",
+  "confirm_archive": "Bạn có chắc chắn muốn lưu trữ mục này không?",
   "selectedPlanLabel": "Gói đã chọn",
   "changePlan": "Thay đổi gói",
    "ask_ai": "Hỏi AI",
