@@ -15,6 +15,7 @@
   "make_available": "Make Available",
   "unavailable": "Unavailable",
   "make_unavailable": "Make Unavailable",
+  "toggle_availability": "Toggle availability",
   "category": {
     "update_success": "Category updated successfully!",
     "create_success": "Category created successfully!",

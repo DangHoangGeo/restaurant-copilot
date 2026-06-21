@@ -15,6 +15,7 @@
   "make_available": "Đặt thành có sẵn",
   "unavailable": "Không có sẵn",
   "make_unavailable": "Đặt thành không có sẵn",
+  "toggle_availability": "Bật/tắt tình trạng còn hàng",
   "category": {
     "update_success": "Cập nhật danh mục thành công!",
     "create_success": "Tạo danh mục thành công!",
