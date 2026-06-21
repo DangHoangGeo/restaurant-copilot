@@ -162,6 +162,7 @@
   },
   "mark_resolved": "解決済みにする",
   "mark_unresolved": "未解決にする",
+  "refresh": "更新",
   "defaultUnnamedRestaurant": "名称未設定のレストラン",
   "processing": "処理中...",
   "logout": {

@@ -17,6 +17,7 @@ import {
 	Filter,
 	X,
 	Table,
+	List,
 	RefreshCw,
 	ChevronDown
 } from 'lucide-react';
@@ -57,6 +58,8 @@ export function MenuSearchFilter({
 	locale
 }: MenuSearchFilterProps) {
 	const t = useTranslations('owner.menu.filters');
+	const tCommon = useTranslations('common');
+	const tMenu = useTranslations('owner.menu');
 	const [isFilterOpen, setIsFilterOpen] = useState(false);
 
 	const updateFilter = useCallback((key: keyof FilterState, value: string | number | boolean | null) => {
@@ -290,18 +293,32 @@ export function MenuSearchFilter({
 							onClick={onRefresh}
 							disabled={isLoading}
 							className="px-2"
+							aria-label={tCommon('refresh')}
+							aria-busy={isLoading}
 						>
 							<RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
 						</Button>
 					)}
 
 					{showViewModeToggle ? (
-						<div className="flex border rounded-lg p-1">
+						<div className="flex border rounded-lg p-1 bg-gray-50 dark:bg-gray-900">
+							<Button
+								variant={viewMode === 'list' ? 'default' : 'ghost'}
+								size="sm"
+								onClick={() => onViewModeChange('list')}
+								className="px-2"
+								aria-label={tMenu('view_modes.list')}
+								aria-pressed={viewMode === 'list'}
+							>
+								<List className="h-4 w-4" />
+							</Button>
 							<Button
 								variant={viewMode === 'table' ? 'default' : 'ghost'}
 								size="sm"
 								onClick={() => onViewModeChange('table')}
 								className="px-2"
+								aria-label={tMenu('view_modes.table')}
+								aria-pressed={viewMode === 'table'}
 							>
 								<Table className="h-4 w-4" />
 							</Button>

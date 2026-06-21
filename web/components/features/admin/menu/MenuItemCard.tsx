@@ -162,7 +162,16 @@ export function MenuItemCard({
                   variant={item.available ? 'default' : 'secondary'}
                   className={`text-xs cursor-pointer transition-colors ${item.available ? 'bg-green-100 text-green-700 dark:bg-green-800 dark:text-green-300 hover:bg-green-200' : 'bg-red-100 text-red-700 dark:bg-red-800 dark:text-red-300 hover:bg-red-200'}`}
                   onClick={onToggleAvailability}
-                  title="Click to toggle availability"
+                  title={t('toggle_availability')}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onToggleAvailability?.();
+                    }
+                  }}
+                  aria-label={t('toggle_availability')}
                 >
                   {item.available ? t('available') : t('unavailable')}
                 </Badge>
@@ -195,7 +204,16 @@ export function MenuItemCard({
                     variant={item.available ? 'default' : 'secondary'}
                     className={`text-xs cursor-pointer transition-colors ${item.available ? 'bg-green-100 text-green-700 dark:bg-green-800 dark:text-green-300 hover:bg-green-200' : 'bg-red-100 text-red-700 dark:bg-red-800 dark:text-red-300 hover:bg-red-200'}`}
                     onClick={onToggleAvailability}
-                    title="Click to toggle availability"
+                    title={t('toggle_availability')}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onToggleAvailability?.();
+                      }
+                    }}
+                    aria-label={t('toggle_availability')}
                   >
                     {item.available ? t('available') : t('unavailable')}
                   </Badge>
@@ -336,7 +354,16 @@ export function MenuItemCard({
                 variant={item.available ? 'default' : 'secondary'}
                 className={`text-xs cursor-pointer transition-colors ${item.available ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-red-100 text-red-700 hover:bg-red-200'}`}
                 onClick={onToggleAvailability}
-                title="Click to toggle availability"
+                title={t('toggle_availability')}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onToggleAvailability?.();
+                  }
+                }}
+                aria-label={t('toggle_availability')}
               >
                 {item.available ? t('available') : t('unavailable')}
               </Badge>
