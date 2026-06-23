@@ -315,7 +315,7 @@ export function ItemDetailModal({
                 className="absolute right-3 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--co-menu-price-bg)] text-[var(--co-menu-price-text)] backdrop-blur-xl transition-colors hover:brightness-110"
                 aria-label={tCommon("close_modal")}
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
@@ -426,6 +426,7 @@ export function ItemDetailModal({
                                   <Check
                                     className="h-2 w-2 text-white"
                                     strokeWidth={3.5}
+                                    aria-hidden="true"
                                   />
                                 )}
                               </span>
@@ -447,10 +448,14 @@ export function ItemDetailModal({
                 {/* ── Special Request ── */}
                 {showOrderNotes && (
                   <div className="space-y-2">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--co-menu-card-muted)]">
+                    <label
+                      htmlFor="special-request"
+                      className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--co-menu-card-muted)]"
+                    >
                       {t("special_instructions")}
-                    </p>
+                    </label>
                     <Textarea
+                      id="special-request"
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder={t("special_instructions_placeholder")}
@@ -458,6 +463,14 @@ export function ItemDetailModal({
                       style={{ "--tw-ring-color": brandColor } as React.CSSProperties}
                       maxLength={200}
                     />
+                    <div className="flex justify-end">
+                      <span
+                        className="text-[10px] text-[var(--co-menu-card-muted)]"
+                        aria-live="polite"
+                      >
+                        {t("characters_remaining", { count: notes.length })}
+                      </span>
+                    </div>
                   </div>
                 )}
               </div>
@@ -480,9 +493,9 @@ export function ItemDetailModal({
                     onClick={decQty}
                     disabled={quantity <= 1}
                     className="h-11 w-10 rounded-none text-[var(--co-menu-card-text)] hover:bg-[var(--co-menu-subtle)] disabled:opacity-40"
-                    aria-label={t("decrease_quantity")}
+                    aria-label={`${t("decrease_quantity")}: ${itemName}`}
                   >
-                    <Minus className="h-4 w-4" />
+                    <Minus className="h-4 w-4" aria-hidden="true" />
                   </Button>
                   <span className="w-8 select-none text-center text-base font-bold text-[var(--co-menu-card-text)]">
                     {quantity}
@@ -492,9 +505,9 @@ export function ItemDetailModal({
                     size="icon"
                     onClick={incQty}
                     className="h-11 w-10 rounded-none text-[var(--co-menu-card-text)] hover:bg-[var(--co-menu-subtle)]"
-                    aria-label={t("increase_quantity")}
+                    aria-label={`${t("increase_quantity")}: ${itemName}`}
                   >
-                    <Plus className="h-4 w-4" />
+                    <Plus className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
 
@@ -502,15 +515,19 @@ export function ItemDetailModal({
                 <button
                   onClick={handleAddToCart}
                   disabled={!canAddItems || !displayItem.available || isAdding}
+                  aria-busy={isAdding}
                   className="flex h-11 flex-1 items-center justify-between rounded-2xl px-4 text-sm font-bold text-white transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                   style={{ backgroundColor: brandColor }}
                   aria-label={`${isEditMode ? t("update") : t("add_to_cart")} — ${fp(totalPrice)}`}
                 >
                   <div className="flex items-center gap-2">
                     {isAdding ? (
-                      <span className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                      <span
+                        className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin"
+                        aria-hidden="true"
+                      />
                     ) : (
-                      <ShoppingCart className="h-4 w-4" />
+                      <ShoppingCart className="h-4 w-4" aria-hidden="true" />
                     )}
                     <span className="whitespace-nowrap">
                       {isEditMode ? t("update") : t("add_to_cart")}
