@@ -7,3 +7,8 @@
 **Vulnerability:** Using `supabaseAdmin.auth.admin.listUsers()` to check for user existence before invite acceptance was unreliable and insecure. It only returned the first page (50 users), leading to false negatives where existing users were incorrectly identified as "new".
 **Learning:** Auth-level pagination can hide users from simple in-memory searches, breaking logic that depends on global user state.
 **Prevention:** Query the indexed `public.users` table or use `auth.admin.getUserByEmail()` for targeted existence checks instead of scanning a list.
+
+## 2026-04-23 - [Sensitive Data Exposure in Registration Logs]
+**Vulnerability:** The `POST /api/v1/auth/register` endpoint logged the entire request `body` in its error catch block. This included plaintext passwords and other PII, which were then stored in the database `logs` table.
+**Learning:** Generic "log everything" patterns in catch blocks can accidentally capture and persist sensitive credentials if the request body contains them.
+**Prevention:** Explicitly filter metadata in logs for authentication and registration endpoints to ensure no sensitive fields (passwords, tokens, etc.) are recorded.
