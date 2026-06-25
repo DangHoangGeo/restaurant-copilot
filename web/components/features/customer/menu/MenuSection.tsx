@@ -26,7 +26,7 @@ interface MenuSectionProps {
   canAddItems: boolean;
   onItemClick: (item: SmartMenuItem) => void;
   onAddToCart: (item: SmartMenuItem) => void;
-  getQuantity: (itemId: string) => number;
+  getQuantityMap: Record<string, number>;
   showPopularBadge?: boolean;
   showRecommendedBadge?: boolean;
   icon?: React.ReactNode;
@@ -43,7 +43,7 @@ export function MenuSection({
   canAddItems,
   onItemClick,
   onAddToCart,
-  getQuantity,
+  getQuantityMap,
   showPopularBadge = false,
   showRecommendedBadge = false,
   icon,
@@ -133,7 +133,7 @@ export function MenuSection({
           >
             <CompactFoodCard
               item={item}
-              qtyInCart={getQuantity(item.id)}
+              qtyInCart={getQuantityMap[item.id] || 0}
               onAdd={() => onAddToCart(item)}
               onCardClick={() => onItemClick(item)}
               brandColor={brandColor}
