@@ -35,6 +35,8 @@
   "recharts_note": "グラフ提供：Recharts",
   "datatable_component_note": "データテーブルコンポーネントのプレースホルダー。",
   "sold": "販売済み",
+  "confirm_delete": "このアイテムを削除してもよろしいですか？",
+  "confirm_archive": "このアイテムをアーカイブしてもよろしいですか？",
   "cancel_booking": "予約をキャンセル",
   "confirm_booking": "予約を確認",
   "selectedPlanLabel": "選択したプラン",
