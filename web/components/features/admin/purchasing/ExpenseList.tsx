@@ -29,6 +29,7 @@ export function ExpenseList({
   canWrite,
 }: ExpenseListProps) {
   const t = useTranslations("owner.purchasing");
+  const tCommon = useTranslations("common");
   const [expenses, setExpenses] = useState<Expense[]>(initialExpenses);
   const [showForm, setShowForm] = useState(false);
 
@@ -38,6 +39,8 @@ export function ExpenseList({
   };
 
   const handleDelete = async (id: string) => {
+    if (!window.confirm(tCommon("confirm_delete"))) return;
+
     const res = await fetch(`/api/v1/owner/purchasing/expenses/${id}`, {
       method: "DELETE",
     });

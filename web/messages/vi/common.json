@@ -35,6 +35,8 @@
   "recharts_note": "Biểu đồ được cung cấp bởi Recharts.",
   "datatable_component_note": "Trình giữ chỗ thành phần bảng dữ liệu.",
   "sold": "đã bán",
+  "confirm_delete": "Bạn có chắc chắn muốn xóa mục này không?",
+  "confirm_archive": "Bạn có chắc chắn muốn lưu trữ mục này không?",
   "cancel_booking": "Hủy đặt chỗ",
   "confirm_booking": "Xác nhận đặt chỗ",
   "selectedPlanLabel": "Gói đã chọn",

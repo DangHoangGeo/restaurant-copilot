@@ -13,6 +13,7 @@ interface SupplierListProps {
 
 export function SupplierList({ initialSuppliers, canWrite }: SupplierListProps) {
   const t = useTranslations("owner.purchasing");
+  const tCommon = useTranslations("common");
   const [suppliers, setSuppliers] = useState<Supplier[]>(initialSuppliers);
   const [showForm, setShowForm] = useState(false);
 
@@ -22,6 +23,8 @@ export function SupplierList({ initialSuppliers, canWrite }: SupplierListProps) 
   };
 
   const handleArchive = async (id: string) => {
+    if (!window.confirm(tCommon("confirm_archive"))) return;
+
     const res = await fetch(`/api/v1/owner/purchasing/suppliers/${id}`, {
       method: "DELETE",
     });
