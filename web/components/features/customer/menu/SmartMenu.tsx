@@ -815,7 +815,10 @@ export function SmartMenu({
                   </div>
                 ) : (
                   <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-[var(--co-menu-chip)] shadow-[0_16px_34px_-26px_rgba(116,63,42,0.65)] sm:h-11 sm:w-11 md:h-12 md:w-12">
-                    <UtensilsCrossed className="h-4 w-4 text-[var(--co-menu-muted)] sm:h-5 sm:w-5" />
+                    <UtensilsCrossed
+                      aria-hidden="true"
+                      className="h-4 w-4 text-[var(--co-menu-muted)] sm:h-5 sm:w-5"
+                    />
                   </div>
                 )}
               </motion.div>
@@ -916,7 +919,11 @@ export function SmartMenu({
       <div className="relative z-20 px-4 pb-3 md:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl">
           <label className="relative flex h-12 items-center rounded-[16px] border border-[var(--co-menu-chip-border)] bg-[var(--co-menu-chip)] px-4 shadow-[0_18px_40px_-34px_rgba(0,0,0,0.72)] backdrop-blur-xl">
-            <Search className="h-4 w-4 shrink-0 text-[var(--co-menu-muted)]" />
+            <span className="sr-only">{tMenu("search_placeholder")}</span>
+            <Search
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 text-[var(--co-menu-muted)]"
+            />
             <input
               value={searchTerm}
               onChange={(event) => {
@@ -937,7 +944,7 @@ export function SmartMenu({
               </button>
             ) : null}
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[11px] border border-[var(--co-menu-chip-border)] bg-[var(--co-menu-subtle)] text-[var(--co-menu-text)]">
-              <SlidersHorizontal className="h-4 w-4" />
+              <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
             </span>
           </label>
         </div>
@@ -955,6 +962,7 @@ export function SmartMenu({
                 setActiveCategoryFilter(null);
                 setHasUserInteracted(true);
               }}
+              aria-pressed={!activeCategoryFilter}
               className="flex h-9 shrink-0 items-center gap-1.5 rounded-[12px] border border-[var(--co-menu-chip-border)] px-3 text-[11px] font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--co-menu-accent)]"
               style={
                 !activeCategoryFilter
@@ -969,7 +977,7 @@ export function SmartMenu({
               }
             >
               <span className="grid h-4 w-4 shrink-0 place-items-center rounded-[5px] border border-current/35">
-                <UtensilsCrossed className="h-3 w-3" />
+                <UtensilsCrossed aria-hidden="true" className="h-3 w-3" />
               </span>
               {tMenu("category_nav.all")}
             </button>
@@ -993,6 +1001,7 @@ export function SmartMenu({
                     setActiveCategoryFilter(isActive ? null : category.id);
                     setHasUserInteracted(true);
                   }}
+                  aria-pressed={isActive}
                   className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[12px] border border-[var(--co-menu-chip-border)] px-3 text-[11px] font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--co-menu-accent)]"
                   style={
                     isActive
