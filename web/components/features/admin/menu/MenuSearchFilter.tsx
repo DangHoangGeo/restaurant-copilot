@@ -57,6 +57,8 @@ export function MenuSearchFilter({
 	locale
 }: MenuSearchFilterProps) {
 	const t = useTranslations('owner.menu.filters');
+	const tMenu = useTranslations('owner.menu');
+	const tCommon = useTranslations('common');
 	const [isFilterOpen, setIsFilterOpen] = useState(false);
 
 	const updateFilter = useCallback((key: keyof FilterState, value: string | number | boolean | null) => {
@@ -103,6 +105,7 @@ export function MenuSearchFilter({
 							size="sm"
 							className="absolute right-1 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0"
 							onClick={() => updateFilter('searchTerm', '')}
+							aria-label={tCommon('close_modal')}
 						>
 							<X className="h-3 w-3" />
 						</Button>
@@ -170,6 +173,7 @@ export function MenuSearchFilter({
 											size="sm"
 											className=" h-6 w-6 p-0"
 											onClick={() => setIsFilterOpen(false)}
+											aria-label={tCommon('close_modal')}
 										>
 											<X className="h-3 w-3" />
 										</Button>
@@ -228,6 +232,7 @@ export function MenuSearchFilter({
 								size="sm"
 								className="ml-1 h-3 w-3 p-0"
 								onClick={() => updateFilter('searchTerm', '')}
+								aria-label={tCommon('close_modal')}
 							>
 								<X className="h-2 w-2" />
 							</Button>
@@ -246,6 +251,7 @@ export function MenuSearchFilter({
 								size="sm"
 								className="ml-1 h-3 w-3 p-0"
 								onClick={() => updateFilter('categoryId', null)}
+								aria-label={tCommon('close_modal')}
 							>
 								<X className="h-2 w-2" />
 							</Button>
@@ -260,6 +266,7 @@ export function MenuSearchFilter({
 								size="sm"
 								className="ml-1 h-3 w-3 p-0"
 								onClick={() => updateFilter('availability', 'all')}
+								aria-label={tCommon('close_modal')}
 							>
 								<X className="h-2 w-2" />
 							</Button>
@@ -274,6 +281,7 @@ export function MenuSearchFilter({
 								size="sm"
 								className="ml-1 h-3 w-3 p-0"
 								onClick={() => updateFilter('stockStatus', 'all')}
+								aria-label={tCommon('close_modal')}
 							>
 								<X className="h-2 w-2" />
 							</Button>
@@ -290,6 +298,8 @@ export function MenuSearchFilter({
 							onClick={onRefresh}
 							disabled={isLoading}
 							className="px-2"
+							aria-label={tCommon('refresh')}
+							title={tCommon('refresh')}
 						>
 							<RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
 						</Button>
@@ -302,6 +312,8 @@ export function MenuSearchFilter({
 								size="sm"
 								onClick={() => onViewModeChange('table')}
 								className="px-2"
+								aria-label={tMenu('view_modes.table')}
+								aria-pressed={viewMode === 'table'}
 							>
 								<Table className="h-4 w-4" />
 							</Button>
