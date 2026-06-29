@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Plus, Minus } from 'lucide-react';
 import { Icon } from './Icon';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export const FaqSection = () => {
   const t = useTranslations('landing');
@@ -28,18 +29,41 @@ export const FaqSection = () => {
         <div className="mx-auto mt-12 max-w-3xl">
           {faqs.map((faq, idx) => (
             <div key={idx} className="mb-4 overflow-hidden rounded-lg border border-[#f1dcc4]/14 bg-[#fff7e9]/6">
-              <button
-                onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
-                className="flex w-full items-center justify-between gap-4 p-5 text-left transition-colors duration-150 hover:bg-[#fff7e9]/8 sm:p-6"
-              >
-                <h3 className="text-lg font-semibold text-[#fff7e9]">{t(faq.q)}</h3>
-                <Icon name={openFaq === idx ? Minus : Plus} size={20} className="text-[#e9a35e]" />
-              </button>
-              {openFaq === idx && (
-                <div className="border-t border-[#f1dcc4]/12 bg-[#080705]/18 p-5 sm:p-6">
-                  <p className="text-[#c9b7a0]">{t(faq.a)}</p>
-                </div>
-              )}
+              <h3>
+                <button
+                  id={`faq-trigger-${idx}`}
+                  aria-expanded={openFaq === idx}
+                  aria-controls={`faq-panel-${idx}`}
+                  onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
+                  className="flex w-full items-center justify-between gap-4 p-5 text-left transition-colors duration-150 hover:bg-[#fff7e9]/8 sm:p-6"
+                >
+                  <span className="text-lg font-semibold text-[#fff7e9]">{t(faq.q)}</span>
+                  <Icon
+                    name={openFaq === idx ? Minus : Plus}
+                    size={20}
+                    className="text-[#e9a35e]"
+                    aria-hidden="true"
+                  />
+                </button>
+              </h3>
+              <AnimatePresence initial={false}>
+                {openFaq === idx && (
+                  <motion.div
+                    id={`faq-panel-${idx}`}
+                    role="region"
+                    aria-labelledby={`faq-trigger-${idx}`}
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.3, ease: [0.04, 0.62, 0.23, 0.98] }}
+                    className="overflow-hidden"
+                  >
+                    <div className="border-t border-[#f1dcc4]/12 bg-[#080705]/18 p-5 sm:p-6">
+                      <p className="text-[#c9b7a0]">{t(faq.a)}</p>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           ))}
         </div>

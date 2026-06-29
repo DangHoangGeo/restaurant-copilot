@@ -8,6 +8,7 @@ import {
   HeroSection,
   FeaturesSection,
   PricingSection,
+  FaqSection,
   FooterSection,
 } from "@/components/home";
 import { getSubdomainFromHost } from "@/lib/utils";
@@ -50,6 +51,7 @@ export default async function Page({ params }: PageProps) {
         <HeroSection stats={platformStats} />
         <FeaturesSection />
         <PricingSection />
+        <FaqSection />
         <FooterSection />
       </div>
     </ThemeProviderLanding>
