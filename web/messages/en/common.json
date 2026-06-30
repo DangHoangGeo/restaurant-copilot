@@ -10,6 +10,8 @@
   "cancel": "Cancel",
   "edit": "Edit",
   "delete": "Delete",
+  "copy": "Copy",
+  "copied": "Copied",
   "confirm": "Confirm",
   "view_details": "View Details",
   "close_modal": "Close modal",

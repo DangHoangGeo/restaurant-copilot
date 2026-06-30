@@ -254,6 +254,7 @@ function InviteTokenCard({
   onDone: () => void;
 }) {
   const t = useTranslations("owner.organization");
+  const tCommon = useTranslations("common");
   const [copied, setCopied] = useState(false);
 
   const copyToken = async () => {
@@ -277,7 +278,13 @@ function InviteTokenCard({
         <code className="flex-1 rounded bg-white px-2 py-1.5 text-xs font-mono truncate border border-green-200">
           {token}
         </code>
-        <Button size="sm" variant="outline" onClick={copyToken} className="shrink-0 border-green-300">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={copyToken}
+          className="shrink-0 border-green-300"
+          aria-label={copied ? tCommon("copied") : tCommon("copy")}
+        >
           {copied ? (
             <CheckCircle2 className="h-4 w-4 text-green-600" />
           ) : (
@@ -471,6 +478,7 @@ function PermissionEditor({
   onClose: () => void;
 }) {
   const t = useTranslations("owner.organization");
+  const tCommon = useTranslations("common");
   const [permissions, setPermissions] = useState<MemberPermissionState[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -588,7 +596,13 @@ function PermissionEditor({
           <ShieldCheck className="h-3.5 w-3.5" />
           {t("permissionsTitle")}
         </p>
-        <Button size="icon" variant="ghost" className="h-6 w-6" onClick={onClose}>
+        <Button
+          size="icon"
+          variant="ghost"
+          className="h-6 w-6"
+          onClick={onClose}
+          aria-label={tCommon("close_modal")}
+        >
           <X className="h-3.5 w-3.5" />
         </Button>
       </div>
@@ -835,6 +849,7 @@ export function MembersPanel({
                           )
                         }
                         aria-label={t("editPermissions")}
+                        aria-expanded={permissionsMemberId === member.id}
                         title={t("editPermissions")}
                       >
                         {permissionsMemberId === member.id ? (
@@ -853,6 +868,7 @@ export function MembersPanel({
                           )
                         }
                         aria-label={t("editMember")}
+                        aria-expanded={editingMemberId === member.id}
                       >
                         {editingMemberId === member.id ? (
                           <X className="h-4 w-4" />
