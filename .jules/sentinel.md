@@ -7,3 +7,8 @@
 **Vulnerability:** Using `supabaseAdmin.auth.admin.listUsers()` to check for user existence before invite acceptance was unreliable and insecure. It only returned the first page (50 users), leading to false negatives where existing users were incorrectly identified as "new".
 **Learning:** Auth-level pagination can hide users from simple in-memory searches, breaking logic that depends on global user state.
 **Prevention:** Query the indexed `public.users` table or use `auth.admin.getUserByEmail()` for targeted existence checks instead of scanning a list.
+
+## 2026-05-22 - [Plaintext Password Leak in Registration Logs]
+**Vulnerability:** The `POST /api/v1/auth/register` error handler logged the entire request body (including plaintext passwords) to the database when an exception occurred.
+**Learning:** Catch-all `try/catch` blocks used for debugging often inadvertently capture and persist sensitive credentials if the `body` is logged as metadata.
+**Prevention:** Explicitly exclude request bodies from logs on authentication and registration endpoints. Prefer logging specific, non-sensitive fields or sanitized versions of the input.

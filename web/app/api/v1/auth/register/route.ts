@@ -343,7 +343,7 @@ export async function POST(req: NextRequest) {
       level: "ERROR",
       endpoint: "/api/v1/register",
       message: message,
-      metadata: { ip, stack: stack, body: JSON.stringify(body) }, // Log body for debugging
+      metadata: { ip, stack: stack },
     });
     if (error instanceof ZodError) {
       return NextResponse.json(
