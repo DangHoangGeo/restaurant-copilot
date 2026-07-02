@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo, memo } from "react";
 import {
   Check,
   Plus,
@@ -18,8 +18,8 @@ import { cn } from "@/lib/utils";
 interface CompactFoodCardProps {
   item: FoodItem;
   qtyInCart: number;
-  onAdd: () => void;
-  onCardClick: () => void;
+  onAdd: (item: FoodItem) => void;
+  onCardClick: (item: FoodItem) => void;
   brandColor: string;
   locale: string;
   currency?: string;
@@ -30,7 +30,7 @@ interface CompactFoodCardProps {
   priorityImage?: boolean;
 }
 
-export function CompactFoodCard({
+export const CompactFoodCard = memo(function CompactFoodCard({
   item,
   qtyInCart,
   onAdd,
@@ -45,42 +45,58 @@ export function CompactFoodCard({
   priorityImage = false,
 }: CompactFoodCardProps) {
   const tMenu = useTranslations("customer.menu");
-  const itemName = getLocalizedText(
-    {
-      name_en: item.name_en,
-      name_vi: item.name_vi || "",
-      name_ja: item.name_ja || "",
-    },
-    locale,
+
+  const itemName = useMemo(
+    () =>
+      getLocalizedText(
+        {
+          name_en: item.name_en,
+          name_vi: item.name_vi || "",
+          name_ja: item.name_ja || "",
+        },
+        locale,
+      ),
+    [item.name_en, item.name_vi, item.name_ja, locale],
   );
-  const sizeLabels = (item.menu_item_sizes || [])
-    .slice()
-    .sort((a, b) => a.position - b.position)
-    .map((size) =>
-      getLocalizedText(
-        {
-          name_en: size.name_en,
-          name_vi: size.name_vi || "",
-          name_ja: size.name_ja || "",
-        },
-        locale,
-      ),
-    )
-    .filter(Boolean);
-  const toppingLabels = (item.toppings || [])
-    .slice()
-    .sort((a, b) => (a.position || 0) - (b.position || 0))
-    .map((topping) =>
-      getLocalizedText(
-        {
-          name_en: topping.name_en,
-          name_vi: topping.name_vi || "",
-          name_ja: topping.name_ja || "",
-        },
-        locale,
-      ),
-    )
-    .filter(Boolean);
+
+  const sizeLabels = useMemo(
+    () =>
+      (item.menu_item_sizes || [])
+        .slice()
+        .sort((a, b) => a.position - b.position)
+        .map((size) =>
+          getLocalizedText(
+            {
+              name_en: size.name_en,
+              name_vi: size.name_vi || "",
+              name_ja: size.name_ja || "",
+            },
+            locale,
+          ),
+        )
+        .filter(Boolean),
+    [item.menu_item_sizes, locale],
+  );
+
+  const toppingLabels = useMemo(
+    () =>
+      (item.toppings || [])
+        .slice()
+        .sort((a, b) => (a.position || 0) - (b.position || 0))
+        .map((topping) =>
+          getLocalizedText(
+            {
+              name_en: topping.name_en,
+              name_vi: topping.name_vi || "",
+              name_ja: topping.name_ja || "",
+            },
+            locale,
+          ),
+        )
+        .filter(Boolean),
+    [item.toppings, locale],
+  );
+
   const hasSizeOptions = sizeLabels.length >= 2;
   const visibleSizeLabels = hasSizeOptions ? sizeLabels.slice(0, 3) : [];
   const visibleToppingLabels = hasSizeOptions ? [] : toppingLabels.slice(0, 2);
@@ -91,7 +107,11 @@ export function CompactFoodCard({
     visibleSizeLabels.length > 0 ||
     visibleToppingLabels.length > 0 ||
     hiddenToppingCount > 0;
-  const priceText = formatPrice(item.price, currency, locale);
+
+  const priceText = useMemo(
+    () => formatPrice(item.price, currency, locale),
+    [item.price, currency, locale],
+  );
   const toppingTypeLabel = tMenu("food_card.toppings");
   const hiddenToppingLabel = locale.startsWith("ja")
     ? `${toppingTypeLabel} +${hiddenToppingCount}`
@@ -112,12 +132,12 @@ export function CompactFoodCard({
       (item.menu_item_sizes && item.menu_item_sizes.length > 0) ||
       (item.toppings && item.toppings.length > 0)
     ) {
-      onCardClick();
+      onCardClick(item);
       return;
     }
 
     setIsAddingToCart(true);
-    onAdd();
+    onAdd(item);
     window.setTimeout(() => setIsAddingToCart(false), 520);
   };
 
@@ -186,7 +206,7 @@ export function CompactFoodCard({
 
         <button
           type="button"
-          onClick={onCardClick}
+          onClick={() => onCardClick(item)}
           className="absolute inset-0 z-10 rounded-[18px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--co-menu-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--co-menu-focus-offset)]"
           aria-label={itemName}
         />
@@ -283,4 +303,4 @@ export function CompactFoodCard({
       </div>
     </motion.article>
   );
-}
+});
