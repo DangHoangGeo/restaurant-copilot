@@ -299,7 +299,7 @@ export function SmartMenu({
   currency,
   timezone,
 }: SmartMenuProps) {
-  const { addToCart, getQuantityByItemId, cart } = useCart();
+  const { addToCart, cart } = useCart();
   const { toast } = useToast();
   const [selectedLocale, setSelectedLocale] = useState(locale);
 
@@ -363,6 +363,16 @@ export function SmartMenu({
       return activeTone === "dark" ? "light" : "dark";
     });
   }, [automaticMenuTone]);
+
+  // Performance optimization: Memoize quantity lookups to O(1)
+  const itemQuantities = useMemo(() => {
+    const map: Record<string, number> = {};
+    cart.forEach((item) => {
+      map[item.itemId] = (map[item.itemId] || 0) + item.qty;
+    });
+    return map;
+  }, [cart]);
+
   const cartItems = useMemo(
     () => cart.map((item: { itemId: string }) => item.itemId),
     [cart],
@@ -1138,9 +1148,9 @@ export function SmartMenu({
                       >
                         <CompactFoodCard
                           item={item}
-                          qtyInCart={getQuantityByItemId(item.id)}
-                          onAdd={() => handleAddToCart(item)}
-                          onCardClick={() => handleItemClick(item)}
+                          qtyInCart={itemQuantities[item.id] || 0}
+                          onAdd={handleAddToCart}
+                          onCardClick={handleItemClick}
                           brandColor={safeBrandColor}
                           locale={locale}
                           currency={currency}
@@ -1209,7 +1219,7 @@ export function SmartMenu({
                     canAddItems={canAddItems}
                     onItemClick={handleItemClick}
                     onAddToCart={handleAddToCart}
-                    getQuantity={getQuantityByItemId}
+                    getQuantityMap={itemQuantities}
                     eagerImages
                   />
                 ) : (
@@ -1229,7 +1239,7 @@ export function SmartMenu({
                           canAddItems={canAddItems}
                           onItemClick={handleItemClick}
                           onAddToCart={handleAddToCart}
-                          getQuantity={getQuantityByItemId}
+                          getQuantityMap={itemQuantities}
                           showPopularBadge={true}
                           icon={<TrendingUp className="h-5 w-5" />}
                           eagerImages
@@ -1250,7 +1260,7 @@ export function SmartMenu({
                           canAddItems={canAddItems}
                           onItemClick={handleItemClick}
                           onAddToCart={handleAddToCart}
-                          getQuantity={getQuantityByItemId}
+                          getQuantityMap={itemQuantities}
                           showRecommendedBadge={true}
                           icon={<Sparkles className="h-5 w-5" />}
                         />
@@ -1283,7 +1293,7 @@ export function SmartMenu({
                             canAddItems={canAddItems}
                             onItemClick={handleItemClick}
                             onAddToCart={handleAddToCart}
-                            getQuantity={getQuantityByItemId}
+                            getQuantityMap={itemQuantities}
                             eagerImages={categoryIndex === 0}
                           />
                         );
