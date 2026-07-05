@@ -42,6 +42,7 @@ export function PurchaseOrderList({
   canWrite,
 }: PurchaseOrderListProps) {
   const t = useTranslations("owner.purchasing");
+  const tCommon = useTranslations("common");
   const [orders, setOrders] = useState<PurchaseOrder[]>(initialOrders);
   const [showForm, setShowForm] = useState(false);
 
@@ -77,6 +78,8 @@ export function PurchaseOrderList({
   };
 
   const handleDelete = async (orderId: string) => {
+    if (!window.confirm(tCommon("confirm_delete"))) return;
+
     const res = await fetch(`/api/v1/owner/purchasing/orders/${orderId}`, {
       method: "DELETE",
     });
@@ -112,9 +115,10 @@ export function PurchaseOrderList({
             <button
               onClick={() => setShowForm((v) => !v)}
               className="flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium hover:bg-primary/90 transition-colors"
+              aria-expanded={showForm}
             >
               {showForm ? <ChevronUp className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-              {t("addOrder")}
+              {showForm ? t("cancel") : t("addOrder")}
             </button>
           )}
         </div>
