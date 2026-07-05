@@ -85,10 +85,11 @@ export function AddPurchaseOrderForm({ onCreated, onCancel, suppliers }: AddPurc
 
       {/* Supplier */}
       <div>
-        <label className="text-xs font-medium text-muted-foreground block mb-1">
+        <label htmlFor="order-saved-supplier" className="text-xs font-medium text-muted-foreground block mb-1">
           {t("fields.savedSupplier")}
         </label>
         <select
+          id="order-saved-supplier"
           value={form.supplier_id}
           onChange={(e) => {
             const nextSupplierId = e.target.value;
@@ -112,10 +113,11 @@ export function AddPurchaseOrderForm({ onCreated, onCancel, suppliers }: AddPurc
 
       {/* Supplier name */}
       <div>
-        <label className="text-xs font-medium text-muted-foreground block mb-1">
+        <label htmlFor="order-supplier-name" className="text-xs font-medium text-muted-foreground block mb-1">
           {t("fields.supplierName")}
         </label>
         <input
+          id="order-supplier-name"
           type="text"
           value={form.supplier_name}
           onChange={(e) => setForm((f) => ({ ...f, supplier_name: e.target.value }))}
@@ -128,10 +130,11 @@ export function AddPurchaseOrderForm({ onCreated, onCancel, suppliers }: AddPurc
       {/* Category + Date */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="text-xs font-medium text-muted-foreground block mb-1">
+          <label htmlFor="order-category" className="text-xs font-medium text-muted-foreground block mb-1">
             {t("fields.category")}
           </label>
           <select
+            id="order-category"
             value={form.category}
             onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
             className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
@@ -144,10 +147,11 @@ export function AddPurchaseOrderForm({ onCreated, onCancel, suppliers }: AddPurc
           </select>
         </div>
         <div>
-          <label className="text-xs font-medium text-muted-foreground block mb-1">
+          <label htmlFor="order-date" className="text-xs font-medium text-muted-foreground block mb-1">
             {t("fields.orderDate")}
           </label>
           <input
+            id="order-date"
             type="date"
             value={form.order_date}
             onChange={(e) => setForm((f) => ({ ...f, order_date: e.target.value }))}
@@ -159,10 +163,11 @@ export function AddPurchaseOrderForm({ onCreated, onCancel, suppliers }: AddPurc
 
       {/* Amount */}
       <div>
-        <label className="text-xs font-medium text-muted-foreground block mb-1">
+        <label htmlFor="order-total-amount" className="text-xs font-medium text-muted-foreground block mb-1">
           {t("fields.totalAmount")}
         </label>
         <input
+          id="order-total-amount"
           type="number"
           min="0"
           step="1"
@@ -176,10 +181,11 @@ export function AddPurchaseOrderForm({ onCreated, onCancel, suppliers }: AddPurc
 
       {/* Notes */}
       <div>
-        <label className="text-xs font-medium text-muted-foreground block mb-1">
+        <label htmlFor="order-notes" className="text-xs font-medium text-muted-foreground block mb-1">
           {t("fields.notes")}
         </label>
         <textarea
+          id="order-notes"
           value={form.notes}
           onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
           rows={2}

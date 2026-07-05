@@ -11,6 +11,8 @@
   "edit": "Edit",
   "delete": "Delete",
   "confirm": "Confirm",
+  "confirm_delete": "Are you sure you want to delete this?",
+  "confirm_archive": "Are you sure you want to archive this?",
   "view_details": "View Details",
   "close_modal": "Close modal",
   "search": "Search...",
