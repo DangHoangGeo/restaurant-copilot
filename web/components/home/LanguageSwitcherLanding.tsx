@@ -1,10 +1,11 @@
 "use client";
 import React, { useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Check, ChevronDown, Languages } from 'lucide-react';
 
 export const LanguageSwitcherLanding = () => {
+  const t = useTranslations('common');
   const router = useRouter();
   const pathname = usePathname();
   const currentLocale = useLocale();
@@ -48,6 +49,7 @@ export const LanguageSwitcherLanding = () => {
         type="button"
         aria-haspopup="menu"
         aria-expanded={isOpen}
+        aria-label={t("language_switcher.toggle_label")}
         onClick={() => setIsOpen((open) => !open)}
         className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#f1dcc4]/15 bg-[#fff7e9]/6 px-3 text-sm font-medium text-[#dbc7ad] shadow-[inset_0_1px_0_rgba(255,247,233,0.08)] transition duration-200 hover:border-[#e9a35e]/35 hover:bg-[#fff7e9]/10 hover:text-[#fff7e9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e9a35e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#14100b] active:translate-y-px"
       >
