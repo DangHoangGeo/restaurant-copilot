@@ -1,13 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
 import { getUserFromRequest } from "@/lib/server/getUserFromRequest";
 import { createClient } from "@/lib/supabase/server";
 
 export async function PUT(req: NextRequest) {
   try {
+    const protectionError = await protectEndpoint(req, RATE_LIMIT_CONFIGS.MUTATION, "user-profile-update");
+    if (protectionError) return protectionError;
+
     const { name } = await req.json();
 
     if (!name || typeof name !== "string" || name.trim().length === 0) {
       return NextResponse.json({ error: "Name is required" }, { status: 400 });
+    }
+
+    if (name.length > 100) {
+      return NextResponse.json({ error: "Name is too long (max 100 characters)" }, { status: 400 });
     }
 
 
