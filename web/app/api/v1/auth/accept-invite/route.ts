@@ -14,11 +14,15 @@
 // - for existing users, they sign in normally after acceptance
 
 import { NextRequest, NextResponse } from 'next/server';
+import { protectEndpoint, RATE_LIMIT_CONFIGS } from '@/lib/server/rateLimit';
 import { acceptPendingInvite } from '@/lib/server/organizations/invites';
 import { acceptInviteSchema } from '@/lib/server/organizations/schemas';
 import { ZodError } from 'zod';
 
 export async function POST(req: NextRequest) {
+  const protectionError = await protectEndpoint(req, RATE_LIMIT_CONFIGS.AUTH, 'auth-accept-invite');
+  if (protectionError) return protectionError;
+
   let body: unknown;
   try {
     body = await req.json();
