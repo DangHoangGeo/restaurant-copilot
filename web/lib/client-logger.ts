@@ -1,5 +1,7 @@
 'use client'
 
+import { clientDiagnostic } from './log-context'
+
 type LogLevel = 'INFO' | 'WARN' | 'ERROR' | 'DEBUG'
 
 interface ClientLogEntry {
@@ -30,13 +32,12 @@ class ClientLogger {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(entry),
+        body: JSON.stringify({ level: entry.level, ...clientDiagnostic(entry.endpoint, entry.message, entry.metadata) }),
       })
-    } catch (error) {
+    } catch {
       // Fallback to console in development if API fails
       if (process.env.NODE_ENV === 'development') {
-        console.error('Failed to send log to server:', error)
-        console.log('Original log:', entry)
+        console.error('Failed to send log to server')
       }
     }
   }

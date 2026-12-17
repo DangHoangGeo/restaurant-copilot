@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { diagnosticMetadata } from "@/lib/log-context";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { logger, startPerformanceTimer, endPerformanceTimer } from "@/lib/logger";
 import {
@@ -23,33 +25,14 @@ const orderSchema = z.object({
   ),
 });
 
-function serializeOrderCreationError(error: unknown): Record<string, unknown> {
-  if (error instanceof Error) {
-    return {
-      name: error.name,
-      message: error.message,
-      cause: error.cause,
-    };
-  }
-
-  if (error && typeof error === "object") {
-    const errorRecord = error as Record<string, unknown>;
-    return {
-      code: errorRecord.code,
-      message: errorRecord.message,
-      details: errorRecord.details,
-      hint: errorRecord.hint,
-      status: errorRecord.status,
-    };
-  }
-
-  return {
-    message: String(error),
-  };
+// Provider messages, hints and nested causes may contain guest input.
+function failureContext(requestId: string, error: unknown) {
+  const code = error && typeof error === "object" && "code" in error ? error.code : null;
+  return diagnosticMetadata({ requestId, code });
 }
 
 export async function POST(req: NextRequest) {
-  const requestId = `order-create-${Date.now()}-${Math.random()}`;
+  const requestId = randomUUID();
   startPerformanceTimer(requestId);
   
   const protectionError = await protectEndpoint(
@@ -67,8 +50,8 @@ export async function POST(req: NextRequest) {
     const parse = orderSchema.safeParse(body);
     if (!parse.success) {
       await logger.error('orders-create-api', 'Order validation failed', {
-        error: parse.error.errors,
-        body
+        requestId,
+        issueCount: parse.error.issues.length,
       });
       return NextResponse.json({ success: false, errors: parse.error.errors }, { status: 400 });
     }
@@ -107,7 +90,7 @@ export async function POST(req: NextRequest) {
       ]);
     } catch (jobError) {
       await logger.warn("orders-create-api", "Order side-effect dispatch failed", {
-        error: serializeOrderCreationError(jobError),
+        ...failureContext(requestId, jobError),
         orderId: updatedOrder.order_id,
         restaurantId,
       }, restaurantId);
@@ -120,9 +103,7 @@ export async function POST(req: NextRequest) {
       totalAmount: updatedOrder.total_amount,
     });
   } catch (error) {
-    await logger.error('orders-create-api', 'Unexpected order creation failure', {
-      error: serializeOrderCreationError(error),
-    });
+    await logger.error('orders-create-api', 'Unexpected order creation failure', failureContext(requestId, error));
     return NextResponse.json({ success: false, error: "Failed to save order items" }, { status: 500 });
   }
 }

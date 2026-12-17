@@ -2,9 +2,9 @@
 
 **Start here when asked to work toward the first pilot.** Read [AGENTS.md](../../AGENTS.md) first. The [restaurant runbook](16_first_pilot_execution_plan.md) defines the pass criteria and live procedure. This file owns work order, technical instructions, status and handoff. Keep both in Markdown.
 
-**Current state:** planning only. All 18 readiness checks are open. Live service is on hold. No candidate release or pilot site has been verified. The paths below are starting points from `ad2165e`. Check the current checkout before changing anything.
+**Current state:** A1 has passed local checks and awaits deployed exposure review. No readiness check is fully verified. Live service is on hold.
 
-**First implementation task:** A1, prevent sensitive request data from reaching logs. Write failing tests with synthetic markers before the fix. Start A2 discovery and A3 local checks as needed to verify A1. Never wait on the restaurant to begin this work.
+**Resume at A2 and A3** while the security owner reviews A1. See the latest handoff for baseline failures and outstanding evidence.
 
 ## How to run a session
 
@@ -25,7 +25,7 @@ Dependencies below control **when to verify** a row. Prepare tests and fixes ear
 
 | ID | Deliverable | Needs | State | Assignee / proof |
 | --- | --- | --- | --- | --- |
-| A1 | Safe failure logging and exposure review | Start immediately | Open | — |
+| A1 | Safe failure logging and exposure review | Security owner review | Waiting | Codex local checks, 2026-12-17. [Regression tests](../../web/lib/logging-privacy.test.ts) |
 | A2 | Release inventory and environment boundaries | Start immediately | Open | — |
 | A3 | Reproducible web, database and Swift baseline | Isolated targets confirmed | Open | — |
 | A4 | Site agreement and observed baseline | Owner and pilot lead | Open | — |
@@ -101,9 +101,11 @@ Update the relevant queue row and replace the latest handoff below after each im
 
 | Field | Latest handoff |
 | --- | --- |
-| Scope | Planning only. No pilot work claimed. |
-| Current evidence | Repository inspection only. No deployed or device results. |
-| Changes and checks | Record changed paths, command or scenario, actual result and tested revision here. |
+| Scope | 2026-12-17, Codex. A1 working tree on `c5b90cb`. No release, production access or migration. |
+| Current evidence | Four synthetic privacy cases failed before remediation. All nine tests across the privacy and order creation suites now pass. Changed-file ESLint and `npx tsc --noEmit --incremental false` passed. |
+| Changes and checks | Registration and cart failures use fixed messages and correlation IDs. Shared [diagnostics](../../web/lib/log-context.ts) drop unapproved metadata. Client events use route groups and omit query strings. Server callers still own free-text messages. Review other providers' dynamic messages separately. |
+| Baseline failures | `npm run test:ci` passed 129 of 131 tests. Both failures reproduced separately on untouched `c5b90cb`. Check customer booking creation returning 400 and branch team payroll fixture missing attendance_approvals in A3. |
+| A1 external evidence | Security owner to confirm deployed build range and exposure in logs table, consoles, exports and crash sinks, restrict access and record containment decision privately. Return a sanitized reference. Recheck the installed fix before pilot signup. |
 | Open decisions | Site, shift window, hardware, acceptable recovery limits, on-call contacts and commercial terms. |
-| Next executable action | A1. Reproduce unsafe error metadata in isolated registration, rejected order and logger fallback tests with fake data. |
+| Next executable action | A2. Compare actual releases with local tracking refs (main 8689c5c, staging 91598e6) and migration head 20260504153000. These identifiers do not prove deployment. Continue isolated A3 tests while external evidence is pending. |
 | Live decision | HOLD. No delivery, site rehearsal or owner approval recorded. |

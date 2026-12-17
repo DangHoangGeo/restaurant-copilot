@@ -1,3 +1,4 @@
+import { diagnosticMetadata } from "./log-context";
 import { supabaseAdmin } from "./supabaseAdmin";
 
 type LogLevel = "INFO" | "WARN" | "ERROR" | "DEBUG" | "PERF";
@@ -28,9 +29,12 @@ interface PerformanceTimer {
 // In-memory performance tracking
 const performanceTimers = new Map<string, PerformanceTimer>();
 
-// Enhanced logging function
+// Callers supply fixed event messages, never raw exceptions or request data.
 export async function logEvent(entry: LogEntry) {
+  let requestId: string | number | undefined;
   try {
+    const metadata = diagnosticMetadata(entry.metadata);
+    requestId = metadata.requestId;
     // In development, also log to console for immediate feedback
     if (process.env.NODE_ENV === 'development') {
       const timestamp = new Date().toISOString();
@@ -39,38 +43,38 @@ export async function logEvent(entry: LogEntry) {
       
       switch (entry.level) {
         case 'ERROR':
-          console.error(message, entry.metadata || '');
+          console.error(message, metadata);
           break;
         case 'WARN':
-          console.warn(message, entry.metadata || '');
+          console.warn(message, metadata);
           break;
         case 'DEBUG':
-          console.debug(message, entry.metadata || '');
+          console.debug(message, metadata);
           break;
         case 'PERF':
           console.info(message, entry.performanceData || '');
           break;
         default:
-          console.log(message, entry.metadata || '');
+          console.log(message, metadata);
       }
     }
 
     // Store in database for production analysis
-    await supabaseAdmin.from("logs").insert([{
+    const { error } = await supabaseAdmin.from("logs").insert([{
       restaurant_id: entry.restaurantId,
       user_id: entry.userId,
       level: entry.level,
       endpoint: entry.endpoint,
       message: entry.message,
       metadata: {
-        ...entry.metadata,
+        ...metadata,
         performanceData: entry.performanceData,
         timestamp: entry.timestamp || new Date(),
       }
     }]);
-  } catch (error) {
-    // Fallback to console if database logging fails
-    console.error('Failed to log event:', error, entry);
+    if (error) throw error;
+  } catch {
+    console.error("Failed to persist log event", entry.level, requestId);
   }
 }
 

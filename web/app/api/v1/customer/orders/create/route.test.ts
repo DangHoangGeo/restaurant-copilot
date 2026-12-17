@@ -212,15 +212,7 @@ describe("POST /api/v1/customer/orders/create", () => {
     expect(mockedLogger.error).toHaveBeenCalledWith(
       "orders-create-api",
       "Unexpected order creation failure",
-      {
-        error: {
-          code: "42702",
-          details: "It could refer to either a PL/pgSQL variable or a table column.",
-          hint: null,
-          message: 'column reference "total_amount" is ambiguous',
-          status: 400,
-        },
-      },
+      { requestId: expect.any(String), code: "42702" },
     );
   });
 });

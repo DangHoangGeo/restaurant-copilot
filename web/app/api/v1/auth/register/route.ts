@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logEvent } from "@/lib/logger";
 import { signupSchema } from "@/shared/schemas/signup";
-import { z } from "zod";
+import { randomUUID } from "node:crypto";
 import { ZodError } from "zod"; // Import ZodError explicitly
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { bootstrapOrganizationForRestaurant } from "@/lib/server/organizations/service";
@@ -9,8 +9,7 @@ import { verifyRecaptchaToken } from "@/lib/utils/captcha";
 import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for") || "unknown";
-  let body: z.infer<typeof signupSchema> | null = null; // Initialize body to null
+  const requestId = randomUUID();
   try {
     const protectionError = await protectEndpoint(
       req,
@@ -21,7 +20,7 @@ export async function POST(req: NextRequest) {
       return protectionError;
     }
 
-    body = await req.json(); // Assign to the outer-scoped body
+    const body: unknown = await req.json();
     const {
       name,
       subdomain,
@@ -45,7 +44,7 @@ export async function POST(req: NextRequest) {
         level: "WARN",
         endpoint: "/api/v1/register",
         message: "Registration blocked: invalid or missing CAPTCHA token",
-        metadata: { ip, email },
+        metadata: { requestId },
       });
       return NextResponse.json(
         { error: "CAPTCHA verification failed" },
@@ -59,7 +58,7 @@ export async function POST(req: NextRequest) {
         level: "WARN",
         endpoint: "/api/v1/register",
         message: "Registration attempted without policy agreement",
-        metadata: { email, subdomain },
+        metadata: { requestId },
       });
       return NextResponse.json(
         { error: "You must agree to the Terms of Service and Privacy Policy" },
@@ -89,7 +88,7 @@ export async function POST(req: NextRequest) {
         level: "INFO",
         endpoint: "/api/v1/register",
         message: "Subdomain already taken",
-        metadata: { subdomain, email },
+        metadata: { requestId },
       });
       return NextResponse.json(
         { error: "Subdomain already taken" },
@@ -115,10 +114,9 @@ export async function POST(req: NextRequest) {
       await logEvent({
         level: "ERROR",
         endpoint: "/api/v1/register",
-        message: `Supabase Auth user creation failed: ${authError.message}`,
-        metadata: { email, stack: authError.stack },
+        message: "Supabase Auth user creation failed",
+        metadata: { requestId },
       });
-      console.error("Supabase Auth user creation failed:", authError);
       return NextResponse.json({ error: authError.message }, { status: 400 });
     }
 
@@ -147,8 +145,8 @@ export async function POST(req: NextRequest) {
       await logEvent({
         level: "ERROR",
         endpoint: "/api/v1/register",
-        message: `Restaurant insertion failed: ${restaurantError.message}`,
-        metadata: { email, subdomain, stack: restaurantError.stack },
+        message: "Restaurant insertion failed",
+        metadata: { requestId },
       });
       // Attempt to delete the auth user if restaurant creation fails
       await supabaseAdmin.auth.admin.deleteUser(userData.user.id);
@@ -174,12 +172,8 @@ export async function POST(req: NextRequest) {
       await logEvent({
         level: "ERROR",
         endpoint: "/api/v1/register",
-        message: `Auth user metadata update failed: ${updateAuthError.message}`,
-        metadata: {
-          userId: userData.user.id,
-          restaurantId,
-          stack: updateAuthError.stack,
-        },
+        message: "Auth user metadata update failed",
+        metadata: { requestId, userId: userData.user.id, restaurantId },
       });
       // Compensating rollback: auth user and restaurant already exist but are incomplete.
       await supabaseAdmin.from("restaurants").delete().eq("id", restaurantId);
@@ -207,12 +201,8 @@ export async function POST(req: NextRequest) {
       await logEvent({
         level: "ERROR",
         endpoint: "/api/v1/register",
-        message: `User table insertion failed: ${userInsertError.message}`,
-        metadata: {
-          userId: userData.user.id,
-          restaurantId,
-          stack: userInsertError.stack,
-        },
+        message: "User table insertion failed",
+        metadata: { requestId, userId: userData.user.id, restaurantId },
       });
       // The auth user and restaurant already exist at this point. Roll them
       // back so approval cannot later see an orphaned, unowned branch.
@@ -224,8 +214,8 @@ export async function POST(req: NextRequest) {
         await logEvent({
           level: "ERROR",
           endpoint: "/api/v1/register",
-          message: `Rollback failed: could not delete restaurant after user insert failure: ${restaurantDelete.error.message}`,
-          metadata: { userId: userData.user.id, restaurantId, subdomain },
+          message: "Rollback failed: could not delete restaurant after user insert failure",
+          metadata: { requestId, userId: userData.user.id, restaurantId },
         });
       }
 
@@ -236,8 +226,8 @@ export async function POST(req: NextRequest) {
         await logEvent({
           level: "ERROR",
           endpoint: "/api/v1/register",
-          message: `Rollback failed: could not delete auth user after user insert failure: ${authDelete.error.message}`,
-          metadata: { userId: userData.user.id, restaurantId, subdomain },
+          message: "Rollback failed: could not delete auth user after user insert failure",
+          metadata: { requestId, userId: userData.user.id, restaurantId },
         });
       }
 
@@ -265,7 +255,7 @@ export async function POST(req: NextRequest) {
         endpoint: "/api/v1/register",
         message:
           "Organization bootstrap failed after restaurant and user creation",
-        metadata: { userId: userData.user.id, restaurantId, subdomain },
+        metadata: { requestId, userId: userData.user.id, restaurantId },
       });
 
       // Best-effort compensating rollback. Order matters: rows in `users` have a
@@ -281,8 +271,8 @@ export async function POST(req: NextRequest) {
         await logEvent({
           level: "ERROR",
           endpoint: "/api/v1/register",
-          message: `Rollback failed: could not delete users row: ${usersDelete.error.message}`,
-          metadata: { userId: userData.user.id, restaurantId, subdomain },
+          message: "Rollback failed: could not delete users row",
+          metadata: { requestId, userId: userData.user.id, restaurantId },
         });
       }
 
@@ -294,8 +284,8 @@ export async function POST(req: NextRequest) {
         await logEvent({
           level: "ERROR",
           endpoint: "/api/v1/register",
-          message: `Rollback failed: could not delete restaurants row: ${restaurantsDelete.error.message}`,
-          metadata: { userId: userData.user.id, restaurantId, subdomain },
+          message: "Rollback failed: could not delete restaurants row",
+          metadata: { requestId, userId: userData.user.id, restaurantId },
         });
       }
 
@@ -306,8 +296,8 @@ export async function POST(req: NextRequest) {
         await logEvent({
           level: "ERROR",
           endpoint: "/api/v1/register",
-          message: `Rollback failed: could not delete auth user: ${authDelete.error.message}`,
-          metadata: { userId: userData.user.id, restaurantId, subdomain },
+          message: "Rollback failed: could not delete auth user",
+          metadata: { requestId, userId: userData.user.id, restaurantId },
         });
       }
 
@@ -326,24 +316,15 @@ export async function POST(req: NextRequest) {
       level: "INFO",
       endpoint: "/api/v1/register",
       message: "User registered successfully and is waiting for approval",
-      metadata: { email, subdomain, restaurantId, selectedPlan },
+      metadata: { requestId, restaurantId },
     });
     return NextResponse.json({ success: true, redirect: redirectUrl });
   } catch (error: unknown) {
-    // 8. On any error, call logEvent({ level: "ERROR", endpoint: "/api/v1/register", message: error.message })
-    let message = "An unknown error occurred";
-    let stack;
-
-    if (error instanceof Error) {
-      message = error.message;
-      stack = error.stack;
-    }
-
     await logEvent({
       level: "ERROR",
       endpoint: "/api/v1/register",
-      message: message,
-      metadata: { ip, stack: stack, body: JSON.stringify(body) }, // Log body for debugging
+      message: error instanceof ZodError ? "Registration validation failed" : "Registration failed",
+      metadata: { requestId },
     });
     if (error instanceof ZodError) {
       return NextResponse.json(
