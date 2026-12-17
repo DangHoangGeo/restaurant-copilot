@@ -1,6 +1,9 @@
 /** @jest-environment node */
 
-jest.mock("@/lib/server/guest-access", () => ({ requireGuestAccess: () => null }));
+const mockGuestAccess = jest.fn();
+jest.mock("@/lib/server/guest-access", () => ({
+  requireGuestAccess: (...args: unknown[]) => mockGuestAccess(...args),
+}));
 
 jest.mock("@/lib/server/customer-session", () => ({
   appendItemsToCustomerSession: jest.fn(),
@@ -8,11 +11,14 @@ jest.mock("@/lib/server/customer-session", () => ({
   isCustomerSessionActiveStatus: jest.fn(),
 }));
 
+const mockPartyLimit = jest.fn();
 jest.mock("@/lib/server/rateLimit", () => ({
   RATE_LIMIT_CONFIGS: {
-    MUTATION: { max: 20, window: "60s" },
+    GUEST_ADDRESS: { max: 120, window: "60s" },
+    GUEST_PARTY: { max: 20, window: "60s" },
   },
   protectEndpoint: jest.fn().mockResolvedValue(null),
+  rateLimitByKey: (...args: unknown[]) => mockPartyLimit(...args),
 }));
 
 jest.mock("@/lib/logger", () => ({
@@ -48,6 +54,42 @@ describe("POST /api/v1/customer/orders/create", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGuestAccess.mockReturnValue(null);
+    mockPartyLimit.mockResolvedValue(null);
+  });
+
+  const orderRequest = () =>
+    new NextRequest("https://example.com/api/v1/customer/orders/create", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        host: "example.com",
+        origin: "https://example.com",
+      },
+      body: JSON.stringify({
+        restaurantId,
+        sessionId,
+        items: [{ menuItemId: "77777777-7777-4777-8777-777777777777", quantity: 1 }],
+      }),
+    });
+
+  it("limits each guest session, not the shared restaurant network", async () => {
+    mockPartyLimit.mockResolvedValueOnce(new Response("limited", { status: 429 }));
+    const response = await POST(orderRequest());
+    expect(response.status).toBe(429);
+    expect(mockPartyLimit).toHaveBeenCalledWith(
+      `${restaurantId}:${sessionId}`,
+      { max: 20, window: "60s" },
+      "customer-orders-create-session",
+    );
+    expect(mockedAppendItemsToCustomerSession).not.toHaveBeenCalled();
+  });
+
+  it("does not spend a party's budget on requests without its guest proof", async () => {
+    mockGuestAccess.mockReturnValueOnce(new Response("denied", { status: 403 }));
+    const response = await POST(orderRequest());
+    expect(response.status).toBe(403);
+    expect(mockPartyLimit).not.toHaveBeenCalled();
   });
 
   it("maps cart items into the canonical append RPC payload", async () => {

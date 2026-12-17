@@ -248,22 +248,46 @@ assert.deepEqual(final, afterApproval, 'onboarding retries created no identity, 
 console.log('Onboarding interrupted, resumed after logout, repeated without changes');
 console.log('Final counts', JSON.stringify(final));
 
-// 6. Shared Wi-Fi: every device behind one address shares each limit.
+// 6. Shared Wi-Fi: guests and staff behind one restaurant address. Requests
+// go out together so the instance limiter's refill cannot hide a limit.
 const shared = { 'x-forwarded-for': '198.51.100.77' };
-// A dining room opening tables together: sent at once so the instance
-// limiter's refill (one request per 3 s) cannot hide the limit.
-const sessionStatuses = (await Promise.all(Array.from({ length: 30 }, () =>
-  call(null, 'POST', '/api/v1/customer/session/create', {}, shared)))).map((r) => r.status);
-const limitedSessions = sessionStatuses.filter((s) => s === 429).length;
-assert.equal(limitedSessions, 10, 'guest session creation allows 20 a minute per address');
-const loginStatuses = [];
-for (let i = 0; i < 11; i += 1) {
-  loginStatuses.push((await call(null, 'POST', '/api/v1/auth/login',
-    { email: `staff-${i}@example.invalid`, password: 'wrong-password', captchaToken }, shared)).status);
-}
-const spoofed = (await call(null, 'POST', '/api/v1/auth/login',
-  { email: 'staff-x@example.invalid', password: 'wrong-password', captchaToken },
-  { 'x-forwarded-for': '203.0.113.99, 198.51.100.77' })).status;
-console.log('Shared address guest sessions: 30 at once,', limitedSessions, 'limited');
-console.log('Shared address staff login statuses', loginStatuses.join(','));
-console.log('Login with a different leading forwarded address', spoofed);
+const fakeBranch = randomUUID();
+const openTable = (tableId, headers) => call(null, 'POST', '/api/v1/customer/session/create',
+  { restaurantId: fakeBranch, tableId, guests: 2 }, headers);
+const statusCounts = (responses) => responses.reduce((counts, r) => {
+  counts[r.status] = (counts[r.status] ?? 0) + 1; return counts;
+}, {});
+// Requests in a burst may see a token or two refill, so allow a small margin.
+const assertLimited = (counts, okStatus, allowed, total, message) => {
+  assert.equal((counts[okStatus] ?? 0) + (counts[429] ?? 0), total, message + ' (statuses)');
+  assert.ok(counts[429] > 0, message + ' (some limited)');
+  assert.ok(counts[okStatus] >= allowed && counts[okStatus] <= allowed + 3, message + ' ' + JSON.stringify(counts));
+};
+
+// 40 tables open at once from one address: none limited (unknown tables 404).
+const dining = statusCounts(await Promise.all(Array.from({ length: 40 }, () => openTable(randomUUID(), shared))));
+assert.deepEqual(dining, { 404: 40 }, 'a full dining room on one address is not limited');
+// One table hammered from many addresses: limited per table.
+const oneTable = randomUUID();
+const hammered = statusCounts(await Promise.all(Array.from({ length: 25 }, (_, i) =>
+  openTable(oneTable, { 'x-forwarded-for': `203.0.113.${i + 1}` }))));
+assertLimited(hammered, 404, 20, 25, 'each table allows 20 a minute whatever the address');
+// One address beyond its ceiling (120 a minute, 40 already used): limited.
+const flood = statusCounts(await Promise.all(Array.from({ length: 90 }, () => openTable(randomUUID(), shared))));
+assertLimited(flood, 404, 80, 90, 'one address is still capped');
+
+// A shift of 30 staff accounts signs in from one address: none limited.
+const shift = statusCounts(await Promise.all(Array.from({ length: 30 }, (_, i) =>
+  call(null, 'POST', '/api/v1/auth/login',
+    { email: `staff-${i}@example.invalid`, password: 'wrong-password', captchaToken },
+    { 'x-forwarded-for': '198.51.100.78' }))));
+assert.deepEqual(shift, { 401: 30 }, 'a shift signing in on one address is not limited');
+// One account guessed from many addresses: limited per account.
+const guessed = statusCounts(await Promise.all(Array.from({ length: 12 }, (_, i) =>
+  call(null, 'POST', '/api/v1/auth/login',
+    { email: 'staff-target@example.invalid', password: `wrong-${i}`, captchaToken },
+    { 'x-forwarded-for': `203.0.113.${100 + i}` }))));
+assert.deepEqual(guessed, { 401: 10, 429: 2 }, 'each account allows 10 attempts in 15 minutes');
+const logged = sql(`SELECT count(*) FROM public.logs WHERE metadata::text LIKE '%staff-target@example.invalid%'`);
+assert.equal(logged, '0', 'sign-in failures do not log the submitted email');
+console.log('Shared address: 40 tables and 30 staff sign-ins allowed; per-table, per-account and address limits enforced');

@@ -13,7 +13,11 @@ import {
 } from "@/lib/server/auth/two-factor-challenge";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { verifyRecaptchaToken } from "@/lib/utils/captcha";
-import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
+import {
+  protectEndpoint,
+  rateLimitByKey,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/server/rateLimit";
 
 function resolveLocaleFromRequest(req: NextRequest): string {
   const referer = req.headers.get("referer");
@@ -56,7 +60,7 @@ export async function POST(req: NextRequest) {
   try {
     const protectionError = await protectEndpoint(
       req,
-      RATE_LIMIT_CONFIGS.AUTH,
+      RATE_LIMIT_CONFIGS.AUTH_ADDRESS,
       "auth-login",
     );
     if (protectionError) {
@@ -72,6 +76,18 @@ export async function POST(req: NextRequest) {
     if (!captchaValid) {
       return new Response("Invalid CAPTCHA", { status: 400 });
     }
+
+    // Staff share the restaurant network at shift start, so each account has
+    // its own attempt limit. Checked after CAPTCHA so others cannot cheaply
+    // use up an account's attempts.
+    const accountLimited = await rateLimitByKey(
+      typeof email === "string" ? email.trim().toLowerCase() : "",
+      RATE_LIMIT_CONFIGS.AUTH,
+      "auth-login-account",
+    );
+    if (accountLimited) {
+      return accountLimited;
+    }
     const loginClient = createPasswordVerifierClient();
     // Authenticate without writing Supabase cookies until approval and 2FA checks pass.
     const { data, error: authError } = await loginClient.auth.signInWithPassword({
@@ -84,7 +100,7 @@ export async function POST(req: NextRequest) {
         level: "ERROR",
         endpoint: "/api/v1/auth/login",
         message: `Authentication failed: ${authError.message}`,
-        metadata: { ip, email },
+        metadata: { ip },
       });
       return new Response(authError.message, { status: 401 });
     }
@@ -94,7 +110,7 @@ export async function POST(req: NextRequest) {
         level: "ERROR",
         endpoint: "/api/v1/auth/login",
         message: "Authentication successful but no user data returned.",
-        metadata: { ip, email },
+        metadata: { ip },
       });
       return new Response("Authentication failed: No user data", {
         status: 401,

@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   Building2,
   Check,
@@ -44,6 +45,7 @@ import { cn } from "@/lib/utils";
 import {
   createDefaultOpeningHours,
   normalizeOpeningHours,
+  OPENING_HOURS_DAYS,
   summarizeOpeningHours,
   type OpeningHours,
 } from "@/lib/utils/opening-hours";
@@ -51,10 +53,10 @@ import { createCustomerThemeProperties } from "@/lib/utils/colors";
 import type { Restaurant } from "@/shared/types/restaurant";
 
 const TIMEZONES = [
-  { value: "Asia/Tokyo", label: "Tokyo" },
-  { value: "Asia/Ho_Chi_Minh", label: "Ho Chi Minh" },
-  { value: "Asia/Singapore", label: "Singapore" },
-];
+  { value: "Asia/Tokyo", key: "tokyo" },
+  { value: "Asia/Ho_Chi_Minh", key: "hoChiMinh" },
+  { value: "Asia/Singapore", key: "singapore" },
+] as const;
 
 const CURRENCIES = [
   { value: "JPY", label: "JPY" },
@@ -62,11 +64,7 @@ const CURRENCIES = [
   { value: "USD", label: "USD" },
 ];
 
-const COUNTRIES = [
-  { value: "JP", label: "Japan" },
-  { value: "VN", label: "Vietnam" },
-  { value: "SG", label: "Singapore" },
-];
+const COUNTRIES = ["JP", "VN", "SG"] as const;
 
 const LANGUAGES = [
   { value: "ja", label: "日本語" },
@@ -75,30 +73,10 @@ const LANGUAGES = [
 ] as const;
 
 const STEPS = [
-  {
-    id: "company",
-    label: "Company",
-    hint: "Brand foundation",
-    icon: Building2,
-  },
-  {
-    id: "brand",
-    label: "AI brand",
-    hint: "Choose a direction",
-    icon: Sparkles,
-  },
-  {
-    id: "branch",
-    label: "First branch",
-    hint: "Starter setup",
-    icon: Store,
-  },
-  {
-    id: "review",
-    label: "Finish",
-    hint: "Save and continue",
-    icon: Check,
-  },
+  { id: "company", icon: Building2 },
+  { id: "brand", icon: Sparkles },
+  { id: "branch", icon: Store },
+  { id: "review", icon: Check },
 ] as const;
 
 const BRAND_COLOR_HEX_RE = /^#([0-9A-Fa-f]{6})$/;
@@ -268,10 +246,10 @@ function StepButton({
       className={cn(
         "rounded-[22px] px-4 py-3 text-left transition ring-1 ring-inset",
         isActive
-          ? "bg-foreground text-background ring-foreground/15"
+          ? "bg-[var(--control-copper)] text-[var(--control-ink)] ring-[var(--control-line)]"
           : isDone
-            ? "bg-background/90 text-foreground ring-border/60 hover:bg-background"
-            : "bg-background/65 text-muted-foreground ring-border/40",
+            ? "bg-[var(--control-surface)] text-foreground ring-border/60 hover:bg-[var(--control-surface-strong)]"
+            : "bg-[var(--control-surface-soft)] text-muted-foreground ring-border/40",
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -301,6 +279,7 @@ export function ControlOnboardingContent({
   canEdit,
 }: ControlOnboardingContentProps) {
   const router = useRouter();
+  const t = useTranslations("owner.setup");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const previousCompanyContactRef = useRef({
     address: initial.address,
@@ -508,16 +487,12 @@ export function ControlOnboardingContent({
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(
-          typeof data.error === "string"
-            ? data.error
-            : "Failed to load starter branch",
-        );
+        throw new Error(t("messages.loadBranchFailed"));
       }
 
       const restaurant = data.restaurant as Restaurant | null | undefined;
       if (!restaurant) {
-        throw new Error("No starter branch was found for this organization");
+        throw new Error(t("messages.noStarterBranch"));
       }
 
       setBranch((current) => ({
@@ -557,17 +532,33 @@ export function ControlOnboardingContent({
       const message =
         error instanceof Error
           ? error.message
-          : "Failed to load starter branch";
+          : t("messages.loadBranchFailed");
       setBranchLoadError(message);
       reportSetupError(message);
     } finally {
       setLoadingBranch(false);
     }
-  }, [reportSetupError]);
+  }, [reportSetupError, t]);
 
   useEffect(() => {
     void loadStarterBranch();
   }, [loadStarterBranch]);
+
+  // Shown to the owner in their language; the English summary is only sent
+  // to the AI generator as context.
+  const formatOpeningHours = (hours: OpeningHours) =>
+    OPENING_HOURS_DAYS.map((day) => {
+      const value = hours[day];
+      const label = t(`hours.days.${day}`);
+      if (!value || value.isClosed || !value.isOpen) {
+        return t("hours.closed", { day: label });
+      }
+      return t("hours.open", {
+        day: label,
+        open: value.openTime,
+        close: value.closeTime,
+      });
+    }).join(", ");
 
   const currentStepIndex = STEPS.findIndex((item) => item.id === step);
   const previewLanguage = branchSetup.ownerLanguage;
@@ -613,12 +604,12 @@ export function ControlOnboardingContent({
 
   const applyAiDraft = async () => {
     if (!company.name.trim()) {
-      reportSetupError("Add your company name");
+      reportSetupError(t("messages.needCompanyName"));
       return false;
     }
 
     if (!company.serviceFocus.trim()) {
-      reportSetupError("Describe what makes your food or service special");
+      reportSetupError(t("messages.needStory"));
       return false;
     }
 
@@ -644,7 +635,7 @@ export function ControlOnboardingContent({
 
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        reportSetupError(data.error ?? "Failed to generate AI suggestions");
+        reportSetupError(t("messages.generateFailed"));
         return false;
       }
 
@@ -726,10 +717,10 @@ export function ControlOnboardingContent({
       setShowRegenerateConfirm(false);
       setSetupError(null);
       setStep("brand");
-      toast.success("AI brand suggestions are ready");
+      toast.success(t("messages.suggestionsReady"));
       return true;
     } catch {
-      reportSetupError("Failed to generate AI suggestions");
+      reportSetupError(t("messages.generateFailed"));
       return false;
     } finally {
       setGenerating(false);
@@ -768,7 +759,7 @@ export function ControlOnboardingContent({
 
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        toast.error(data.error ?? "Failed to upload logo");
+        toast.error(t("messages.logoFailed"));
         return;
       }
 
@@ -780,9 +771,9 @@ export function ControlOnboardingContent({
         ...current,
         logo_url: data.url ?? current.logo_url,
       }));
-      toast.success("Logo uploaded");
+      toast.success(t("messages.logoUploaded"));
     } catch {
-      toast.error("Failed to upload logo");
+      toast.error(t("messages.logoFailed"));
     } finally {
       setUploadingLogo(false);
     }
@@ -790,17 +781,17 @@ export function ControlOnboardingContent({
 
   const validateBrandStep = () => {
     if (brandOptions.length === 0) {
-      reportSetupError("Generate brand suggestions first");
+      reportSetupError(t("messages.needSuggestions"));
       return false;
     }
 
     if (selectedCategories.length === 0) {
-      reportSetupError("Select at least one shared food category");
+      reportSetupError(t("messages.needCategory"));
       return false;
     }
 
     if (!BRAND_COLOR_HEX_RE.test(company.brand_color)) {
-      reportSetupError("Brand color must be a valid hex color like #B65A2E");
+      reportSetupError(t("messages.invalidColor"));
       return false;
     }
 
@@ -810,9 +801,7 @@ export function ControlOnboardingContent({
 
   const validateBranchStep = () => {
     if (loadingBranch) {
-      reportSetupError(
-        "Starter branch is still loading. Please wait a moment.",
-      );
+      reportSetupError(t("messages.branchLoading"));
       return false;
     }
 
@@ -822,24 +811,22 @@ export function ControlOnboardingContent({
     }
 
     if (!branch.id) {
-      reportSetupError(
-        "Starter branch was not loaded. Retry loading it before review.",
-      );
+      reportSetupError(t("messages.branchNotLoaded"));
       return false;
     }
 
     if (!branchSetup.branchName.trim()) {
-      reportSetupError("Add your first branch name");
+      reportSetupError(t("messages.needBranchName"));
       return false;
     }
 
     if (!sanitizeBranchCode(branchSetup.branchCode)) {
-      reportSetupError("Add a branch code using letters, numbers, or hyphens");
+      reportSetupError(t("messages.needBranchCode"));
       return false;
     }
 
     if (!branchSetup.branchAddress.trim()) {
-      reportSetupError("Add your branch address");
+      reportSetupError(t("messages.needBranchAddress"));
       return false;
     }
 
@@ -853,9 +840,7 @@ export function ControlOnboardingContent({
     }
 
     if (!branch.hero_title_en.trim()) {
-      reportSetupError(
-        "AI did not prepare homepage copy yet. Try generating again.",
-      );
+      reportSetupError(t("messages.needHomepageCopy"));
       return;
     }
 
@@ -907,9 +892,8 @@ export function ControlOnboardingContent({
         }),
       });
 
-      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        reportSetupError(data.error ?? "Failed to save setup");
+        reportSetupError(t("messages.saveFailed"));
         return;
       }
 
@@ -919,11 +903,11 @@ export function ControlOnboardingContent({
         // Ignore draft cleanup issues.
       }
 
-      toast.success("Setup completed");
+      toast.success(t("messages.completed"));
       router.push(`/${locale}/control/overview`);
       router.refresh();
     } catch {
-      reportSetupError("Failed to save setup");
+      reportSetupError(t("messages.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -931,12 +915,12 @@ export function ControlOnboardingContent({
 
   const handleNext = async () => {
     if (!canEdit) {
-      reportSetupError("You do not have permission to complete owner setup.");
+      reportSetupError(t("messages.noPermission"));
       return;
     }
 
     if (uploadingLogo) {
-      reportSetupError("Logo upload is still running. Please wait a moment.");
+      reportSetupError(t("messages.logoUploading"));
       return;
     }
 
@@ -978,16 +962,16 @@ export function ControlOnboardingContent({
 
   const nextButtonLabel =
     step === "company"
-      ? "Generate brand suggestions"
+      ? t("actions.generate")
       : step === "brand"
-        ? "Continue to branch"
+        ? t("actions.toBranch")
         : step === "branch"
-          ? "Review setup"
-          : "Finish setup";
+          ? t("actions.review")
+          : t("actions.finish");
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-12">
-      <section className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-amber-50 via-background to-orange-100/70 p-6 ring-1 ring-amber-100 sm:p-8">
+      <section className="relative overflow-hidden rounded-[32px] bg-card p-6 ring-1 ring-border/50 sm:p-8">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 right-0 w-1/2 bg-[radial-gradient(circle_at_top_right,rgba(234,88,12,0.18),transparent_52%)]"
@@ -995,17 +979,14 @@ export function ControlOnboardingContent({
 
         <div className="relative flex flex-wrap items-start justify-between gap-5">
           <div className="max-w-2xl space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-muted-foreground">
-              Owner setup
-            </p>
-            <h2 className="text-3xl font-semibold tracking-tight text-foreground">
-              Build the company first, then let branches inherit it.
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              {t("heroTitle")}
             </h2>
           </div>
 
-          <div className="rounded-[24px] bg-background/85 px-4 py-3 text-right ring-1 ring-border/50 backdrop-blur">
+          <div className="rounded-[24px] bg-[var(--control-surface)] px-4 py-3 text-right ring-1 ring-border/50 backdrop-blur">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-              Company host
+              {t("companyHost")}
             </p>
             <p className="mt-1 break-all text-sm font-semibold">
               {company.publicSubdomain}.coorder.ai
@@ -1017,8 +998,8 @@ export function ControlOnboardingContent({
           {STEPS.map((item, index) => (
             <StepButton
               key={item.id}
-              label={item.label}
-              hint={item.hint}
+              label={t(`steps.${item.id}.label`)}
+              hint={t(`steps.${item.id}.hint`)}
               index={index}
               icon={item.icon}
               isActive={item.id === step}
@@ -1056,7 +1037,7 @@ export function ControlOnboardingContent({
               ) : (
                 <RefreshCw className="mr-2 h-4 w-4" />
               )}
-              Retry
+              {t("retry")}
             </Button>
           ) : null}
         </div>
@@ -1068,16 +1049,16 @@ export function ControlOnboardingContent({
             <div className="space-y-6">
               <div className="space-y-2">
                 <p className="text-sm font-medium text-muted-foreground">
-                  Step 1
+                  {t("stepNumber", { number: 1 })}
                 </p>
                 <h3 className="text-2xl font-semibold tracking-tight">
-                  Start with the company profile
+                  {t("company.title")}
                 </h3>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="company-name">Company name</Label>
+                  <Label htmlFor="company-name">{t("company.name")}</Label>
                   <Input
                     id="company-name"
                     value={company.name}
@@ -1089,12 +1070,12 @@ export function ControlOnboardingContent({
                     }
                     disabled={disabled}
                     className="h-12 rounded-2xl"
-                    placeholder="Sakura Dining Group"
+                    placeholder={t("company.namePlaceholder")}
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Country</Label>
+                  <Label>{t("company.country")}</Label>
                   <Select
                     value={company.country}
                     onValueChange={(value) =>
@@ -1107,8 +1088,8 @@ export function ControlOnboardingContent({
                     </SelectTrigger>
                     <SelectContent>
                       {COUNTRIES.map((country) => (
-                        <SelectItem key={country.value} value={country.value}>
-                          {country.label}
+                        <SelectItem key={country} value={country}>
+                          {t(`countries.${country}`)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -1116,7 +1097,7 @@ export function ControlOnboardingContent({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Timezone</Label>
+                  <Label>{t("company.timezone")}</Label>
                   <Select
                     value={company.timezone}
                     onValueChange={(value) =>
@@ -1130,7 +1111,7 @@ export function ControlOnboardingContent({
                     <SelectContent>
                       {TIMEZONES.map((timezone) => (
                         <SelectItem key={timezone.value} value={timezone.value}>
-                          {timezone.label}
+                          {t(`timezones.${timezone.key}`)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -1138,7 +1119,7 @@ export function ControlOnboardingContent({
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label>Currency</Label>
+                  <Label>{t("company.currency")}</Label>
                   <Select
                     value={company.currency}
                     onValueChange={(value) =>
@@ -1160,7 +1141,7 @@ export function ControlOnboardingContent({
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="company-address">Company address</Label>
+                  <Label htmlFor="company-address">{t("company.address")}</Label>
                   <div className="relative">
                     <MapPin className="absolute left-3 top-4 h-4 w-4 text-muted-foreground" />
                     <Input
@@ -1174,13 +1155,13 @@ export function ControlOnboardingContent({
                       }
                       disabled={disabled}
                       className="h-12 rounded-2xl pl-10"
-                      placeholder="2-1 Dogenzaka, Shibuya-ku, Tokyo"
+                      placeholder={t("company.addressPlaceholder")}
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="company-phone">Contact phone</Label>
+                  <Label htmlFor="company-phone">{t("company.phone")}</Label>
                   <div className="relative">
                     <Phone className="absolute left-3 top-4 h-4 w-4 text-muted-foreground" />
                     <Input
@@ -1200,7 +1181,7 @@ export function ControlOnboardingContent({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="company-email">Contact email</Label>
+                  <Label htmlFor="company-email">{t("company.email")}</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-4 h-4 w-4 text-muted-foreground" />
                     <Input
@@ -1215,15 +1196,13 @@ export function ControlOnboardingContent({
                       }
                       disabled={disabled}
                       className="h-12 rounded-2xl pl-10"
-                      placeholder="contact@yourcompany.com"
+                      placeholder={t("company.emailPlaceholder")}
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="company-story">
-                    What makes your food or service unique?
-                  </Label>
+                  <Label htmlFor="company-story">{t("company.story")}</Label>
                   <Textarea
                     id="company-story"
                     value={company.serviceFocus}
@@ -1235,27 +1214,27 @@ export function ControlOnboardingContent({
                     }
                     disabled={disabled}
                     className="min-h-[180px] rounded-[24px]"
-                    placeholder="Tell us what guests come back for, how your food feels, what your signature service style is, and what should stay consistent across branches."
+                    placeholder={t("company.storyPlaceholder")}
                   />
                 </div>
               </div>
             </div>
 
-            <aside className="rounded-[28px] bg-muted/35 p-5 ring-1 ring-border/50">
+            <aside className="rounded-[28px] bg-[var(--control-surface-soft)] p-5 ring-1 ring-border/50">
               <div className="space-y-4">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">
-                    Next
+                    {t("company.next")}
                   </p>
                   <h4 className="mt-2 text-lg font-semibold">
-                    AI brand suggestions
+                    {t("company.nextTitle")}
                   </h4>
                 </div>
 
                 <div className="space-y-2 text-sm text-muted-foreground">
-                  <p>Generated logo directions</p>
-                  <p>Brand colors with rationale</p>
-                  <p>Menu categories from your story</p>
+                  <p>{t("company.nextLogo")}</p>
+                  <p>{t("company.nextColors")}</p>
+                  <p>{t("company.nextCategories")}</p>
                 </div>
               </div>
             </aside>
@@ -1267,16 +1246,16 @@ export function ControlOnboardingContent({
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-2">
                 <p className="text-sm font-medium text-muted-foreground">
-                  Step 2
+                  {t("stepNumber", { number: 2 })}
                 </p>
                 <h3 className="text-2xl font-semibold tracking-tight">
-                  Pick a generated brand direction
+                  {t("brand.title")}
                 </h3>
               </div>
 
               {showRegenerateConfirm ? (
                 <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-destructive/8 px-3 py-2 text-sm text-destructive ring-1 ring-destructive/20">
-                  <span>Regenerate and replace the current suggestions?</span>
+                  <span>{t("brand.regenerateConfirm")}</span>
                   <Button
                     type="button"
                     size="sm"
@@ -1290,7 +1269,7 @@ export function ControlOnboardingContent({
                     {generating ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      "Regenerate"
+                      t("brand.regenerate")
                     )}
                   </Button>
                   <Button
@@ -1300,7 +1279,7 @@ export function ControlOnboardingContent({
                     className="h-8 rounded-xl px-3"
                     onClick={() => setShowRegenerateConfirm(false)}
                   >
-                    Cancel
+                    {t("brand.cancel")}
                   </Button>
                 </div>
               ) : (
@@ -1316,7 +1295,7 @@ export function ControlOnboardingContent({
                   ) : (
                     <Sparkles className="mr-2 h-4 w-4" />
                   )}
-                  Regenerate
+                  {t("brand.regenerate")}
                 </Button>
               )}
             </div>
@@ -1337,14 +1316,14 @@ export function ControlOnboardingContent({
                     className={cn(
                       "rounded-[28px] p-4 text-left transition ring-1 ring-inset",
                       isSelected
-                        ? "bg-foreground text-background ring-foreground/15"
-                        : "bg-muted/20 text-foreground ring-border/50 hover:bg-muted/35",
+                        ? "bg-[var(--control-copper)] text-[var(--control-ink)] ring-[var(--control-line)]"
+                        : "bg-[var(--control-surface-soft)] text-foreground ring-border/50 hover:bg-[var(--control-surface-strong)]",
                     )}
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <p className="text-[11px] uppercase tracking-[0.22em] opacity-70">
-                          Option 0{index + 1}
+                          {t("brand.option", { number: `0${index + 1}` })}
                         </p>
                         <h4 className="mt-2 text-lg font-semibold">
                           {option.name}
@@ -1358,7 +1337,7 @@ export function ControlOnboardingContent({
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={option.logo_url}
-                          alt={`${option.name} logo preview`}
+                          alt={t("brand.logoPreviewAlt", { name: option.name })}
                           className="h-20 w-20 object-contain"
                         />
                       ) : (
@@ -1392,14 +1371,14 @@ export function ControlOnboardingContent({
                       <div className="flex items-center justify-between gap-3">
                         <div>
                           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--customer-dark-muted)]">
-                            Customer page
+                            {t("brand.customerPage")}
                           </p>
                           <p className="mt-1 text-sm font-semibold text-[#fff7e9]">
-                            Menu and homepage preview
+                            {t("brand.customerPreview")}
                           </p>
                         </div>
                         <span className="rounded-full bg-[var(--customer-brand)] px-3 py-1 text-xs font-semibold text-[var(--customer-brand-foreground)]">
-                          Order
+                          {t("brand.order")}
                         </span>
                       </div>
                       <div className="mt-3 h-2 rounded-full bg-[var(--customer-accent)]" />
@@ -1425,7 +1404,7 @@ export function ControlOnboardingContent({
                   <div className="flex items-center gap-2">
                     <UtensilsCrossed className="h-4 w-4 text-muted-foreground" />
                     <h4 className="text-lg font-semibold">
-                      Shared food categories from your context
+                      {t("brand.categoriesTitle")}
                     </h4>
                   </div>
                 </div>
@@ -1451,8 +1430,8 @@ export function ControlOnboardingContent({
                         className={cn(
                           "rounded-full px-4 py-2 text-sm font-medium transition ring-1 ring-inset",
                           isSelected
-                            ? "bg-foreground text-background ring-foreground/15"
-                            : "bg-background text-foreground ring-border/60 hover:bg-muted/30",
+                            ? "bg-[var(--control-copper)] text-[var(--control-ink)] ring-[var(--control-line)]"
+                            : "bg-[var(--control-surface)] text-foreground ring-border/60 hover:bg-[var(--control-surface-strong)]",
                         )}
                       >
                         {getLocalizedCategoryName(previewLanguage, category)}
@@ -1462,13 +1441,13 @@ export function ControlOnboardingContent({
                 </div>
               </div>
 
-              <aside className="space-y-4 rounded-[28px] bg-muted/35 p-5 ring-1 ring-border/50">
+              <aside className="space-y-4 rounded-[28px] bg-[var(--control-surface-soft)] p-5 ring-1 ring-border/50">
                 <div className="space-y-2">
                   <p className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-                    Selected brand
+                    {t("brand.selectedBrand")}
                   </p>
                   <h4 className="text-lg font-semibold">
-                    {selectedBrandOption?.name ?? "Choose a direction"}
+                    {selectedBrandOption?.name ?? t("brand.chooseDirection")}
                   </h4>
                 </div>
 
@@ -1477,7 +1456,7 @@ export function ControlOnboardingContent({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={company.logo_url}
-                      alt="Selected brand logo"
+                      alt={t("brand.selectedLogoAlt")}
                       className="h-20 w-20 object-contain"
                     />
                   ) : (
@@ -1486,11 +1465,9 @@ export function ControlOnboardingContent({
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="brand-color">Primary brand color</Label>
+                  <Label htmlFor="brand-color">{t("brand.colorLabel")}</Label>
                   <p className="text-xs leading-5 text-muted-foreground">
-                    Customer pages use this as a seed color. CoOrder derives a
-                    professional homepage, menu, button, and subdomain theme
-                    from it so the public pages stay readable.
+                    {t("brand.colorHelp")}
                   </p>
                   <div className="flex items-center gap-3">
                     <span
@@ -1531,7 +1508,7 @@ export function ControlOnboardingContent({
                     ) : (
                       <ImagePlus className="mr-2 h-4 w-4" />
                     )}
-                    {company.logo_url ? "Replace logo" : "Upload logo"}
+                    {company.logo_url ? t("brand.replaceLogo") : t("brand.uploadLogo")}
                   </Button>
 
                   {company.logo_url ? (
@@ -1552,14 +1529,15 @@ export function ControlOnboardingContent({
                       disabled={disabled}
                     >
                       <Trash2 className="mr-2 h-4 w-4" />
-                      Remove
+                      {t("brand.removeLogo")}
                     </Button>
                   ) : null}
                 </div>
 
                 <p className="text-sm leading-6 text-muted-foreground">
-                  {selectedCategories.length} shared categories selected for the
-                  company menu foundation.
+                  {t("brand.categoriesSelected", {
+                    count: selectedCategories.length,
+                  })}
                 </p>
 
                 <input
@@ -1580,17 +1558,17 @@ export function ControlOnboardingContent({
             <div className="space-y-6">
               <div className="space-y-2">
                 <p className="text-sm font-medium text-muted-foreground">
-                  Step 3
+                  {t("stepNumber", { number: 3 })}
                 </p>
                 <h3 className="text-2xl font-semibold tracking-tight">
-                  Set up the starter branch
+                  {t("branch.title")}
                 </h3>
               </div>
 
               {loadingBranch ? (
-                <div className="flex min-h-[280px] items-center justify-center rounded-[28px] bg-muted/25 text-sm text-muted-foreground ring-1 ring-border/40">
+                <div className="flex min-h-[280px] items-center justify-center rounded-[28px] bg-[var(--control-surface-soft)] text-sm text-muted-foreground ring-1 ring-border/40">
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Loading starter branch
+                  {t("branch.loading")}
                 </div>
               ) : branchLoadError ? (
                 <div className="flex min-h-[280px] flex-col items-center justify-center rounded-[28px] bg-destructive/8 px-5 text-center text-sm text-destructive ring-1 ring-destructive/20">
@@ -1605,14 +1583,14 @@ export function ControlOnboardingContent({
                     }}
                   >
                     <RefreshCw className="mr-2 h-4 w-4" />
-                    Retry starter branch
+                    {t("branch.retry")}
                   </Button>
                 </div>
               ) : (
                 <>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5 sm:col-span-2">
-                      <Label htmlFor="branch-name">Branch name</Label>
+                      <Label htmlFor="branch-name">{t("branch.name")}</Label>
                       <Input
                         id="branch-name"
                         value={branchSetup.branchName}
@@ -1624,12 +1602,12 @@ export function ControlOnboardingContent({
                         }
                         disabled={disabled}
                         className="h-12 rounded-2xl"
-                        placeholder="Shibuya flagship"
+                        placeholder={t("branch.namePlaceholder")}
                       />
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label htmlFor="branch-code">Branch code</Label>
+                      <Label htmlFor="branch-code">{t("branch.code")}</Label>
                       <Input
                         id="branch-code"
                         value={branchSetup.branchCode}
@@ -1641,12 +1619,12 @@ export function ControlOnboardingContent({
                         }
                         disabled={disabled}
                         className="h-12 rounded-2xl"
-                        placeholder="shibuya"
+                        placeholder={t("branch.codePlaceholder")}
                       />
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label>Branch language</Label>
+                      <Label>{t("branch.language")}</Label>
                       <Select
                         value={branch.default_language}
                         onValueChange={(value) =>
@@ -1674,7 +1652,7 @@ export function ControlOnboardingContent({
                     </div>
 
                     <div className="space-y-1.5 sm:col-span-2">
-                      <Label htmlFor="branch-address">Branch address</Label>
+                      <Label htmlFor="branch-address">{t("branch.address")}</Label>
                       <div className="relative">
                         <MapPin className="absolute left-3 top-4 h-4 w-4 text-muted-foreground" />
                         <Input
@@ -1688,13 +1666,13 @@ export function ControlOnboardingContent({
                           }
                           disabled={disabled}
                           className="h-12 rounded-2xl pl-10"
-                          placeholder="2-1 Dogenzaka, Shibuya-ku, Tokyo"
+                          placeholder={t("company.addressPlaceholder")}
                         />
                       </div>
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label htmlFor="branch-phone">Branch phone</Label>
+                      <Label htmlFor="branch-phone">{t("branch.phone")}</Label>
                       <div className="relative">
                         <Phone className="absolute left-3 top-4 h-4 w-4 text-muted-foreground" />
                         <Input
@@ -1714,7 +1692,7 @@ export function ControlOnboardingContent({
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label htmlFor="branch-email">Branch email</Label>
+                      <Label htmlFor="branch-email">{t("branch.email")}</Label>
                       <div className="relative">
                         <Mail className="absolute left-3 top-4 h-4 w-4 text-muted-foreground" />
                         <Input
@@ -1729,7 +1707,7 @@ export function ControlOnboardingContent({
                           }
                           disabled={disabled}
                           className="h-12 rounded-2xl pl-10"
-                          placeholder="shibuya@yourcompany.com"
+                          placeholder={t("branch.emailPlaceholder")}
                         />
                       </div>
                     </div>
@@ -1738,11 +1716,11 @@ export function ControlOnboardingContent({
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <Label>Opening hours</Label>
+                        <Label>{t("branch.hours")}</Label>
                       </div>
                     </div>
 
-                    <div className="rounded-[28px] bg-muted/20 p-4 ring-1 ring-border/40">
+                    <div className="rounded-[28px] bg-[var(--control-surface-soft)] p-4 ring-1 ring-border/40">
                       <OperatingHoursEditor
                         value={branch.opening_hours}
                         onChange={(hours) =>
@@ -1759,35 +1737,35 @@ export function ControlOnboardingContent({
               )}
             </div>
 
-            <aside className="space-y-4 rounded-[28px] bg-muted/35 p-5 ring-1 ring-border/50">
+            <aside className="space-y-4 rounded-[28px] bg-[var(--control-surface-soft)] p-5 ring-1 ring-border/50">
               <div className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-                  Branch inherits
+                  {t("branch.inheritsEyebrow")}
                 </p>
                 <h4 className="text-lg font-semibold">
-                  Company menu foundation
+                  {t("branch.inheritsTitle")}
                 </h4>
               </div>
 
               <p className="text-sm leading-6 text-muted-foreground">
-                Branch starts from these shared categories.
+                {t("branch.inheritsBody")}
               </p>
 
               <div className="flex flex-wrap gap-2">
                 {selectedCategories.map((category) => (
                   <span
                     key={category.key}
-                    className="rounded-full bg-background px-3 py-1.5 text-sm ring-1 ring-border/60"
+                    className="rounded-full bg-[var(--control-surface)] px-3 py-1.5 text-sm ring-1 ring-border/60"
                   >
                     {getLocalizedCategoryName(previewLanguage, category)}
                   </span>
                 ))}
               </div>
 
-              <div className="rounded-[24px] bg-background/85 p-4 ring-1 ring-border/50">
-                <p className="text-sm font-medium">Current public hours</p>
+              <div className="rounded-[24px] bg-[var(--control-surface)] p-4 ring-1 ring-border/50">
+                <p className="text-sm font-medium">{t("branch.publicHours")}</p>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  {summarizeOpeningHours(branch.opening_hours)}
+                  {formatOpeningHours(branch.opening_hours)}
                 </p>
               </div>
             </aside>
@@ -1799,14 +1777,14 @@ export function ControlOnboardingContent({
             <div className="space-y-6">
               <div className="space-y-2">
                 <p className="text-sm font-medium text-muted-foreground">
-                  Step 4
+                  {t("stepNumber", { number: 4 })}
                 </p>
                 <h3 className="text-2xl font-semibold tracking-tight">
-                  Review the setup before we save it
+                  {t("review.title")}
                 </h3>
               </div>
 
-              <div className="rounded-[28px] bg-muted/25 p-5 ring-1 ring-border/40">
+              <div className="rounded-[28px] bg-[var(--control-surface-soft)] p-5 ring-1 ring-border/40">
                 <div className="flex items-center gap-2">
                   <Building2 className="h-4 w-4 text-muted-foreground" />
                   <h4 className="text-lg font-semibold">{company.name}</h4>
@@ -1815,16 +1793,19 @@ export function ControlOnboardingContent({
                   {previewCompanyDescription}
                 </p>
                 <div className="mt-4 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
-                  <p>{company.address || "No company address yet"}</p>
-                  <p>{company.phone || "No company phone yet"}</p>
-                  <p>{company.email || "No company email yet"}</p>
+                  <p>{company.address || t("review.noCompanyAddress")}</p>
+                  <p>{company.phone || t("review.noCompanyPhone")}</p>
+                  <p>{company.email || t("review.noCompanyEmail")}</p>
                   <p>
-                    {company.country} · {company.timezone} · {company.currency}
+                    {(COUNTRIES as readonly string[]).includes(company.country)
+                      ? t(`countries.${company.country as (typeof COUNTRIES)[number]}`)
+                      : company.country}{" "}
+                    · {company.timezone} · {company.currency}
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-[28px] bg-muted/25 p-5 ring-1 ring-border/40">
+              <div className="rounded-[28px] bg-[var(--control-surface-soft)] p-5 ring-1 ring-border/40">
                 <div className="flex items-center gap-2">
                   <Store className="h-4 w-4 text-muted-foreground" />
                   <h4 className="text-lg font-semibold">
@@ -1842,20 +1823,20 @@ export function ControlOnboardingContent({
                 </p>
                 <div className="mt-4 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                   <p>{branchSetup.branchAddress}</p>
-                  <p>{branchSetup.branchPhone || "No branch phone yet"}</p>
-                  <p>{branchSetup.branchEmail || "No branch email yet"}</p>
-                  <p>{summarizeOpeningHours(branch.opening_hours)}</p>
+                  <p>{branchSetup.branchPhone || t("review.noBranchPhone")}</p>
+                  <p>{branchSetup.branchEmail || t("review.noBranchEmail")}</p>
+                  <p>{formatOpeningHours(branch.opening_hours)}</p>
                 </div>
               </div>
             </div>
 
-            <aside className="space-y-4 rounded-[28px] bg-muted/35 p-5 ring-1 ring-border/50">
+            <aside className="space-y-4 rounded-[28px] bg-[var(--control-surface-soft)] p-5 ring-1 ring-border/50">
               <div className="flex h-28 items-center justify-center rounded-[26px] bg-white ring-1 ring-black/5">
                 {company.logo_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={company.logo_url}
-                    alt="Selected logo"
+                    alt={t("review.selectedLogoAlt")}
                     className="h-20 w-20 object-contain"
                   />
                 ) : (
@@ -1876,7 +1857,7 @@ export function ControlOnboardingContent({
                 />
                 <div>
                   <p className="text-sm font-medium">
-                    {selectedBrandOption?.name ?? "Selected direction"}
+                    {selectedBrandOption?.name ?? t("review.selectedDirection")}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {company.brand_color}
@@ -1885,12 +1866,12 @@ export function ControlOnboardingContent({
               </div>
 
               <div className="space-y-2">
-                <p className="text-sm font-medium">Shared categories</p>
+                <p className="text-sm font-medium">{t("review.sharedCategories")}</p>
                 <div className="flex flex-wrap gap-2">
                   {selectedCategories.map((category) => (
                     <span
                       key={category.key}
-                      className="rounded-full bg-background px-3 py-1.5 text-sm ring-1 ring-border/60"
+                      className="rounded-full bg-[var(--control-surface)] px-3 py-1.5 text-sm ring-1 ring-border/60"
                     >
                       {getLocalizedCategoryName(previewLanguage, category)}
                     </span>
@@ -1898,12 +1879,12 @@ export function ControlOnboardingContent({
                 </div>
               </div>
 
-              <div className="rounded-[24px] bg-background/85 p-4 ring-1 ring-border/50">
-                <p className="text-sm font-medium">After setup</p>
+              <div className="rounded-[24px] bg-[var(--control-surface)] p-4 ring-1 ring-border/50">
+                <p className="text-sm font-medium">{t("review.afterSetup")}</p>
                 <ul className="mt-3 space-y-2 text-sm leading-6 text-muted-foreground">
-                  <li>Add branch menu items</li>
-                  <li>Invite staff</li>
-                  <li>Open founder control</li>
+                  <li>{t("review.afterMenu")}</li>
+                  <li>{t("review.afterStaff")}</li>
+                  <li>{t("review.afterControl")}</li>
                 </ul>
               </div>
             </aside>
@@ -1919,7 +1900,7 @@ export function ControlOnboardingContent({
           onClick={handleBack}
           disabled={step === "company" || saving || generating}
         >
-          Back
+          {t("actions.back")}
         </Button>
 
         <Button
@@ -1935,7 +1916,7 @@ export function ControlOnboardingContent({
           ) : (
             <ChevronRight className="mr-2 h-4 w-4" />
           )}
-          {saving ? "Saving setup" : nextButtonLabel}
+          {saving ? t("actions.saving") : nextButtonLabel}
         </Button>
       </div>
     </div>

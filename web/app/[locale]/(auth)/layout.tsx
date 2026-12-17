@@ -138,8 +138,10 @@ export default function AuthPageLayout({ children }: AuthPageLayoutProps) {
                 className="text-4xl xl:text-5xl font-medium leading-tight tracking-tight text-[#2E2117]"
                 style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
               >
-                Run your<br />restaurant<br />
-                <span style={{ color: "#AB6E3C" }}>from your phone.</span>
+                <span className="block">{t("panel.headlineLead")}</span>
+                <span className="block" style={{ color: "#AB6E3C" }}>
+                  {t("panel.headlineAccent")}
+                </span>
               </h1>
             </div>
 

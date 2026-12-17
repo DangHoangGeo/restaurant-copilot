@@ -43,6 +43,13 @@ export const RATE_LIMIT_CONFIGS = {
   AUTH: { max: 10, window: '15m' },
   // For file uploads
   UPLOAD: { max: 5, window: '60s' },
+  // Guests share one restaurant network, so the address limit is only a
+  // ceiling; each table or guest session gets GUEST_PARTY.
+  GUEST_ADDRESS: { max: 120, window: '60s' },
+  GUEST_PARTY: { max: 20, window: '60s' },
+  // Staff sign in together at shift start from one network. Each account
+  // keeps AUTH; the address ceiling still caps guessing across accounts.
+  AUTH_ADDRESS: { max: 60, window: '15m' },
 } as const;
 
 type MemoryRateLimitEntry = {
@@ -156,8 +163,35 @@ export async function rateLimit(
   config: RateLimitConfig,
   endpoint: string = 'api'
 ) {
-  const identifier = defaultKeyGenerator(request);
+  return limitIdentifier(defaultKeyGenerator(request), config, endpoint);
+}
 
+/**
+ * Limit by a caller-chosen subject such as a table, guest session or account.
+ * The subject is hashed so stores and logs never hold an email or session ID.
+ * Use it after an address ceiling, and only with a subject the caller has
+ * validated: anyone can send any value.
+ */
+export async function rateLimitByKey(
+  subject: string,
+  config: RateLimitConfig,
+  endpoint: string,
+) {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(`${endpoint}:${subject}`),
+  );
+  const identifier = Array.from(new Uint8Array(digest).slice(0, 16), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+  return limitIdentifier(`key:${identifier}`, config, endpoint);
+}
+
+async function limitIdentifier(
+  identifier: string,
+  config: RateLimitConfig,
+  endpoint: string,
+) {
   if (!redis) {
     return memoryRateLimit(endpoint, identifier, config);
   }

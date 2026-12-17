@@ -1,0 +1,154 @@
+{
+  "title": "Owner setup",
+  "heroTitle": "Build the company first, then let branches inherit it.",
+  "companyHost": "Company host",
+  "stepNumber": "Step {number}",
+  "retry": "Retry",
+  "steps": {
+    "company": {
+      "label": "Company",
+      "hint": "Brand foundation"
+    },
+    "brand": {
+      "label": "AI brand",
+      "hint": "Choose a direction"
+    },
+    "branch": {
+      "label": "First branch",
+      "hint": "Starter setup"
+    },
+    "review": {
+      "label": "Finish",
+      "hint": "Save and continue"
+    }
+  },
+  "countries": {
+    "JP": "Japan",
+    "VN": "Vietnam",
+    "SG": "Singapore"
+  },
+  "timezones": {
+    "tokyo": "Tokyo",
+    "hoChiMinh": "Ho Chi Minh City",
+    "singapore": "Singapore"
+  },
+  "company": {
+    "title": "Start with the company profile",
+    "name": "Company name",
+    "namePlaceholder": "Sakura Dining Group",
+    "country": "Country",
+    "timezone": "Timezone",
+    "currency": "Currency",
+    "address": "Company address",
+    "addressPlaceholder": "2-1 Dogenzaka, Shibuya-ku, Tokyo",
+    "phone": "Contact phone",
+    "email": "Contact email",
+    "emailPlaceholder": "contact@yourcompany.com",
+    "story": "What makes your food or service unique?",
+    "storyPlaceholder": "Tell us what guests come back for, how your food feels, your signature service style, and what should stay consistent across branches.",
+    "next": "Next",
+    "nextTitle": "AI brand suggestions",
+    "nextLogo": "Generated logo directions",
+    "nextColors": "Brand colors with rationale",
+    "nextCategories": "Menu categories from your story"
+  },
+  "brand": {
+    "title": "Pick a generated brand direction",
+    "regenerate": "Regenerate",
+    "regenerateConfirm": "Regenerate and replace the current suggestions?",
+    "cancel": "Cancel",
+    "option": "Option {number}",
+    "logoPreviewAlt": "{name} logo preview",
+    "customerPage": "Customer page",
+    "customerPreview": "Menu and homepage preview",
+    "order": "Order",
+    "categoriesTitle": "Shared food categories from your context",
+    "selectedBrand": "Selected brand",
+    "chooseDirection": "Choose a direction",
+    "selectedLogoAlt": "Selected brand logo",
+    "colorLabel": "Primary brand color",
+    "colorHelp": "Customer pages use this as a seed color. CoOrder derives a professional homepage, menu, button, and subdomain theme from it so public pages stay readable.",
+    "replaceLogo": "Replace logo",
+    "uploadLogo": "Upload logo",
+    "removeLogo": "Remove",
+    "categoriesSelected": "{count, plural, one {# shared category} other {# shared categories}} selected for the company menu foundation."
+  },
+  "branch": {
+    "title": "Set up the starter branch",
+    "loading": "Loading starter branch",
+    "retry": "Retry starter branch",
+    "name": "Branch name",
+    "namePlaceholder": "Shibuya flagship",
+    "code": "Branch code",
+    "codePlaceholder": "shibuya",
+    "language": "Branch language",
+    "address": "Branch address",
+    "phone": "Branch phone",
+    "email": "Branch email",
+    "emailPlaceholder": "shibuya@yourcompany.com",
+    "hours": "Opening hours",
+    "inheritsEyebrow": "Branch inherits",
+    "inheritsTitle": "Company menu foundation",
+    "inheritsBody": "The branch starts from these shared categories.",
+    "publicHours": "Current public hours"
+  },
+  "review": {
+    "title": "Review the setup before we save it",
+    "noCompanyAddress": "No company address yet",
+    "noCompanyPhone": "No company phone yet",
+    "noCompanyEmail": "No company email yet",
+    "noBranchPhone": "No branch phone yet",
+    "noBranchEmail": "No branch email yet",
+    "selectedLogoAlt": "Selected logo",
+    "selectedDirection": "Selected direction",
+    "sharedCategories": "Shared categories",
+    "afterSetup": "After setup",
+    "afterMenu": "Add branch menu items",
+    "afterStaff": "Invite staff",
+    "afterControl": "Open founder control"
+  },
+  "actions": {
+    "back": "Back",
+    "generate": "Generate brand suggestions",
+    "toBranch": "Continue to branch",
+    "review": "Review setup",
+    "finish": "Finish setup",
+    "saving": "Saving setup"
+  },
+  "hours": {
+    "closed": "{day} closed",
+    "open": "{day} {open}–{close}",
+    "days": {
+      "monday": "Mon",
+      "tuesday": "Tue",
+      "wednesday": "Wed",
+      "thursday": "Thu",
+      "friday": "Fri",
+      "saturday": "Sat",
+      "sunday": "Sun"
+    }
+  },
+  "messages": {
+    "loadBranchFailed": "Could not load the starter branch. Try again.",
+    "noStarterBranch": "No starter branch was found for this company.",
+    "needCompanyName": "Add your company name",
+    "needStory": "Describe what makes your food or service special",
+    "generateFailed": "Could not generate AI suggestions. Try again.",
+    "suggestionsReady": "AI brand suggestions are ready",
+    "logoFailed": "Could not upload the logo. Use a PNG, JPG, WebP or AVIF image up to 5 MB.",
+    "logoUploaded": "Logo uploaded",
+    "needSuggestions": "Generate brand suggestions first",
+    "needCategory": "Select at least one shared food category",
+    "invalidColor": "Brand color must be a hex color like #B65A2E",
+    "branchLoading": "The starter branch is still loading. Please wait a moment.",
+    "branchNotLoaded": "The starter branch was not loaded. Retry loading it before review.",
+    "needBranchName": "Add your first branch name",
+    "needBranchCode": "Add a branch code using letters, numbers or hyphens",
+    "needBranchAddress": "Add your branch address",
+    "needHomepageCopy": "AI has not prepared homepage copy yet. Try generating again.",
+    "saveFailed": "Could not save setup. Your entries are kept on this device; try again.",
+    "completed": "Setup completed",
+    "noPermission": "You do not have permission to complete owner setup.",
+    "logoUploading": "The logo is still uploading. Please wait a moment."
+  }
+}

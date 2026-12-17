@@ -10,8 +10,8 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: 'owner.settings' });
-  return { title: `${t('title')} - Onboarding` };
+  const t = await getTranslations({ locale, namespace: 'owner.setup' });
+  return { title: t('title') };
 }
 
 export default async function ControlOnboardingPage({
@@ -20,6 +20,7 @@ export default async function ControlOnboardingPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'owner.setup' });
   const ctx = await resolveFounderControlContext();
 
   if (!ctx) {
@@ -32,7 +33,7 @@ export default async function ControlOnboardingPage({
 
   // Setup runs once. Later changes belong in settings, and a repeated
   // onboarding submit is ignored by the API, so never show the form again.
-  // Enforced here because middleware routing only matches the default locale.
+  // Middleware redirects too; keep the page safe on its own.
   if (ctx.organization.onboarding_completed_at) {
     redirect(`/${locale}/control/overview`);
   }
@@ -44,7 +45,7 @@ export default async function ControlOnboardingPage({
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-semibold">Owner setup</h1>
+        <h1 className="text-xl font-semibold">{t('title')}</h1>
       </div>
 
       <ControlOnboardingContent

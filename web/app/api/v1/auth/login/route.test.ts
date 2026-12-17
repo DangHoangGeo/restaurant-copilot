@@ -32,8 +32,12 @@ jest.mock("@/lib/supabaseAdmin", () => ({
 jest.mock("@/lib/logger", () => ({ logEvent: jest.fn() }));
 jest.mock("@/lib/server/organizations/root-dashboard", () => ({}));
 jest.mock("@/lib/utils/captcha", () => ({ verifyRecaptchaToken: async () => true }));
+const mockProtect = jest.fn();
+const mockAccountLimit = jest.fn();
 jest.mock("@/lib/server/rateLimit", () => ({
-  protectEndpoint: async () => null, RATE_LIMIT_CONFIGS: { AUTH: {} },
+  protectEndpoint: (...args: unknown[]) => mockProtect(...args),
+  rateLimitByKey: (...args: unknown[]) => mockAccountLimit(...args),
+  RATE_LIMIT_CONFIGS: { AUTH: { max: 10, window: "15m" }, AUTH_ADDRESS: { max: 60, window: "15m" } },
 }));
 
 function login() {
@@ -44,7 +48,24 @@ function login() {
   }));
 }
 
-beforeEach(() => { jest.clearAllMocks(); });
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockProtect.mockResolvedValue(null);
+  mockAccountLimit.mockResolvedValue(null);
+});
+
+test("limits sign-in per account, with only a ceiling per address", async () => {
+  mockAccountLimit.mockResolvedValueOnce(new Response("limited", { status: 429 }));
+  const response = await login();
+  expect(response.status).toBe(429);
+  expect(mockProtect).toHaveBeenCalledWith(
+    expect.anything(), { max: 60, window: "15m" }, "auth-login",
+  );
+  expect(mockAccountLimit).toHaveBeenCalledWith(
+    "admin@example.invalid", { max: 10, window: "15m" }, "auth-login-account",
+  );
+  expect(mockAdmin).not.toHaveBeenCalled();
+});
 
 test("a password does not establish a platform session", async () => {
   mockAdmin.mockResolvedValueOnce({ data: { mfa_factor_id: "approved" } });

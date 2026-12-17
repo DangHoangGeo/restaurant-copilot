@@ -10,7 +10,11 @@ import {
   isCustomerSessionActiveStatus,
 } from "@/lib/server/customer-session";
 import { dispatchBackgroundJob } from "@/lib/server/jobs";
-import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
+import {
+  protectEndpoint,
+  rateLimitByKey,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/server/rateLimit";
 
 const orderSchema = z.object({
   restaurantId: z.string().uuid(),
@@ -38,7 +42,7 @@ export async function POST(req: NextRequest) {
   
   const protectionError = await protectEndpoint(
     req,
-    RATE_LIMIT_CONFIGS.MUTATION,
+    RATE_LIMIT_CONFIGS.GUEST_ADDRESS,
     "customer-orders-create",
     requestId,
   );
@@ -60,6 +64,13 @@ export async function POST(req: NextRequest) {
     const { sessionId, items, restaurantId } = parse.data;
     const denied = requireGuestAccess(req, restaurantId, sessionId);
     if (denied) return denied;
+    // After the guest proof, so another party cannot spend this budget.
+    const partyLimited = await rateLimitByKey(
+      `${restaurantId}:${sessionId}`,
+      RATE_LIMIT_CONFIGS.GUEST_PARTY,
+      "customer-orders-create-session",
+    );
+    if (partyLimited) return partyLimited;
     const orderRow = await getCustomerSessionOrder({ sessionId, restaurantId });
     if (!orderRow || !isCustomerSessionActiveStatus(orderRow.status)) {
       return NextResponse.json({ success: false, error: "Invalid or expired session" }, { status: 400 });

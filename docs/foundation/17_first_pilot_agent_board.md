@@ -4,7 +4,7 @@
 
 **Current state:** A1 awaits deployed exposure review. A2 awaits environment evidence. A3 has a [local baseline](first_pilot_local_baseline.md). Live service is on hold.
 
-**Continue [B3 local work](first_pilot_signup.md)** while B2 awaits [installed-device and environment checks](first_pilot_access.md) and A1–A3 and [B1 recovery evidence](first_pilot_recovery.md) are collected. A4 requires a partner and pilot lead.
+**Start B4 local work** ([B3 report](first_pilot_signup.md) awaits a hosted check) while B2 awaits [installed-device and environment checks](first_pilot_access.md) and A1–A3 and [B1 recovery evidence](first_pilot_recovery.md) are collected. A4 requires a partner and pilot lead.
 
 ## How to run a session
 
@@ -31,7 +31,7 @@ Dependencies below control **when to verify** a row. Prepare tests and fixes ear
 | A4 | Site agreement and observed baseline | Owner and pilot lead | Open | — |
 | B1 | Restore evidence and future order coverage | A2, A3, agreed recovery limits | Waiting | Codex, [local restore and coverage](first_pilot_recovery.md), 2026-12-17. Awaiting limits, hosted restore, scheduler and alert proof |
 | B2 | Tenant and role isolation | A3, three-branch fixture | Waiting | Claude, [local B2 checks](first_pilot_access.md), 2026-12-18. Crash cause isolated locally. Signed iPad, environment MFA recovery and candidate image check pending |
-| B3 | Signup through approved onboarding | A1, B2 | Open | Claude, [local B3 rehearsal](first_pilot_signup.md), 2026-12-18. Retries pass; middleware rules apply in every locale. Vietnamese onboarding copy and shared Wi-Fi limits open |
+| B3 | Signup through approved onboarding | A1, B2 | Open | Claude, [local B3 rehearsal](first_pilot_signup.md), 2026-12-18. Local work complete: retries, locale routing, shared-network limits and translated phone onboarding pass. Hosted check, approval email and signup crash repair open |
 | B4 | Menu, QR and seating lifecycle | B2 | Open | — |
 | B5 | Safe retries and intentional repeat rounds | B4 | Open | — |
 | B6 | Kitchen recovery and delivery timing | B5, test iPad | Open | — |
@@ -101,12 +101,12 @@ Update the relevant queue row and replace the latest handoff below after each im
 
 | Field | Latest handoff |
 | --- | --- |
-| Scope | 2026-12-18, Claude. A1 `8e9e569`, A2 `c9f42ae`, A3 `6d75b4e`, B1 `f9d231c`, B2 `040fa97` and `b94ea83`, `466e378`, B3 `7a2e5d4` and the locale and limiter follow-up. Local only. |
-| Current evidence | [B3 report](first_pilot_signup.md): signup, interrupted approval and onboarding retries passed with exact counts; locale routing and limiter outage fixed. 209 web tests, TypeScript, lint and production build passed. [B2 report](first_pilot_access.md). 143 web and 50 simulator tests passed at `b94ea83`. 33 migrations and the canonical bootstrap reached identical policy roles. Factor checks, policy grant check, access assertions and platform MFA against local Auth passed. |
+| Scope | 2026-12-18, Claude. A1 `8e9e569`, A2 `c9f42ae`, A3 `6d75b4e`, B1 `f9d231c`, B2 `040fa97` and `b94ea83`, `466e378`, B3 `7a2e5d4`, `b2143da` and the shared-network and translation follow-up. Local only. |
+| Current evidence | [B3 report](first_pilot_signup.md): signup, interrupted approval and onboarding retries passed with exact counts; locale routing, limiter outage, shared-network limits and phone onboarding fixed. 223 web tests, TypeScript, lint and production build passed. [B2 report](first_pilot_access.md). 143 web and 50 simulator tests passed at `b94ea83`. 33 migrations and the canonical bootstrap reached identical policy roles. Factor checks, policy grant check, access assertions and platform MFA against local Auth passed. |
 | Changes and checks | Signal 11 reproduced and traced to the `supautils` permission hints in Supabase Postgres 17.6.1.106. 85 member policies now target signed-in users only. Factor binding requires an audited database procedure and revokes sessions on replacement or removal. |
 | Upgrade boundary | A3 rehearsed from `7093b74`. Confirm deployed ledger with A2 and repeat the upgrade on the final candidate. |
 | A1 external evidence | Security owner to confirm deployed build range and exposure in logs table, consoles, exports and crash sinks, restrict access and record containment decision privately. Return a sanitized reference. Recheck the installed fix before pilot signup. |
 | Open decisions | Site, shift window, hardware, acceptable recovery limits, on-call contacts and commercial terms. |
 | A2 evidence | [Release inventory](first_pilot_release_inventory.md). Web and Supabase success records differ. Local web and Swift share an unverified remote host. Obtain current environment, device, alert and fallback evidence before closing A2. |
-| Next executable action | B3: localize onboarding and fix hero contrast, then decide shared Wi-Fi limits. B2: Check the installed iPad, candidate Realtime delivery and recovery, operator MFA through the audited procedure, and the candidate image's crash behavior. Follow the [release prerequisites](08_supabase_release_pipeline.md#b2-rollout-prerequisites). Preserve [B1 requirements](first_pilot_recovery.md). |
+| Next executable action | B4 local work. B3: hosted check by an operator. B2: Check the installed iPad, candidate Realtime delivery and recovery, operator MFA through the audited procedure, and the candidate image's crash behavior. Follow the [release prerequisites](08_supabase_release_pipeline.md#b2-rollout-prerequisites). Preserve [B1 requirements](first_pilot_recovery.md). |
 | Live decision | HOLD. No delivery, site rehearsal or owner approval recorded. |

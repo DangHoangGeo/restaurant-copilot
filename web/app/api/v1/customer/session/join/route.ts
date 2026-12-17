@@ -6,7 +6,11 @@ import {
   isCustomerSessionActiveStatus,
   verifyCustomerSessionCode,
 } from "@/lib/server/customer-session";
-import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
+import {
+  protectEndpoint,
+  rateLimitByKey,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/server/rateLimit";
 
 function getTableName(
   table:
@@ -36,7 +40,7 @@ export async function POST(req: NextRequest) {
   try {
     const protectionError = await protectEndpoint(
       req,
-      RATE_LIMIT_CONFIGS.MUTATION,
+      RATE_LIMIT_CONFIGS.GUEST_ADDRESS,
       "customer-session-join",
     );
     if (protectionError) {
@@ -54,6 +58,17 @@ export async function POST(req: NextRequest) {
     }
 
     const { sessionId, passcode, restaurantId } = parsed.data;
+
+    // Per session, whatever the network: this also caps passcode guessing
+    // from rotating addresses.
+    const sessionLimited = await rateLimitByKey(
+      `${restaurantId}:${sessionId}`,
+      RATE_LIMIT_CONFIGS.GUEST_PARTY,
+      "customer-session-join-session",
+    );
+    if (sessionLimited) {
+      return sessionLimited;
+    }
 
     // Verify the session exists and is active
     const order = await getCustomerSessionOrder({ sessionId, restaurantId });

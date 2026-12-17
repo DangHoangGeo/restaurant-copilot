@@ -1,0 +1,154 @@
+{
+  "title": "初期設定",
+  "heroTitle": "まず会社を整え、各店舗がそれを引き継ぎます。",
+  "companyHost": "会社のURL",
+  "stepNumber": "ステップ {number}",
+  "retry": "再試行",
+  "steps": {
+    "company": {
+      "label": "会社",
+      "hint": "ブランドの土台"
+    },
+    "brand": {
+      "label": "AIブランド",
+      "hint": "方向性を選ぶ"
+    },
+    "branch": {
+      "label": "最初の店舗",
+      "hint": "店舗の設定"
+    },
+    "review": {
+      "label": "完了",
+      "hint": "保存して進む"
+    }
+  },
+  "countries": {
+    "JP": "日本",
+    "VN": "ベトナム",
+    "SG": "シンガポール"
+  },
+  "timezones": {
+    "tokyo": "東京",
+    "hoChiMinh": "ホーチミン",
+    "singapore": "シンガポール"
+  },
+  "company": {
+    "title": "会社プロフィールから始めましょう",
+    "name": "会社名",
+    "namePlaceholder": "さくらダイニング株式会社",
+    "country": "国",
+    "timezone": "タイムゾーン",
+    "currency": "通貨",
+    "address": "会社の住所",
+    "addressPlaceholder": "東京都渋谷区道玄坂2-1",
+    "phone": "連絡先電話番号",
+    "email": "連絡先メールアドレス",
+    "emailPlaceholder": "contact@yourcompany.com",
+    "story": "料理やサービスの特長は何ですか？",
+    "storyPlaceholder": "お客様がまた来たくなる理由、料理の印象、サービスのスタイル、全店舗で守りたいことを教えてください。",
+    "next": "次のステップ",
+    "nextTitle": "AIによるブランド提案",
+    "nextLogo": "ロゴの方向性",
+    "nextColors": "理由つきのブランドカラー",
+    "nextCategories": "紹介文から作るメニューカテゴリー"
+  },
+  "brand": {
+    "title": "ブランドの方向性を選ぶ",
+    "regenerate": "再生成",
+    "regenerateConfirm": "再生成して現在の提案を置き換えますか？",
+    "cancel": "キャンセル",
+    "option": "案 {number}",
+    "logoPreviewAlt": "{name}のロゴプレビュー",
+    "customerPage": "お客様向けページ",
+    "customerPreview": "メニューとホームページのプレビュー",
+    "order": "注文",
+    "categoriesTitle": "紹介文から作った共通の料理カテゴリー",
+    "selectedBrand": "選択中のブランド",
+    "chooseDirection": "方向性を選んでください",
+    "selectedLogoAlt": "選択したブランドロゴ",
+    "colorLabel": "メインのブランドカラー",
+    "colorHelp": "お客様向けページはこの色を基準にします。CoOrderがホームページ、メニュー、ボタン、サブドメインのテーマを読みやすく自動で整えます。",
+    "replaceLogo": "ロゴを変更",
+    "uploadLogo": "ロゴをアップロード",
+    "removeLogo": "削除",
+    "categoriesSelected": "会社メニューの共通カテゴリーを{count}件選択中"
+  },
+  "branch": {
+    "title": "最初の店舗を設定",
+    "loading": "最初の店舗を読み込み中",
+    "retry": "店舗を再読み込み",
+    "name": "店舗名",
+    "namePlaceholder": "渋谷本店",
+    "code": "店舗コード",
+    "codePlaceholder": "shibuya",
+    "language": "店舗の言語",
+    "address": "店舗の住所",
+    "phone": "店舗の電話番号",
+    "email": "店舗のメールアドレス",
+    "emailPlaceholder": "shibuya@yourcompany.com",
+    "hours": "営業時間",
+    "inheritsEyebrow": "店舗が引き継ぐ内容",
+    "inheritsTitle": "会社メニューの土台",
+    "inheritsBody": "店舗はこの共通カテゴリーから始まります。",
+    "publicHours": "公開中の営業時間"
+  },
+  "review": {
+    "title": "保存する前に内容を確認してください",
+    "noCompanyAddress": "会社の住所は未入力",
+    "noCompanyPhone": "会社の電話番号は未入力",
+    "noCompanyEmail": "会社のメールアドレスは未入力",
+    "noBranchPhone": "店舗の電話番号は未入力",
+    "noBranchEmail": "店舗のメールアドレスは未入力",
+    "selectedLogoAlt": "選択したロゴ",
+    "selectedDirection": "選択した方向性",
+    "sharedCategories": "共通カテゴリー",
+    "afterSetup": "設定後にすること",
+    "afterMenu": "店舗のメニューを追加",
+    "afterStaff": "スタッフを招待",
+    "afterControl": "オーナー管理画面を開く"
+  },
+  "actions": {
+    "back": "戻る",
+    "generate": "ブランド提案を作成",
+    "toBranch": "店舗の設定へ",
+    "review": "設定を確認",
+    "finish": "設定を完了",
+    "saving": "保存中"
+  },
+  "hours": {
+    "closed": "{day} 定休",
+    "open": "{day} {open}–{close}",
+    "days": {
+      "monday": "月",
+      "tuesday": "火",
+      "wednesday": "水",
+      "thursday": "木",
+      "friday": "金",
+      "saturday": "土",
+      "sunday": "日"
+    }
+  },
+  "messages": {
+    "loadBranchFailed": "最初の店舗を読み込めませんでした。もう一度お試しください。",
+    "noStarterBranch": "この会社の最初の店舗が見つかりません。",
+    "needCompanyName": "会社名を入力してください",
+    "needStory": "料理やサービスの特長を入力してください",
+    "generateFailed": "AI提案を作成できませんでした。もう一度お試しください。",
+    "suggestionsReady": "AIのブランド提案ができました",
+    "logoFailed": "ロゴをアップロードできませんでした。5MB以下のPNG、JPG、WebP、AVIF画像を使用してください。",
+    "logoUploaded": "ロゴをアップロードしました",
+    "needSuggestions": "先にブランド提案を作成してください",
+    "needCategory": "共通の料理カテゴリーを1つ以上選んでください",
+    "invalidColor": "ブランドカラーは #B65A2E のような16進数で入力してください",
+    "branchLoading": "最初の店舗を読み込み中です。少しお待ちください。",
+    "branchNotLoaded": "最初の店舗が読み込まれていません。確認の前に再読み込みしてください。",
+    "needBranchName": "最初の店舗名を入力してください",
+    "needBranchCode": "店舗コードは英数字とハイフンで入力してください",
+    "needBranchAddress": "店舗の住所を入力してください",
+    "needHomepageCopy": "AIがまだホームページの文章を用意していません。もう一度作成してください。",
+    "saveFailed": "設定を保存できませんでした。入力内容はこの端末に保持されています。もう一度お試しください。",
+    "completed": "設定が完了しました",
+    "noPermission": "初期設定を完了する権限がありません。",
+    "logoUploading": "ロゴをアップロード中です。少しお待ちください。"
+  }
+}

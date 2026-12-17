@@ -6,7 +6,11 @@ import {
   createCustomerOrderSession,
   createCustomerSessionCode,
 } from "@/lib/server/customer-session";
-import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
+import {
+  protectEndpoint,
+  rateLimitByKey,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/server/rateLimit";
 
 const createCustomerSessionSchema = z.object({
   tableId: z.string().uuid(),
@@ -25,7 +29,7 @@ export async function POST(req: NextRequest) {
   try {
     const protectionError = await protectEndpoint(
       req,
-      RATE_LIMIT_CONFIGS.MUTATION,
+      RATE_LIMIT_CONFIGS.GUEST_ADDRESS,
       "customer-session-create",
     );
     if (protectionError) {
@@ -42,6 +46,16 @@ export async function POST(req: NextRequest) {
     }
 
     const { tableId, restaurantId, guests } = parsed.data;
+
+    // Guests share the restaurant network; limit each table separately.
+    const tableLimited = await rateLimitByKey(
+      `${restaurantId}:${tableId}`,
+      RATE_LIMIT_CONFIGS.GUEST_PARTY,
+      "customer-session-create-table",
+    );
+    if (tableLimited) {
+      return tableLimited;
+    }
 
     // Verify table belongs to this restaurant
     const { data: table, error: tableError } = await supabaseAdmin

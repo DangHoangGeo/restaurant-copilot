@@ -1,0 +1,154 @@
+{
+  "title": "Thiết lập ban đầu",
+  "heroTitle": "Xây dựng công ty trước, sau đó các chi nhánh sẽ kế thừa.",
+  "companyHost": "Địa chỉ trang công ty",
+  "stepNumber": "Bước {number}",
+  "retry": "Thử lại",
+  "steps": {
+    "company": {
+      "label": "Công ty",
+      "hint": "Nền tảng thương hiệu"
+    },
+    "brand": {
+      "label": "Thương hiệu AI",
+      "hint": "Chọn định hướng"
+    },
+    "branch": {
+      "label": "Chi nhánh đầu tiên",
+      "hint": "Thiết lập chi nhánh"
+    },
+    "review": {
+      "label": "Hoàn tất",
+      "hint": "Lưu và tiếp tục"
+    }
+  },
+  "countries": {
+    "JP": "Nhật Bản",
+    "VN": "Việt Nam",
+    "SG": "Singapore"
+  },
+  "timezones": {
+    "tokyo": "Tokyo",
+    "hoChiMinh": "TP. Hồ Chí Minh",
+    "singapore": "Singapore"
+  },
+  "company": {
+    "title": "Bắt đầu với hồ sơ công ty",
+    "name": "Tên công ty",
+    "namePlaceholder": "Nhà hàng Phở Sài Gòn",
+    "country": "Quốc gia",
+    "timezone": "Múi giờ",
+    "currency": "Tiền tệ",
+    "address": "Địa chỉ công ty",
+    "addressPlaceholder": "2-1 Dogenzaka, Shibuya-ku, Tokyo",
+    "phone": "Số điện thoại liên hệ",
+    "email": "Email liên hệ",
+    "emailPlaceholder": "lienhe@congty.com",
+    "story": "Món ăn hoặc dịch vụ của bạn có gì đặc biệt?",
+    "storyPlaceholder": "Khách quay lại vì điều gì, món ăn mang lại cảm giác thế nào, phong cách phục vụ đặc trưng của bạn và điều gì cần giữ giống nhau ở mọi chi nhánh.",
+    "next": "Tiếp theo",
+    "nextTitle": "Gợi ý thương hiệu bằng AI",
+    "nextLogo": "Các hướng thiết kế logo",
+    "nextColors": "Màu thương hiệu kèm lý do",
+    "nextCategories": "Danh mục thực đơn từ câu chuyện của bạn"
+  },
+  "brand": {
+    "title": "Chọn một định hướng thương hiệu",
+    "regenerate": "Tạo lại",
+    "regenerateConfirm": "Tạo lại và thay thế các gợi ý hiện tại?",
+    "cancel": "Hủy",
+    "option": "Phương án {number}",
+    "logoPreviewAlt": "Xem trước logo {name}",
+    "customerPage": "Trang cho khách",
+    "customerPreview": "Xem trước thực đơn và trang chủ",
+    "order": "Đặt món",
+    "categoriesTitle": "Danh mục món ăn dùng chung từ thông tin của bạn",
+    "selectedBrand": "Thương hiệu đã chọn",
+    "chooseDirection": "Chọn một định hướng",
+    "selectedLogoAlt": "Logo thương hiệu đã chọn",
+    "colorLabel": "Màu thương hiệu chính",
+    "colorHelp": "Trang cho khách dùng màu này làm màu gốc. CoOrder tự tạo giao diện trang chủ, thực đơn, nút bấm và tên miền phụ từ màu này để trang công khai luôn dễ đọc.",
+    "replaceLogo": "Thay logo",
+    "uploadLogo": "Tải logo lên",
+    "removeLogo": "Xóa",
+    "categoriesSelected": "Đã chọn {count} danh mục dùng chung cho thực đơn của công ty."
+  },
+  "branch": {
+    "title": "Thiết lập chi nhánh đầu tiên",
+    "loading": "Đang tải chi nhánh đầu tiên",
+    "retry": "Tải lại chi nhánh",
+    "name": "Tên chi nhánh",
+    "namePlaceholder": "Chi nhánh Shibuya",
+    "code": "Mã chi nhánh",
+    "codePlaceholder": "shibuya",
+    "language": "Ngôn ngữ chi nhánh",
+    "address": "Địa chỉ chi nhánh",
+    "phone": "Số điện thoại chi nhánh",
+    "email": "Email chi nhánh",
+    "emailPlaceholder": "shibuya@congty.com",
+    "hours": "Giờ mở cửa",
+    "inheritsEyebrow": "Chi nhánh kế thừa",
+    "inheritsTitle": "Nền tảng thực đơn của công ty",
+    "inheritsBody": "Chi nhánh bắt đầu từ các danh mục dùng chung này.",
+    "publicHours": "Giờ mở cửa hiển thị cho khách"
+  },
+  "review": {
+    "title": "Xem lại trước khi lưu",
+    "noCompanyAddress": "Chưa có địa chỉ công ty",
+    "noCompanyPhone": "Chưa có số điện thoại công ty",
+    "noCompanyEmail": "Chưa có email công ty",
+    "noBranchPhone": "Chưa có số điện thoại chi nhánh",
+    "noBranchEmail": "Chưa có email chi nhánh",
+    "selectedLogoAlt": "Logo đã chọn",
+    "selectedDirection": "Định hướng đã chọn",
+    "sharedCategories": "Danh mục dùng chung",
+    "afterSetup": "Sau khi thiết lập",
+    "afterMenu": "Thêm món cho thực đơn chi nhánh",
+    "afterStaff": "Mời nhân viên",
+    "afterControl": "Mở trang quản lý của chủ"
+  },
+  "actions": {
+    "back": "Quay lại",
+    "generate": "Tạo gợi ý thương hiệu",
+    "toBranch": "Tiếp tục đến chi nhánh",
+    "review": "Xem lại thiết lập",
+    "finish": "Hoàn tất thiết lập",
+    "saving": "Đang lưu thiết lập"
+  },
+  "hours": {
+    "closed": "{day} nghỉ",
+    "open": "{day} {open}–{close}",
+    "days": {
+      "monday": "T2",
+      "tuesday": "T3",
+      "wednesday": "T4",
+      "thursday": "T5",
+      "friday": "T6",
+      "saturday": "T7",
+      "sunday": "CN"
+    }
+  },
+  "messages": {
+    "loadBranchFailed": "Không tải được chi nhánh đầu tiên. Hãy thử lại.",
+    "noStarterBranch": "Không tìm thấy chi nhánh đầu tiên của công ty này.",
+    "needCompanyName": "Hãy nhập tên công ty",
+    "needStory": "Hãy mô tả điều đặc biệt trong món ăn hoặc dịch vụ của bạn",
+    "generateFailed": "Không tạo được gợi ý AI. Hãy thử lại.",
+    "suggestionsReady": "Đã có gợi ý thương hiệu từ AI",
+    "logoFailed": "Không tải logo lên được. Hãy dùng ảnh PNG, JPG, WebP hoặc AVIF tối đa 5 MB.",
+    "logoUploaded": "Đã tải logo lên",
+    "needSuggestions": "Hãy tạo gợi ý thương hiệu trước",
+    "needCategory": "Hãy chọn ít nhất một danh mục món ăn dùng chung",
+    "invalidColor": "Màu thương hiệu phải là mã hex, ví dụ #B65A2E",
+    "branchLoading": "Chi nhánh đầu tiên vẫn đang tải. Vui lòng đợi một chút.",
+    "branchNotLoaded": "Chưa tải được chi nhánh đầu tiên. Hãy tải lại trước khi xem lại.",
+    "needBranchName": "Hãy nhập tên chi nhánh đầu tiên",
+    "needBranchCode": "Hãy nhập mã chi nhánh chỉ gồm chữ, số hoặc dấu gạch ngang",
+    "needBranchAddress": "Hãy nhập địa chỉ chi nhánh",
+    "needHomepageCopy": "AI chưa chuẩn bị nội dung trang chủ. Hãy tạo lại.",
+    "saveFailed": "Không lưu được thiết lập. Thông tin đã nhập vẫn được giữ trên thiết bị này, hãy thử lại.",
+    "completed": "Đã hoàn tất thiết lập",
+    "noPermission": "Bạn không có quyền hoàn tất thiết lập ban đầu.",
+    "logoUploading": "Logo vẫn đang tải lên. Vui lòng đợi một chút."
+  }
+}
