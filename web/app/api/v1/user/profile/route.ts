@@ -23,7 +23,7 @@ export async function PUT(req: NextRequest) {
       .from("users")
       .update({ name: name.trim() })
       .eq("id", user.userId)
-      .select()
+      .select("id, restaurant_id, email, name, role, photo_url")
       .single();
 
     if (updateError) {

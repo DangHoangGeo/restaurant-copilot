@@ -4,7 +4,7 @@
 
 **Current state:** A1 awaits deployed exposure review. A2 awaits environment evidence. A3 has a [local baseline](first_pilot_local_baseline.md). Live service is on hold.
 
-**Resume with B2 tenant and role checks** while collecting A1–A3 and [B1 recovery evidence](first_pilot_recovery.md). A4 requires a partner and pilot lead.
+**Resume with [B2 event and session checks](first_pilot_access.md)** while collecting A1–A3 and [B1 recovery evidence](first_pilot_recovery.md). A4 requires a partner and pilot lead.
 
 ## How to run a session
 
@@ -30,7 +30,7 @@ Dependencies below control **when to verify** a row. Prepare tests and fixes ear
 | A3 | Reproducible web, database and Swift baseline | Isolated targets confirmed | Waiting | Codex, [local checks](first_pilot_local_baseline.md), 2026-12-17. Confirm deployed starting ledger with A2 |
 | A4 | Site agreement and observed baseline | Owner and pilot lead | Open | — |
 | B1 | Restore evidence and future order coverage | A2, A3, agreed recovery limits | Waiting | Codex, [local restore and coverage](first_pilot_recovery.md), 2026-12-17. Awaiting limits, hosted restore, scheduler and alert proof |
-| B2 | Tenant and role isolation | A3, three-branch fixture | Open | — |
+| B2 | Tenant and role isolation | A3, three-branch fixture | Blocked | Codex, [B2 evidence](first_pilot_access.md), 2026-12-18. Empty Realtime publication and outstanding session checks |
 | B3 | Signup through approved onboarding | A1, B2 | Open | — |
 | B4 | Menu, QR and seating lifecycle | B2 | Open | — |
 | B5 | Safe retries and intentional repeat rounds | B4 | Open | — |
@@ -101,12 +101,12 @@ Update the relevant queue row and replace the latest handoff below after each im
 
 | Field | Latest handoff |
 | --- | --- |
-| Scope | 2026-12-17, Codex. A1 `8e9e569`, A2 `c9f42ae`, A3 `6d75b4e`. B1 local work on A3. No deployment. |
-| Current evidence | [A3 baseline](first_pilot_local_baseline.md) and [B1 recovery report](first_pilot_recovery.md). Synthetic restore and comparison took 3.10 seconds. Fresh bootstrap, 29 migrations, JST and UTC writes, repair, retry, direct grants and loopback alerts passed. |
-| Changes and checks | Fixed unprotected maintenance children and added a read-only coverage check. Unfiltered pg_restore failed on a managed GraphQL grant. Local comparison excludes that grant. No hosted recovery measurements or delivery proof. |
+| Scope | 2026-12-18, Codex. A1 `8e9e569`, A2 `c9f42ae`, A3 `6d75b4e`, B1 `f9d231c`. B2 tested locally on B1. No deployment. |
+| Current evidence | [B2 local report](first_pilot_access.md). 135 web and 49 simulator tests passed, types and lint clean. SQL rollback, 30 migrations, signed-in HTTP, stale token revocation, exports and public smoke passed. |
+| Changes and checks | Live branch checks replace stale claim fallback. Profile permissions tightened. An early anonymous check crashed the local PostgreSQL process. Subsequent runs passed. Recheck the server version and diagnostics before service. |
 | Upgrade boundary | A3 rehearsed from `7093b74`. Confirm deployed ledger with A2 and repeat the upgrade on the final candidate. |
 | A1 external evidence | Security owner to confirm deployed build range and exposure in logs table, consoles, exports and crash sinks, restrict access and record containment decision privately. Return a sanitized reference. Recheck the installed fix before pilot signup. |
 | Open decisions | Site, shift window, hardware, acceptable recovery limits, on-call contacts and commercial terms. |
 | A2 evidence | [Release inventory](first_pilot_release_inventory.md). Web and Supabase success records differ. Local web and Swift share an unverified remote host. Obtain current environment, device, alert and fallback evidence before closing A2. |
-| Next executable action | B2. Exercise paired allow and deny cases with low-privilege identities. In parallel obtain agreed loss and interruption limits, hosted restore report, scheduler history and acknowledged alert. |
+| Next executable action | B2. Establish positive order delivery on an isolated Realtime publication, then test denied and revoked subscriptions. Complete storage object, guest, privileged MFA and installed-client checks. Preserve [B1 requirements](first_pilot_recovery.md). |
 | Live decision | HOLD. No delivery, site rehearsal or owner approval recorded. |

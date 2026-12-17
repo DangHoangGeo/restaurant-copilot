@@ -203,11 +203,11 @@ CREATE POLICY menu_items_platform_admin_read ON public.menu_items FOR SELECT USI
 
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY order_items_platform_admin_read ON public.order_items FOR SELECT USING (public.is_platform_admin());
+CREATE POLICY order_items_platform_admin_read ON public.order_items FOR SELECT TO authenticated USING (public.is_platform_admin());
 
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY orders_platform_admin_read ON public.orders FOR SELECT USING (public.is_platform_admin());
+CREATE POLICY orders_platform_admin_read ON public.orders FOR SELECT TO authenticated USING (public.is_platform_admin());
 
 ALTER TABLE public.restaurants ENABLE ROW LEVEL SECURITY;
 

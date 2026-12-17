@@ -59,87 +59,6 @@ AS $function$
   );
 $function$;
 
-CREATE OR REPLACE FUNCTION public.get_authenticated_restaurant_override_id()
- RETURNS uuid
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
-DECLARE
-  request_headers jsonb;
-  requested_restaurant_id uuid;
-  fallback_restaurant_id uuid;
-BEGIN
-  IF auth.uid() IS NULL THEN
-    RETURN NULL;
-  END IF;
-
-  request_headers := COALESCE(
-    NULLIF(current_setting('request.headers', true), ''),
-    '{}'
-  )::jsonb;
-
-  BEGIN
-    requested_restaurant_id := NULLIF(
-      request_headers ->> 'x-soder-active-restaurant-id',
-      ''
-    )::uuid;
-  EXCEPTION
-    WHEN invalid_text_representation THEN
-      RETURN NULL;
-  END;
-
-  IF requested_restaurant_id IS NULL THEN
-    RETURN NULL;
-  END IF;
-
-  SELECT COALESCE(
-    NULLIF(auth.jwt() ->> 'restaurant_id', '')::uuid,
-    NULLIF(auth.jwt() -> 'app_metadata' ->> 'restaurant_id', '')::uuid,
-    (
-      SELECT restaurant_id
-      FROM users
-      WHERE id = auth.uid()
-      LIMIT 1
-    )
-  )
-  INTO fallback_restaurant_id;
-
-  IF requested_restaurant_id = fallback_restaurant_id THEN
-    RETURN requested_restaurant_id;
-  END IF;
-
-  IF public.is_org_member_for_restaurant(requested_restaurant_id) THEN
-    RETURN requested_restaurant_id;
-  END IF;
-
-  RETURN NULL;
-END;
-$function$;
-
-COMMENT ON FUNCTION public.get_authenticated_restaurant_override_id() IS 'Resolve a validated authenticated branch override from request headers for multi-branch mobile and control-plane clients';
-
-CREATE OR REPLACE FUNCTION public.get_user_restaurant_id()
- RETURNS uuid
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
-  SELECT COALESCE(
-    public.get_authenticated_restaurant_override_id(),
-    NULLIF(auth.jwt() ->> 'restaurant_id', '')::uuid,
-    NULLIF(auth.jwt() -> 'app_metadata' ->> 'restaurant_id', '')::uuid,
-    (
-      SELECT restaurant_id
-      FROM users
-      WHERE id = auth.uid()
-      LIMIT 1
-    )
-  );
-$function$;
-
-COMMENT ON FUNCTION public.get_user_restaurant_id() IS 'Resolve the authenticated user''s effective branch restaurant id from a validated request override, JWT claims, or the users table fallback';
-
 CREATE OR REPLACE FUNCTION public.organization_member_has_branch_operations_access(p_restaurant_id uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -189,6 +108,100 @@ $function$;
 
 COMMENT ON FUNCTION public.user_has_restaurant_service_access(p_restaurant_id uuid) IS 'Allow branch staff or authorized organization operators to manage in-service order flows within a restaurant';
 
+-- A legacy profile can outlive a membership or employee assignment. Never
+-- restore authority from a cached token or a branch outside the current scope.
+CREATE OR REPLACE FUNCTION public.current_direct_restaurant_id()
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT u.restaurant_id
+  FROM public.users u
+  WHERE u.id = auth.uid() AND u.restaurant_id IS NOT NULL
+    AND CASE
+      WHEN EXISTS (
+        SELECT FROM public.organization_members m
+        JOIN public.organization_restaurants r ON r.organization_id=m.organization_id
+        WHERE m.user_id=u.id AND r.restaurant_id=u.restaurant_id
+      ) THEN public.organization_member_has_branch_operations_access(u.restaurant_id)
+      WHEN EXISTS (
+        SELECT FROM public.employees e WHERE e.user_id=u.id AND e.restaurant_id=u.restaurant_id
+      ) THEN EXISTS (
+        SELECT FROM public.employees e WHERE e.user_id=u.id AND e.restaurant_id=u.restaurant_id AND e.is_active
+      )
+      ELSE true
+    END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.user_has_restaurant_role(p_restaurant_id uuid, p_roles text[])
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT FROM public.users u WHERE u.id=auth.uid()
+      AND u.restaurant_id=p_restaurant_id AND u.role=ANY(p_roles)
+      AND u.restaurant_id=public.current_direct_restaurant_id()
+  );
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_authenticated_restaurant_override_id()
+ RETURNS uuid
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  request_headers jsonb;
+  requested_restaurant_id uuid;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  request_headers := COALESCE(
+    NULLIF(current_setting('request.headers', true), ''),
+    '{}'
+  )::jsonb;
+
+  BEGIN
+    requested_restaurant_id := NULLIF(
+      request_headers ->> 'x-soder-active-restaurant-id',
+      ''
+    )::uuid;
+  EXCEPTION
+    WHEN invalid_text_representation THEN
+      RETURN NULL;
+  END;
+
+  IF requested_restaurant_id IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  IF requested_restaurant_id = public.current_direct_restaurant_id()
+     OR public.organization_member_has_branch_operations_access(requested_restaurant_id) THEN
+    RETURN requested_restaurant_id;
+  END IF;
+  RETURN NULL;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_user_restaurant_id()
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT CASE WHEN NULLIF(
+    NULLIF(current_setting('request.headers', true), '')::jsonb ->> 'x-soder-active-restaurant-id', ''
+  ) IS NOT NULL THEN public.get_authenticated_restaurant_override_id()
+  ELSE public.current_direct_restaurant_id() END;
+$function$;
+
+COMMENT ON FUNCTION public.get_user_restaurant_id() IS 'Resolve current branch from live access. Invalid explicit overrides fail closed.';
+
 CREATE OR REPLACE FUNCTION public.get_accessible_branches_for_current_user()
  RETURNS TABLE(
    id uuid,
@@ -234,6 +247,7 @@ AS $function$
     LEFT JOIN owner_organizations oo ON oo.id = orr.organization_id
     WHERE  om.user_id   = auth.uid()
     AND    om.is_active = true
+    AND    om.role IN ('founder_full_control', 'founder_operations', 'branch_general_manager')
     AND (
       om.shop_scope = 'all_shops'
       OR EXISTS (
@@ -264,16 +278,7 @@ AS $function$
     FROM   restaurants r
     LEFT JOIN organization_restaurants orr ON orr.restaurant_id = r.id
     LEFT JOIN owner_organizations oo ON oo.id = orr.organization_id
-    WHERE  r.id = COALESCE(
-      NULLIF(auth.jwt() ->> 'restaurant_id', '')::uuid,
-      NULLIF(auth.jwt() -> 'app_metadata' ->> 'restaurant_id', '')::uuid,
-      (
-        SELECT restaurant_id
-        FROM users
-        WHERE id = auth.uid()
-        LIMIT 1
-      )
-    )
+    WHERE r.id = public.current_direct_restaurant_id()
   ),
   all_access AS (
     SELECT * FROM org_access

@@ -18,7 +18,6 @@ class SupabaseManager: ObservableObject {
     @Published var currentUser: User?
     @Published var currentRestaurant: Restaurant? {
         didSet {
-            persistCurrentRestaurant()
             PrinterSettingsManager.shared.syncFromCurrentRestaurant(currentRestaurant)
         }
     }
@@ -27,7 +26,6 @@ class SupabaseManager: ObservableObject {
     @Published var needsBranchSelection = false
     @Published var userRole: String?
 
-    private var restaurantIdFromToken: String?
     
     // MARK: - In-Memory Cache
     private struct CacheItem<T> {
@@ -44,14 +42,13 @@ class SupabaseManager: ObservableObject {
     private var menuItemsCache: CacheItem<[MenuItem]>?
     private var menuItemDetailsCache: [String: CacheItem<MenuItem>] = [:]
     private let cacheTTL: TimeInterval = 60.0 // 60 seconds TTL as specified in plan
-    private let persistedCurrentRestaurantKey = "persistedCurrentRestaurant"
     
     // Search debounce
     private var searchDebounceTimer: Timer?
     private let searchDebounceDelay: TimeInterval = 0.3 // 300ms as specified in plan
 
     var currentRestaurantId: String? {
-        currentRestaurant?.id ?? restaurantIdFromToken
+        currentRestaurant?.id
     }
 
     var currentCurrencyCode: String {
@@ -94,7 +91,8 @@ class SupabaseManager: ObservableObject {
             )
         )
 
-        loadPersistedCurrentRestaurant()
+        // Only restore a selection after the server confirms current access.
+        UserDefaults.standard.removeObject(forKey: "persistedCurrentRestaurant")
         
         // Check for existing session
         Task {
@@ -139,9 +137,7 @@ class SupabaseManager: ObservableObject {
         isAuthenticated = false
         needsBranchSelection = false
         userRole = nil
-        restaurantIdFromToken = nil
         clearCache()
-        clearPersistedCurrentRestaurant()
         clearSavedBranchId()
     }
     
@@ -197,12 +193,9 @@ class SupabaseManager: ObservableObject {
         }
 
         let appMetadata = json["app_metadata"] as? [String: Any]
-        let restaurantIdClaim = (appMetadata?["restaurant_id"] as? String)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
         let roleClaim = (appMetadata?["role"] as? String)?
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
-        self.restaurantIdFromToken = restaurantIdClaim?.isEmpty == false ? restaurantIdClaim : nil
         self.userRole = roleClaim?.isEmpty == false ? roleClaim : nil
         self.isAuthenticated = currentUser != nil
     }
@@ -239,69 +232,24 @@ class SupabaseManager: ObservableObject {
         }
     }
 
-    /// Fetches all restaurant/branch records this user's JWT grants access to.
+    // An empty or failed RPC must never fall back to a stale JWT branch.
     private func fetchAccessibleBranches() async throws -> [Restaurant] {
-        do {
-            let branches: [AccessibleBranchRecord] = try await client
-                .rpc("get_accessible_branches_for_current_user")
-                .execute()
-                .value
-
-            let mappedBranches = branches
-                .map { $0.toRestaurant() }
-                .sorted { lhs, rhs in
-                    let lhsName = (lhs.name ?? lhs.subdomain).localizedLowercase
-                    let rhsName = (rhs.name ?? rhs.subdomain).localizedLowercase
-                    return lhsName < rhsName
-                }
-
-            if !mappedBranches.isEmpty {
-                return mappedBranches
-            }
-        } catch {
-            print("Failed to fetch accessible branches via RPC: \(error.localizedDescription)")
-        }
-
-        guard let restaurantIdToLoad = restaurantIdFromToken else {
-            throw AuthError.noRestaurantAssociated
-        }
-
-        do {
-            let branch = try await fetchBranchWithFallback(restaurantId: restaurantIdToLoad)
-            return [branch]
-        } catch {
-            throw SupabaseManagerError.fetchError("Failed to load branch data.")
-        }
-    }
-
-    private func fetchBranchWithFallback(restaurantId: String) async throws -> Restaurant {
-        do {
-            // Preferred query: include organization public subdomain when policy/shape allows it.
-            return try await client
-                .from("restaurants")
-                .select("*, organization_restaurants(owner_organizations(public_subdomain))")
-                .eq("id", value: restaurantId)
-                .single()
-                .execute()
-                .value
-        } catch {
-            print("Falling back to base branch fetch: \(error.localizedDescription)")
-
-            // Keep login reliable even if nested organization relations are not readable
-            // for the current role or decode differently than expected.
-            return try await client
-                .from("restaurants")
-                .select("*")
-                .eq("id", value: restaurantId)
-                .single()
-                .execute()
-                .value
+        let branches: [AccessibleBranchRecord] = try await client
+            .rpc("get_accessible_branches_for_current_user")
+            .execute()
+            .value
+        return branches.map { $0.toRestaurant() }.sorted { lhs, rhs in
+            let lhsName = (lhs.name ?? lhs.subdomain).localizedLowercase
+            let rhsName = (rhs.name ?? rhs.subdomain).localizedLowercase
+            return lhsName < rhsName
         }
     }
 
     /// Switches the active branch without signing out.
     @MainActor
-    func selectBranch(_ branch: Restaurant) {
+    func selectBranch(_ requested: Restaurant) {
+        guard isAuthenticated,
+              let branch = accessibleBranches.first(where: { $0.id == requested.id }) else { return }
         applyActiveRestaurantContext(branch.id)
         currentRestaurant = branch
         needsBranchSelection = false
@@ -332,37 +280,9 @@ class SupabaseManager: ObservableObject {
         isAuthenticated = false
         needsBranchSelection = false
         userRole = nil
-        restaurantIdFromToken = nil
         // Clear cache when auth fails
         clearCache()
-        clearPersistedCurrentRestaurant()
         clearSavedBranchId()
-    }
-
-    private func loadPersistedCurrentRestaurant() {
-        guard let data = UserDefaults.standard.data(forKey: persistedCurrentRestaurantKey),
-              let restaurant = try? JSONDecoder().decode(Restaurant.self, from: data) else {
-            return
-        }
-
-        currentRestaurant = restaurant
-    }
-
-    private func persistCurrentRestaurant() {
-        guard let currentRestaurant else {
-            clearPersistedCurrentRestaurant()
-            return
-        }
-
-        guard let data = try? JSONEncoder().encode(currentRestaurant) else {
-            return
-        }
-
-        UserDefaults.standard.set(data, forKey: persistedCurrentRestaurantKey)
-    }
-
-    private func clearPersistedCurrentRestaurant() {
-        UserDefaults.standard.removeObject(forKey: persistedCurrentRestaurantKey)
     }
 
     private func applyActiveRestaurantContext(_ restaurantId: String?) {

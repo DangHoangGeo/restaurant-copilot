@@ -404,6 +404,7 @@ export async function getAccessibleRestaurantIds(
   const { data, error } = await supabase
     .from("organization_member_shop_scopes")
     .select("restaurant_id")
+    .eq("organization_id", orgId)
     .eq("member_id", memberId);
 
   if (error || !data) return [];
@@ -422,7 +423,7 @@ export async function getMemberPermissionOverrides(
     .eq("member_id", memberId);
 
   const map = new Map<OrgPermission, boolean>();
-  if (error || !data) return map;
+  if (error || !data) throw new Error("Could not verify permission overrides");
 
   for (const row of data as { permission: OrgPermission; granted: boolean }[]) {
     map.set(row.permission, row.granted);

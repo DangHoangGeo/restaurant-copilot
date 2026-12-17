@@ -42,7 +42,8 @@ export const getCachedUser = cache(async (): Promise<AuthUser | null> => {
       )
       .eq("id", supabaseUser.id);
 
-    if (userRecordError || !userRecords || userRecords.length === 0) {
+    if (userRecordError) return null;
+    if (!userRecords?.length) {
       const { data: platformAdmin } = await supabaseAdmin
         .from("platform_admins")
         .select("id")
@@ -65,9 +66,9 @@ export const getCachedUser = cache(async (): Promise<AuthUser | null> => {
       return {
         userId: supabaseUser.id,
         email: supabaseUser.email,
-        restaurantId: supabaseUser.app_metadata?.restaurant_id || null,
+        restaurantId: null,
         subdomain: null,
-        role: supabaseUser.app_metadata?.role || null,
+        role: null,
         restaurantSettings: null,
         organization: null,
       };
@@ -106,9 +107,7 @@ export const getCachedUser = cache(async (): Promise<AuthUser | null> => {
     } | null;
 
     let restaurantId: string | null =
-      userRecord?.restaurant_id ??
-      supabaseUser.app_metadata?.restaurant_id ??
-      null;
+      userRecord.restaurant_id ?? null;
     let subdomain: string | null =
       (primaryRestaurant as RestaurantRow)?.subdomain ?? null;
     let organization: AuthUser["organization"] = null;
@@ -120,7 +119,7 @@ export const getCachedUser = cache(async (): Promise<AuthUser | null> => {
 
     // Resolve the first active organization membership once per request so
     // branch access and branch-scoped authorization can share the same source.
-    const { data: organizationMembers } = await supabase
+    const { data: organizationMembers, error: membershipError } = await supabase
       .from("organization_members")
       .select("id, organization_id, role, shop_scope")
       .eq("user_id", supabaseUser.id)
@@ -128,6 +127,7 @@ export const getCachedUser = cache(async (): Promise<AuthUser | null> => {
       .order("created_at", { ascending: true })
       .limit(1);
 
+    if (membershipError) return null;
     const organizationMember = organizationMembers?.[0] as
       | {
           id: string;
@@ -147,13 +147,15 @@ export const getCachedUser = cache(async (): Promise<AuthUser | null> => {
           : supabase
               .from("organization_member_shop_scopes")
               .select("restaurant_id")
-              .eq("member_id", organizationMember.id),
+              .eq("member_id", organizationMember.id)
+              .eq("organization_id", organizationMember.organization_id),
         supabase
           .from("organization_member_permissions")
           .select("permission, granted")
           .eq("member_id", organizationMember.id),
       ]);
 
+      if (scopeResult.error || permissionResult.error) return null;
       const accessibleRestaurantIds =
         scopeResult.data?.map(
           (row: { restaurant_id: string }) => row.restaurant_id,
@@ -176,11 +178,15 @@ export const getCachedUser = cache(async (): Promise<AuthUser | null> => {
       };
     }
 
+    if (organization && restaurantId && !organization.accessibleRestaurantIds.includes(restaurantId)) {
+      restaurantId = null;
+    }
+
     // ── Approval / suspension guard for owner accounts ────────────────────────
     // Owner APIs rely on a valid restaurantId to enforce RLS. If the restaurant
     // is not yet verified, has been deactivated, or is suspended, nulling out
     // restaurantId prevents those APIs from proceeding without a hard sign-out.
-    const role = userRecord?.role ?? supabaseUser.app_metadata?.role ?? null;
+    const role = userRecord.role ?? null;
     if (role === "owner" && primaryRestaurant) {
       const row = primaryRestaurant as RestaurantRow & {
         is_verified: boolean;
@@ -212,17 +218,22 @@ export const getCachedUser = cache(async (): Promise<AuthUser | null> => {
       const { data: activeBranchRow } = await supabaseAdmin
         .from("restaurants")
         .select(
-          "id, name, logo_url, subdomain, branch_code, brand_color, default_language, onboarded, owner_photo_url, owner_story_en, owner_story_ja, owner_story_vi",
+          "id, name, logo_url, subdomain, branch_code, brand_color, default_language, onboarded, owner_photo_url, owner_story_en, owner_story_ja, owner_story_vi, is_active, is_verified, suspended_at",
         )
         .eq("id", activeBranchCookie)
         .single();
-      subdomain = activeBranchRow?.subdomain ?? null;
+      if (!activeBranchRow || !activeBranchRow.is_active || !activeBranchRow.is_verified || activeBranchRow.suspended_at) {
+        return null;
+      }
+      subdomain = activeBranchRow.subdomain;
       restaurantSettings = activeBranchRow
         ? buildRestaurantSettings(activeBranchRow as RestaurantRow)
         : null;
     }
-    // If validation fails (access revoked, stale cookie), fall through to
-    // the base restaurantId — the stale cookie is silently ignored.
+    if (!restaurantId) {
+      restaurantSettings = null;
+      subdomain = null;
+    }
 
     if (restaurantId && restaurantSettings) {
       const { data: orgLink } = await supabaseAdmin
@@ -246,21 +257,13 @@ export const getCachedUser = cache(async (): Promise<AuthUser | null> => {
       email: supabaseUser.email,
       restaurantId,
       subdomain,
-      role: userRecord?.role ?? supabaseUser.app_metadata?.role ?? null,
+      role: userRecord.role ?? null,
       restaurantSettings,
       organization,
     };
-  } catch (error) {
-    console.error("Error in getCachedUser:", error);
-    return {
-      userId: supabaseUser.id,
-      email: supabaseUser.email,
-      restaurantId: supabaseUser.app_metadata?.restaurant_id || null,
-      subdomain: null,
-      role: supabaseUser.app_metadata?.role || null,
-      restaurantSettings: null,
-      organization: null,
-    };
+  } catch {
+    console.error("Could not verify current branch access");
+    return null;
   }
 });
 

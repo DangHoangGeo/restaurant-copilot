@@ -29,7 +29,7 @@ CREATE POLICY "Org members can view pending invites" ON public.organization_pend
 
 CREATE POLICY "Org members can view permissions in their organization" ON public.organization_member_permissions FOR SELECT USING (public.is_org_member(organization_id));
 
-CREATE POLICY "Org members can view restaurants in their organization" ON public.organization_restaurants FOR SELECT USING (public.is_org_member(organization_id));
+CREATE POLICY "Org members can view restaurants in their organization" ON public.organization_restaurants FOR SELECT USING (public.is_org_member_for_restaurant(restaurant_id));
 
 CREATE POLICY "Org members can view role pay rates in their organization" ON public.organization_role_pay_rates FOR SELECT USING (public.is_org_member(organization_id));
 
@@ -52,3 +52,13 @@ ALTER TABLE public.organization_restaurants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.organization_role_pay_rates ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.owner_organizations ENABLE ROW LEVEL SECURITY;
+
+-- Even a stale scope row must refer to a current branch of this organization.
+CREATE POLICY valid_shop_scope_link ON public.organization_member_shop_scopes
+  AS RESTRICTIVE FOR SELECT TO authenticated USING (
+    EXISTS (
+      SELECT FROM public.organization_restaurants r
+      WHERE r.organization_id = organization_member_shop_scopes.organization_id
+        AND r.restaurant_id = organization_member_shop_scopes.restaurant_id
+    )
+  );

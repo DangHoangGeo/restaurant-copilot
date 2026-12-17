@@ -51,6 +51,14 @@ final class SupabaseBranchContextTests: XCTestCase {
         XCTAssertFalse(selection.needsBranchSelection)
     }
 
+    func testRevokedSavedBranchCannotRestoreContext() {
+        let selection = SupabaseManager.resolveBranchSelection(
+            branches: [], requestedBranchCode: nil, savedBranchId: "revoked"
+        )
+        XCTAssertNil(selection.selectedBranch)
+        XCTAssertTrue(SupabaseManager.activeRestaurantHeaders(activeRestaurantId: nil).isEmpty)
+    }
+
     func testActiveRestaurantHeadersIncludeSelectedBranchContext() {
         let headers = SupabaseManager.activeRestaurantHeaders(
             activeRestaurantId: "11111111-1111-1111-1111-111111111111"
