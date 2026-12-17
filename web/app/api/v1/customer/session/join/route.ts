@@ -1,3 +1,4 @@
+import { grantGuestAccess } from "@/lib/server/guest-access";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -78,14 +79,14 @@ export async function POST(req: NextRequest) {
       }, { status: 401 });
     }
 
-    return NextResponse.json({
+    return grantGuestAccess(NextResponse.json({
       success: true,
       sessionId: order.session_id,
       tableId: order.table_id,
       tableNumber: getTableName(order.tables),
       guestCount: order.guest_count,
       canAddItems: isCustomerSessionActiveStatus(order.status),
-    });
+    }), restaurantId, order.session_id);
 
   } catch (error) {
     console.error("Session join error:", error);

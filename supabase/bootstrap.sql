@@ -55,6 +55,7 @@
 \i 'supabase/sql/50_finance_billing/grants.sql'
 \i 'supabase/sql/60_platform_admin_support/grants.sql'
 
+\i 'supabase/sql/10_branch_core/order_signals.sql'
 \i 'supabase/sql/70_storage/storage.sql'
 \i 'supabase/sql/10_branch_core/bootstrap_partitions.sql'
 \echo 'Supabase foundation bootstrap complete'

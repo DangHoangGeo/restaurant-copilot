@@ -7,6 +7,8 @@ import { clientLogger } from "./client-logger";
 import { logger } from "./logger";
 import { verifyRecaptchaToken } from "./utils/captcha";
 
+jest.mock("@/lib/server/guest-access", () => ({ requireGuestAccess: () => null }));
+
 jest.mock("./supabaseAdmin", () => ({
   supabaseAdmin: {
     from: (table: string) =>

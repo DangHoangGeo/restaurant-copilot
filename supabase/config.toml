@@ -15,3 +15,7 @@ verify_jwt = false
 verify_jwt = false
 # External scheduler (UTC), see docs/foundation/08_supabase_release_pipeline.md
 # schedule = "0 3 15 * *"
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true

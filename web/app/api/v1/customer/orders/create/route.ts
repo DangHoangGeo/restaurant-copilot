@@ -1,3 +1,4 @@
+import { requireGuestAccess } from "@/lib/server/guest-access";
 import { NextRequest, NextResponse } from "next/server";
 import { diagnosticMetadata } from "@/lib/log-context";
 import { randomUUID } from "node:crypto";
@@ -57,6 +58,8 @@ export async function POST(req: NextRequest) {
     }
 
     const { sessionId, items, restaurantId } = parse.data;
+    const denied = requireGuestAccess(req, restaurantId, sessionId);
+    if (denied) return denied;
     const orderRow = await getCustomerSessionOrder({ sessionId, restaurantId });
     if (!orderRow || !isCustomerSessionActiveStatus(orderRow.status)) {
       return NextResponse.json({ success: false, error: "Invalid or expired session" }, { status: 400 });

@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
+const extra = process.argv.includes('--boundaries') ? await import('./pilot_boundaries.mjs') : null;
 const api = 'http://127.0.0.1:55431';
 const app = 'http://127.0.0.1:3146/api/v1/';
 assert.equal(process.env.API_URL, api);
@@ -63,6 +64,13 @@ async function login(role) {
   const session = await response.json();
   const cookie = 'sb-127-auth-token=base64-' + Buffer.from(JSON.stringify(session)).toString('base64url');
   return {
+    client: extra?.sessionClient(api, apikey, session),
+    async logout() {
+      const res = await fetch(api + '/auth/v1/logout?scope=local', {
+        method: 'POST', headers: { apikey, Authorization: 'Bearer ' + session.access_token },
+      });
+      assert.ok(res.ok, 'staff sign-out');
+    },
     async web(path, status, branch, switchTo) {
       const res = await fetch(app + path, {
         method: switchTo ? 'PUT' : 'GET',
@@ -107,8 +115,11 @@ await staff.orders(a, 2);
 await staff.orders(b, 0);
 await staff.web(settings, 403, a);
 await staff.web(exportPath, 403, a);
+await extra?.checkStorage({ founder, manager, staff, sql, a, b, c });
+const verifyRevocation = await extra?.watchOrders({ manager, staff, founder, sql, a, b });
 const revoked = await login('founder_operations');
 sql("UPDATE public.organization_members SET is_active=false WHERE role='branch_general_manager'");
+await verifyRevocation?.();
 for (const actor of [manager, revoked]) {
   await actor.orders(a, 0);
   await actor.web(active, 401, a);
@@ -116,4 +127,6 @@ for (const actor of [manager, revoked]) {
   await actor.web(exportPath, 403, a);
 }
 assert.equal((await fetch(app + active, { headers: { cookie: 'x-coorder-active-branch=' + a } })).status, 401);
+await extra?.checkGuests({ sql, app, a, b });
+await extra?.checkPlatform({ api, apikey, password, sql });
 console.log('B2 signed-in branch, legacy settings, export, direct order and revocation checks passed');

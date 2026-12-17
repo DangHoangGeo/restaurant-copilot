@@ -1,3 +1,4 @@
+import { requireGuestAccess } from "@/lib/server/guest-access";
 // POST /api/v1/customer/promotions/apply
 //
 // Apply a promo code to an open order.
@@ -8,7 +9,7 @@
 // Body: { code, order_id, session_id, restaurant_id, currency? }
 // Returns: { success, discount_amount, promotion_code }
 //
-// No authentication required; session_id acts as the customer credential.
+// Require the current party cookie before applying the promotion.
 
 import { NextRequest, NextResponse } from 'next/server';
 import { ApplyPromoSchema } from '@/lib/server/promotions/schemas';
@@ -39,6 +40,8 @@ export async function POST(req: NextRequest) {
   const { restaurant_id, order_id, session_id, code, currency } = parsed.data;
 
   try {
+    const denied = requireGuestAccess(req, restaurant_id, session_id);
+    if (denied) return denied;
     const result = await applyPromo({
       restaurantId: restaurant_id,
       orderId:      order_id,

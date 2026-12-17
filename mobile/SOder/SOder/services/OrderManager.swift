@@ -61,6 +61,12 @@ class OrderManager: ObservableObject {
     @Published var localDraftOrders: [String: Order] = [:] // Local draft orders not yet saved to database
     
     private var realtimeChannel: RealtimeChannelV2?
+    private var signalTask: Task<Void, Never>?
+    private var joinTask: Task<Void, Never>?
+    private var statusTask: Task<Void, Never>?
+    private var subscriptionGeneration = UUID()
+    private var displayedBranchId: String?
+    private var activeFetch = UUID()
     private var cancellables = Set<AnyCancellable>()
 
     // Placeholder types for MenuItemSize and Topping, assuming they exist elsewhere
@@ -138,7 +144,9 @@ class OrderManager: ObservableObject {
     }
     
     deinit {
-        //realtimeChannel?.unsubscribe()
+        joinTask?.cancel()
+        signalTask?.cancel()
+        statusTask?.cancel()
         cancellables.removeAll()
     }
 
@@ -811,7 +819,10 @@ class OrderManager: ObservableObject {
     
     @MainActor
     private func onAuthenticationSuccess() async {
-        print("Authentication successful - setting up OrderManager")
+        if displayedBranchId != supabaseManager.currentRestaurantId {
+            clearBranchState()
+            displayedBranchId = supabaseManager.currentRestaurantId
+        }
         await setupRealtimeSubscription()
         await fetchActiveOrders()
     }
@@ -819,10 +830,20 @@ class OrderManager: ObservableObject {
     @MainActor
     private func onAuthenticationLost() async {
         print("Authentication lost - cleaning up OrderManager")
-        await cleanupRealtimeSubscription()
-        orders = []
+        clearBranchState()
         errorMessage = "error_not_authenticated".localized
-        isRealtimeConnected = false
+        await cleanupRealtimeSubscription()
+    }
+
+    @MainActor
+    private func clearBranchState() {
+        displayedBranchId = nil
+        orders = []
+        allOrders = []
+        currentDraftOrder = nil
+        localDraftOrders.removeAll()
+        newOrderIds.removeAll()
+        isLoading = false
     }
     
     // MARK: - Fetch Orders
@@ -840,6 +861,9 @@ class OrderManager: ObservableObject {
             return
         }
         
+        let generation = subscriptionGeneration
+        let fetch = UUID()
+        activeFetch = fetch
         isLoading = true
         errorMessage = nil
         
@@ -870,13 +894,16 @@ class OrderManager: ObservableObject {
                 .execute()
                 .value
 
-            self.orders = try await hydrateOrderItemToppings(
+            let refreshed = try await hydrateOrderItemToppings(
                 in: response.map { $0.toOrder() },
                 restaurantId: restaurantId
             )
+            guard fetch == activeFetch, generation == subscriptionGeneration, restaurantId == supabaseManager.currentRestaurantId else { return }
+            self.orders = refreshed
             print("Fetched \(orders.count) active orders in a single query")
             
         } catch {
+            guard fetch == activeFetch, generation == subscriptionGeneration else { return }
             print("Error fetching active orders: \(error)")
             errorMessage = "error_fetch_active_orders".localized
         }
@@ -899,6 +926,7 @@ class OrderManager: ObservableObject {
             return
         }
         
+        let generation = subscriptionGeneration
         isLoading = true
         errorMessage = nil
         
@@ -927,13 +955,16 @@ class OrderManager: ObservableObject {
                 .execute()
                 .value
             
-            self.allOrders = try await hydrateOrderItemToppings(
+            let refreshed = try await hydrateOrderItemToppings(
                 in: response.map { $0.toOrder() },
                 restaurantId: restaurantId
             )
+            guard generation == subscriptionGeneration, restaurantId == supabaseManager.currentRestaurantId else { return }
+            self.allOrders = refreshed
             print("Fetched \(allOrders.count) total orders")
             
         } catch {
+            guard generation == subscriptionGeneration else { return }
             print("Error fetching all orders: \(error)")
             errorMessage = "error_fetch_all_orders".localized
         }
@@ -1358,122 +1389,61 @@ class OrderManager: ObservableObject {
     }
     
     // MARK: - Realtime Subscription Management
+    @MainActor
     private func setupRealtimeSubscription() async {
-        // Clean up any existing subscription first
         await cleanupRealtimeSubscription()
-        
-        guard supabaseManager.isAuthenticated else {
-            print("Cannot setup realtime subscription - user not authenticated")
-            return
-        }
-        
-        guard let restaurantId = supabaseManager.currentRestaurantId else {
-            print("Cannot setup realtime subscription - no restaurant ID")
-            return
-        }
-        
-        print("Setting up realtime subscription for restaurant: \(restaurantId)")
-        
-        realtimeChannel = supabaseManager.client.realtimeV2.channel("orders-\(restaurantId)")
-        
-        // Listen for order insertions
-        if let ordersInsertion = realtimeChannel?.postgresChange(
-            InsertAction.self,
-            schema: "public",
-            table: "orders",
-            filter: "restaurant_id=eq.\(restaurantId)"
-        ) {
-            Task { [weak self] in
-                for await _ in ordersInsertion {
-                    print("New order inserted via realtime")
-                    await MainActor.run {
-                        Task { @MainActor in
-                            await self?.handleOrderChange()
-                        }
-                    }
+        guard supabaseManager.isAuthenticated, realtimeChannel == nil,
+              let restaurantId = supabaseManager.currentRestaurantId else { return }
+        let generation = subscriptionGeneration
+        let channel = supabaseManager.client.realtimeV2.channel("orders-\(restaurantId)")
+        realtimeChannel = channel
+        let changes = channel.postgresChange(
+            AnyAction.self, schema: "public", table: "order_refresh_signals",
+            filter: .eq("restaurant_id", value: restaurantId)
+        )
+        let statuses = channel.statusChange
+        statusTask = Task { @MainActor [weak self] in
+            for await status in statuses {
+                guard let self, !Task.isCancelled, self.subscriptionGeneration == generation else { return }
+                self.isRealtimeConnected = status == .subscribed
+                if status == .subscribed {
+                    await self.fetchActiveOrders()
                 }
             }
         }
-        // Listen for order updates
-        if let ordersUpdate = realtimeChannel?.postgresChange(
-            UpdateAction.self,
-            schema: "public",
-            table: "orders",
-            filter: "restaurant_id=eq.\(restaurantId)"
-        ) {
-            Task { [weak self] in
-                for await _ in ordersUpdate {
-                    print("Order updated via realtime")
-                    await MainActor.run {
-                        Task { @MainActor in
-                            await self?.handleOrderChange()
-                        }
-                    }
-                }
+        signalTask = Task { @MainActor [weak self] in
+            for await _ in changes {
+                guard let self, !Task.isCancelled, self.subscriptionGeneration == generation,
+                      self.supabaseManager.currentRestaurantId == restaurantId else { return }
+                await self.handleOrderChange()
             }
         }
-        // Listen for order item updates
-        if let orderItemsUpdate = realtimeChannel?.postgresChange(
-            UpdateAction.self,
-            schema: "public",
-            table: "order_items",
-            filter: "restaurant_id=eq.\(restaurantId)"
-        ) {
-            Task { [weak self] in
-                for await _ in orderItemsUpdate {
-                    print("Order item updated via realtime")
-                    await MainActor.run {
-                        Task { @MainActor in
-                            await self?.handleOrderItemChange()
-                        }
-                    }
-                }
-            }
-        }
-        if let orderItemsInsertion = realtimeChannel?.postgresChange(
-            InsertAction.self,
-            schema: "public",
-            table: "order_items",
-            filter: "restaurant_id=eq.\(restaurantId)"
-        ) {
-            Task { [weak self] in
-                for await _ in orderItemsInsertion {
-                    print("Order item inserted via realtime")
-                    await MainActor.run {
-                        Task { @MainActor in
-                            await self?.handleOrderItemChange()
-                        }
-                    }
-                }
-            }
-        }
-        // Listen for subscription status
-        if let channel = realtimeChannel {
-            Task { [weak self] in
-                await channel.subscribe()
-                await MainActor.run {
-                    self?.isRealtimeConnected = true
-                }
-            }
+        // Joining can retry indefinitely. Never block the initial order fetch.
+        joinTask = Task {
+            guard !Task.isCancelled else { return }
+            await channel.subscribe()
         }
     }
-    
+
+    @MainActor
     private func cleanupRealtimeSubscription() async {
-        if let channel = realtimeChannel {
-            await channel.unsubscribe()
-            realtimeChannel = nil
-            print("Cleaned up realtime subscription")
-        }
-        await MainActor.run {
-            isRealtimeConnected = false
-        }
+        subscriptionGeneration = UUID()
+        joinTask?.cancel()
+        signalTask?.cancel()
+        statusTask?.cancel()
+        let previous = realtimeChannel
+        realtimeChannel = nil
+        isRealtimeConnected = false
+        await previous?.unsubscribe()
     }
-    
+
     @MainActor
     private func handleOrderChange() async {
+        let generation = subscriptionGeneration
         let previousOrders = orders
         print("📋 Order change detected: previous=\(previousOrders.count), fetching fresh data...")
         await fetchActiveOrders()
+        guard !Task.isCancelled, generation == subscriptionGeneration else { return }
         print("📋 After fetch: current=\(orders.count)")
         
         let canAutoPrint = hasKitchenPrinter()
@@ -1515,17 +1485,7 @@ class OrderManager: ObservableObject {
         } else {
             print("📋 Order count decreased (completed/canceled orders?)")
         }
-    }
-    
-    @MainActor
-    private func handleOrderItemChange() async {
-        let previousOrders = orders
-        
-        // Refresh orders when order items change
-        await fetchActiveOrders()
-        
-        // Check for items changing to "ready" status for auto-printing
-        if autoPrintingEnabled && hasKitchenPrinter() {
+        if generation == subscriptionGeneration && autoPrintingEnabled && canAutoPrint {
             await autoPrintReadyItems(previousOrders: previousOrders)
         }
     }
@@ -1563,6 +1523,7 @@ class OrderManager: ObservableObject {
     @MainActor
     func reconnectRealtime() async {
         await setupRealtimeSubscription()
+        await fetchActiveOrders()
     }
 
     private func triggerFeedback() {

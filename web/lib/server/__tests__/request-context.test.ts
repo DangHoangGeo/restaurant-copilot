@@ -26,7 +26,9 @@ function setup(data: unknown, error: unknown = null) {
   };
   jest.mocked(createClient).mockResolvedValue({
     auth: { getUser: async () => ({ data: { user }, error: null }) },
-    from: () => query,
+    from: (table: string) => table === "platform_admins"
+      ? { ...query, maybeSingle: async () => ({ data: null, error: null }) }
+      : query,
   } as never);
   jest.mocked(supabaseAdmin.from).mockReturnValue({
     ...query,

@@ -104,59 +104,39 @@ export async function POST(req: NextRequest) {
     const { data: platformAdmin, error: platformAdminError } =
       await supabaseAdmin
         .from("platform_admins")
-        .select("id")
+        .select("id, mfa_factor_id")
         .eq("user_id", data.user.id)
         .eq("is_active", true)
         .maybeSingle();
 
     if (platformAdminError) {
-      await logEvent({
-        level: "ERROR",
-        endpoint: "/api/v1/auth/login",
-        message: `Failed to query platform admin access: ${platformAdminError.message}`,
-        metadata: { ip, userId: data.user.id },
-      });
+      return NextResponse.json({ error: "Access check unavailable" }, { status: 503 });
     }
 
     if (platformAdmin) {
-      const locale = resolveLocaleFromRequest(req);
-      if (!data.session?.access_token || !data.session?.refresh_token) {
-        return new Response("Authentication failed: No session data", {
-          status: 401,
-        });
+      const factor = data.user.factors?.find((item) =>
+        item.id === platformAdmin.mfa_factor_id &&
+        item.factor_type === "totp" && item.status === "verified"
+      );
+      if (!factor || !data.session) {
+        await loginClient.auth.signOut({ scope: "local" });
+        return NextResponse.json({ error: "Verified platform authenticator required" }, { status: 403 });
       }
-
-      const sessionError = await persistSupabaseSession({
+      const locale = resolveLocaleFromRequest(req);
+      const pending = await createPendingTwoFactorSessionToken({
+        userId: data.user.id,
+        restaurantId: null,
+        platformFactorId: factor.id,
         accessToken: data.session.access_token,
         refreshToken: data.session.refresh_token,
-      });
-
-      if (sessionError) {
-        await logEvent({
-          level: "ERROR",
-          endpoint: "/api/v1/auth/login",
-          message: `Failed to persist platform admin session: ${sessionError}`,
-          metadata: { ip, userId: data.user.id },
-        });
-        return new Response("Failed to establish session", { status: 500 });
-      }
-
-      await logEvent({
-        level: "INFO",
-        endpoint: "/api/v1/auth/login",
-        message: "Platform admin login successful",
-        metadata: {
-          ip,
-          userId: data.user.id,
-          platformAdminId: platformAdmin.id,
-        },
-      });
-
-      return NextResponse.json({
-        message: "Login successful",
-        role: "platform_admin",
         redirectUrl: buildPlatformRedirectUrl(req, locale),
       });
+      const response = NextResponse.json({
+        twoFactorRequired: true,
+        redirectUrl: `/${locale}/two-factor`,
+      });
+      setPendingTwoFactorSessionCookie(response, pending);
+      return response;
     }
 
     // Fetch user's restaurant_id and subdomain

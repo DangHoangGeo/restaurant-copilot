@@ -1,3 +1,4 @@
+import { grantGuestAccess, requireGuestAccess } from "@/lib/server/guest-access";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { z } from "zod";
@@ -60,12 +61,16 @@ export async function POST(req: NextRequest) {
       tableId,
       guestCount: guests,
     });
+    if (!orderSession.createdNew) {
+      const denied = requireGuestAccess(req, restaurantId, orderSession.session_id);
+      if (denied) return denied;
+    }
     const sessionCode = createCustomerSessionCode(
       orderSession.session_id,
       restaurantId,
     );
 
-    return NextResponse.json({
+    return grantGuestAccess(NextResponse.json({
       success: true,
       sessionId: orderSession.session_id,
       tableNumber: table.name,
@@ -74,7 +79,7 @@ export async function POST(req: NextRequest) {
       guestCount: orderSession.guest_count,
       sessionCode,
       passcode: sessionCode,
-    });
+    }), restaurantId, orderSession.session_id);
   } catch (error) {
     console.error("Session creation error:", error);
     return NextResponse.json({ success: false, error: "Internal server error" }, { status: 500 });

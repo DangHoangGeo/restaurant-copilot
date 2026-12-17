@@ -1,4 +1,5 @@
 import XCTest
+import Supabase
 @testable import SOder
 
 final class SupabaseBranchContextTests: XCTestCase {
@@ -81,6 +82,61 @@ final class SupabaseBranchContextTests: XCTestCase {
 
         XCTAssertEqual(restaurant.companyPublicSubdomain, "pho-group")
     }
+
+    #if targetEnvironment(simulator)
+    // Opt in only on the isolated B2 fixture. Never use the app's configured host.
+    func testLocalPilotStaffOrderIsolation() async throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let key = env["B2_ANON_KEY"] else {
+            throw XCTSkip("Requires the disposable local B2 stack")
+        }
+        let email = try XCTUnwrap(env["B2_STAFF_EMAIL"])
+        guard email.hasSuffix("@example.invalid") else {
+            XCTFail("Synthetic accounts only")
+            return
+        }
+        let password = try XCTUnwrap(env["B2_STAFF_PASSWORD"])
+        let a = try XCTUnwrap(env["B2_BRANCH_A"])
+        let b = try XCTUnwrap(env["B2_BRANCH_B"])
+        let ticket = try XCTUnwrap(env["B2_TICKET_A"])
+        let sibling = try XCTUnwrap(env["B2_TICKET_B"])
+        struct Row: Decodable {
+            let id: String
+            let restaurant_id: String
+            let guest_count: Int
+        }
+        for branch in [a, b] {
+            let client = SupabaseClient(
+                supabaseURL: URL(string: "http://127.0.0.1:55431")!,
+                supabaseKey: key,
+                options: SupabaseClientOptions(
+                    auth: .init(storageKey: "pilot-" + UUID().uuidString),
+                    global: .init(headers: SupabaseManager.activeRestaurantHeaders(activeRestaurantId: branch))
+                )
+            )
+            try await client.auth.signIn(email: email, password: password)
+            let rows: [Row] = try await client.from("orders")
+                .select("id,restaurant_id,guest_count").execute().value
+            if branch == a {
+                let original = try XCTUnwrap(rows.first { $0.id == ticket })
+                XCTAssertTrue(rows.allSatisfy { $0.restaurant_id == a })
+                let updated: [Row] = try await client.from("orders")
+                    .update(["guest_count": 6]).eq("id", value: ticket)
+                    .select("id,restaurant_id,guest_count").execute().value
+                XCTAssertEqual(updated.first?.guest_count, 6)
+                try await client.from("orders").update(["guest_count": original.guest_count])
+                    .eq("id", value: ticket).execute()
+            } else {
+                XCTAssertTrue(rows.isEmpty)
+            }
+            let denied: [Row] = try await client.from("orders")
+                .update(["guest_count": 7]).eq("id", value: sibling)
+                .select("id,restaurant_id,guest_count").execute().value
+            XCTAssertTrue(denied.isEmpty)
+            try await client.auth.signOut(scope: .local)
+        }
+    }
+    #endif
 
     private func makeRestaurant(
         id: String,

@@ -21,15 +21,19 @@ CREATE FUNCTION pg_temp.expect(ok boolean, scenario text) RETURNS void LANGUAGE 
 BEGIN
   IF ok IS DISTINCT FROM true THEN RAISE EXCEPTION 'Access failed: %', scenario; END IF;
 END $$;
+-- Use synthetic session rows in this rollback-only fixture.
+INSERT INTO auth.sessions(id,user_id)
+SELECT id,id FROM auth.users WHERE id IN (:'founder',:'manager',:'staff',:'revoked');
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claims = '{}';
 SET LOCAL request.jwt.claim.sub = :'revoked';
-SELECT set_config('request.jwt.claims',json_build_object('sub',:'revoked','restaurant_id',:'a')::text,true) IS NOT NULL;
+SELECT set_config('request.jwt.claims',json_build_object('sub',:'revoked','session_id',:'revoked','restaurant_id',:'a')::text,true) IS NOT NULL;
 SELECT pg_temp.expect(public.get_user_restaurant_id() IS NULL AND NOT EXISTS(SELECT FROM public.orders)
   AND NOT EXISTS(SELECT FROM public.get_accessible_branches_for_current_user()),'revoked with stale token and profile');
 
 SET LOCAL request.jwt.claims = '{}';
 SET LOCAL request.jwt.claim.sub = :'founder';
+SELECT set_config('request.jwt.claims',json_build_object('sub',:'founder','session_id',:'founder')::text,true) IS NOT NULL;
 SELECT pg_temp.expect((SELECT count(*)=2 FROM public.get_accessible_branches_for_current_user()),'founder A+B');
 SELECT set_config('request.headers',json_build_object('x-soder-active-restaurant-id',:'b')::text,true) IS NOT NULL;
 SELECT pg_temp.expect(public.get_user_restaurant_id()=:'b' AND NOT EXISTS(SELECT FROM public.orders),'switch A to B');
@@ -37,6 +41,7 @@ SELECT set_config('request.headers',json_build_object('x-soder-active-restaurant
 SELECT pg_temp.expect(public.get_user_restaurant_id() IS NULL,'founder denied C');
 
 SET LOCAL request.jwt.claim.sub = :'manager';
+SELECT set_config('request.jwt.claims',json_build_object('sub',:'manager','session_id',:'manager')::text,true) IS NOT NULL;
 SELECT set_config('request.headers',json_build_object('x-soder-active-restaurant-id',:'b')::text,true) IS NOT NULL;
 SELECT pg_temp.expect(public.get_user_restaurant_id() IS NULL AND
   NOT public.user_has_restaurant_role(:'b',ARRAY['manager']) AND
@@ -55,6 +60,7 @@ WITH changed AS (UPDATE public.orders SET guest_count=3 RETURNING id)
 SELECT pg_temp.expect(count(*)=0 AND NOT EXISTS(SELECT FROM storage.objects),'same session revoked') FROM changed;
 
 SET LOCAL request.jwt.claim.sub = :'staff';
+SELECT set_config('request.jwt.claims',json_build_object('sub',:'staff','session_id',:'staff')::text,true) IS NOT NULL;
 SELECT pg_temp.expect((SELECT count(*)=2 FROM public.orders) AND NOT EXISTS(SELECT FROM public.owner_organizations),'employee A only');
 SELECT pg_temp.expect(NOT has_column_privilege('public.users','two_factor_secret','SELECT'),'MFA secret hidden');
 WITH changed AS (UPDATE public.users SET name='Pilot staff' WHERE id=auth.uid() RETURNING id)
@@ -71,6 +77,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.expect(NOT EXISTS(SELECT FROM public.orders),'disabled employee');
 RESET ROLE;
 SET LOCAL request.jwt.claim.sub = '';
+SET LOCAL request.jwt.claims = '{}';
 SET LOCAL request.headers = '{}';
 SET LOCAL app.current_restaurant_id = :'a';
 SET LOCAL app.current_session_id = :'party';

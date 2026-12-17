@@ -1,5 +1,7 @@
 /** @jest-environment node */
 
+jest.mock("@/lib/server/guest-access", () => ({ requireGuestAccess: () => null }));
+
 jest.mock("@/lib/server/customer-session", () => ({
   appendItemsToCustomerSession: jest.fn(),
   getCustomerSessionOrder: jest.fn(),

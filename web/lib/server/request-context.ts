@@ -44,7 +44,7 @@ export const getCachedUser = cache(async (): Promise<AuthUser | null> => {
 
     if (userRecordError) return null;
     if (!userRecords?.length) {
-      const { data: platformAdmin } = await supabaseAdmin
+      const { data: platformAdmin } = await supabase
         .from("platform_admins")
         .select("id")
         .eq("user_id", supabaseUser.id)

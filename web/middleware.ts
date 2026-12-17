@@ -79,29 +79,6 @@ function buildPlatformUrl(req: NextRequest, locale: string): URL {
   return new URL(`/${locale}/platform`, rootOrigin);
 }
 
-async function isActivePlatformAdmin(userId: string): Promise<boolean> {
-  const { data, error } = await supabaseAdmin
-    .from("platform_admins")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("is_active", true)
-    .maybeSingle();
-
-  if (error) {
-    logger.warn(
-      "middleware",
-      "Failed to query platform_admins for auth redirect",
-      {
-        userId,
-        error: error.message,
-      },
-    );
-    return false;
-  }
-
-  return Boolean(data);
-}
-
 type UserRestaurantAccess = {
   id: string;
   subdomain: string;
@@ -440,7 +417,7 @@ async function handleSupabaseAndRls(
       );
     }
   }
-  return { user, response }; // response is modified with cookies
+  return { user, response, supabase }; // response is modified with cookies
 }
 
 export async function middleware(req: NextRequest) {
@@ -453,7 +430,7 @@ export async function middleware(req: NextRequest) {
 
   // 1. Handle Supabase session, RLS, and get user.
   // This will also set cookies on the `response` object via the `createServerClient` config.
-  const { user: supabaseUser } = await handleSupabaseAndRls(req, response);
+  const { user: supabaseUser, supabase } = await handleSupabaseAndRls(req, response);
 
   const { pathname } = req.nextUrl;
 
@@ -868,7 +845,7 @@ export async function middleware(req: NextRequest) {
   ) {
     // Founder/finance org roles stay on the root domain after auth pages.
     try {
-      if (await isActivePlatformAdmin(supabaseUser.id)) {
+      if ((await supabase.rpc("check_is_platform_admin")).data === true) {
         return NextResponse.redirect(
           buildPlatformUrl(req, currentLocaleForLogic),
         );

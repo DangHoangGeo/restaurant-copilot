@@ -126,3 +126,12 @@ Supabase CLI 2.95.2 rejects a function's `schedule` key in the project TOML befo
 Check each environment for an existing authorized scheduler before provisioning one. Avoid duplicate jobs. Preserve internal authentication and never put credentials in TOML or evidence. Verify missed-run alerts in B1. No live schedule was changed by the local config correction.
 
 Follow the [B1 rollout sequence](first_pilot_recovery.md#rollout-and-monitoring) before enabling the independent daily coverage check. Older function versions ignore the check parameter and perform maintenance.
+
+## B2 rollout prerequisites
+
+The [B2 continuation](first_pilot_access.md) changes both authentication and delivery. Verify these on an isolated clone before scheduling a release.
+
+1. Confirm Supabase Auth supports TOTP enrollment and verification, the database has Auth session and factor records with compatible columns, and the migration role can manage the existing `supabase_realtime` publication. Check for any existing raw ticket publications independently. This migration adds only `order_refresh_signals`.
+2. Identify each active platform administrator, independently verify their TOTP enrollment and establish an audited recovery operator. Protect the factor mapping and never copy seeds or OTPs into release records. **Every administrator starts blocked by the new database policy until their verified factor is approved.** Arrange the approval window and trusted database access before applying the migration. Do not depend on the existing platform UI to bootstrap itself.
+3. Apply the forward migration during a quiet window. Bind each approved factor's ID to the matching `platform_admins.mfa_factor_id` using the restricted administrator process. Confirm correct account ownership and verified TOTP status. A password, an unapproved factor and a previously signed-out session must all fail. Recovery requires independent identity verification, revocation of old sessions and approval of a replacement factor. Do not weaken the gate for recovery.
+4. Release the compatible web and Swift clients before pilot service. Configure a strong server-only JWT_SECRET for encrypted pending challenges. End existing guest service first. Old guest links alone no longer authorize reads or writes. Verify new party creation, same-browser reload, passcode join and add-on ordering. Check approved admin login and logout, role revocation, signal delivery and manual reconciliation. If any check fails, keep intake paused and repair forward.
