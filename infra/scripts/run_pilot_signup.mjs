@@ -55,7 +55,7 @@ class Jar {
 }
 
 async function call(jar, method, path, body, headers = {}) {
-  const response = await fetch(app + path, {
+  const response = await fetch(path.startsWith('http') ? path : app + path, {
     method,
     redirect: 'manual',
     headers: {
@@ -223,14 +223,22 @@ assert.equal((await call(founderJar, 'GET', '/api/v1/owner/organization/onboardi
   'logged out');
 const resumedLogin = await login();
 assert.match(resumedLogin.json.redirectUrl, /\/vi\/control\/onboarding$/, 'login resumes onboarding');
-const page = await call(founderJar, 'GET', '/vi/control/onboarding', undefined, { accept: 'text/html' });
+// Control pages are served on the organization's host; the root host sends
+// the founder there.
+const publicSubdomain = sql(`SELECT public_subdomain FROM public.owner_organizations WHERE id='${orgId}'`);
+const orgApp = app.replace('//localhost', `//${publicSubdomain}.localhost`);
+const rootPage = await call(founderJar, 'GET', '/vi/control/onboarding', undefined, { accept: 'text/html' });
+assert.ok([307, 308].includes(rootPage.status), 'root host redirects control pages');
+assert.match(rootPage.location ?? '', new RegExp(`//${publicSubdomain}\\.localhost(:\\d+)?/vi/control/onboarding$`),
+  'founder is sent to the organization host in Vietnamese');
+const page = await call(founderJar, 'GET', orgApp + '/vi/control/onboarding', undefined, { accept: 'text/html' });
 assert.equal(page.status, 200, 'onboarding page reachable after interruption');
 const resumed = await call(founderJar, 'POST', '/api/v1/owner/organization/onboarding', onboarding);
 assert.equal(resumed.status, 200, 'resumed onboarding ' + resumed.text.slice(0, 120));
 const again = await call(founderJar, 'POST', '/api/v1/owner/organization/onboarding', onboarding);
 assert.equal(again.status, 200);
 assert.equal(again.json.alreadyCompleted, true, 'repeat after completion is a no-op');
-const done = await call(founderJar, 'GET', '/vi/control/onboarding', undefined, { accept: 'text/html' });
+const done = await call(founderJar, 'GET', orgApp + '/vi/control/onboarding', undefined, { accept: 'text/html' });
 assert.ok([307, 308].includes(done.status) && /\/vi\/control\/overview/.test(done.location ?? ''),
   'completed founder is sent to overview');
 const sharedCategories = sql(`SELECT count(*) FROM public.organization_menu_categories WHERE organization_id='${orgId}'`);
@@ -242,10 +250,12 @@ console.log('Final counts', JSON.stringify(final));
 
 // 6. Shared Wi-Fi: every device behind one address shares each limit.
 const shared = { 'x-forwarded-for': '198.51.100.77' };
-const sessionStatuses = [];
-for (let i = 0; i < 21; i += 1) {
-  sessionStatuses.push((await call(null, 'POST', '/api/v1/customer/session/create', {}, shared)).status);
-}
+// A dining room opening tables together: sent at once so the instance
+// limiter's refill (one request per 3 s) cannot hide the limit.
+const sessionStatuses = (await Promise.all(Array.from({ length: 30 }, () =>
+  call(null, 'POST', '/api/v1/customer/session/create', {}, shared)))).map((r) => r.status);
+const limitedSessions = sessionStatuses.filter((s) => s === 429).length;
+assert.equal(limitedSessions, 10, 'guest session creation allows 20 a minute per address');
 const loginStatuses = [];
 for (let i = 0; i < 11; i += 1) {
   loginStatuses.push((await call(null, 'POST', '/api/v1/auth/login',
@@ -254,6 +264,6 @@ for (let i = 0; i < 11; i += 1) {
 const spoofed = (await call(null, 'POST', '/api/v1/auth/login',
   { email: 'staff-x@example.invalid', password: 'wrong-password', captchaToken },
   { 'x-forwarded-for': '203.0.113.99, 198.51.100.77' })).status;
-console.log('Shared address guest session statuses', sessionStatuses.join(','));
+console.log('Shared address guest sessions: 30 at once,', limitedSessions, 'limited');
 console.log('Shared address staff login statuses', loginStatuses.join(','));
 console.log('Login with a different leading forwarded address', spoofed);

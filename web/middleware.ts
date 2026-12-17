@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import createNextIntlMiddleware from "next-intl/middleware";
 import { routing } from "./i18n/routing"; // Provides locales, defaultLocale, etc.
+import { localeFromPathname } from "./i18n/locale-from-path";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { getSubdomainFromHost } from "@/lib/utils";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
@@ -445,14 +446,8 @@ export async function middleware(req: NextRequest) {
   }
 
   // 2. API Route Locale Stripping:
-  // Manually detect locale from pathname since req.nextUrl.locale is not populated for API routes
-  let detectedLocale: string | null = null;
-  for (const locale of routing.locales) {
-    if (pathname.startsWith(`/${locale}/`)) {
-      detectedLocale = locale;
-      break;
-    }
-  }
+  // req.nextUrl.locale is never populated in the App Router; read the path.
+  const detectedLocale = localeFromPathname(pathname);
 
   // If the path is /<locale>/api/..., rewrite it to /api/...
   if (detectedLocale && pathname.startsWith(`/${detectedLocale}/api/`)) {
@@ -522,10 +517,10 @@ export async function middleware(req: NextRequest) {
   response = i18nResponse;
 
   // 5. Apply remaining logic (auth checks, redirects) using the correctly processed state.
-  // Determine current pathname and locale *after* i18n processing.
-  // `req.nextUrl.locale` should be updated by `nextIntl` if it performed locale detection/rewriting.
-  // `req.nextUrl.pathname` will also reflect changes if `nextIntl` rewrote the path (e.g. default locale prefix).
-  const currentLocaleForLogic = req.nextUrl.locale || routing.defaultLocale;
+  // Determine current pathname and locale *after* i18n processing. A path
+  // without a locale prefix was redirected above, so the prefix names the
+  // locale. `req.nextUrl.locale` is always empty in the App Router; relying on
+  // it applied every locale-keyed rule below to `/en` only.
   let currentPathnameForLogic = req.nextUrl.pathname;
 
   // If `response` is a rewrite from `nextIntl` (not a redirect), its 'x-middleware-rewrite' header has the new URL.
@@ -533,6 +528,8 @@ export async function middleware(req: NextRequest) {
   if (i18nRewriteHeader) {
     currentPathnameForLogic = new URL(i18nRewriteHeader).pathname;
   }
+  const currentLocaleForLogic =
+    localeFromPathname(currentPathnameForLogic) ?? routing.defaultLocale;
 
   const host = req.headers.get("host") || req.nextUrl.host;
   const subdomain = getSubdomainFromHost(host);

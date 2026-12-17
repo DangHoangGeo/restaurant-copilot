@@ -11,6 +11,9 @@ if (process.env.UPSTASH_REDIS_URL && process.env.UPSTASH_REDIS_TOKEN) {
   redis = new Redis({
     url: process.env.UPSTASH_REDIS_URL,
     token: process.env.UPSTASH_REDIS_TOKEN,
+    // The client's default (5 retries, about 4.3 s of backoff) outlasts the
+    // limiter timeout below, so an outage would hold every request ~5 s.
+    retry: { retries: 2, backoff: (retryCount: number) => 50 * 2 ** retryCount },
   });
 } else if (process.env.NODE_ENV === 'production') {
   throw new Error('UPSTASH_REDIS_URL and UPSTASH_REDIS_TOKEN are required in production');
@@ -101,6 +104,8 @@ function consumeMemoryRateLimit(
 
 // One outage log per instance per minute avoids flooding the log store.
 const STORE_OUTAGE_LOG_INTERVAL_MS = 60_000;
+// Healthy shared-store calls take well under this; past it, use the instance limit.
+const SHARED_STORE_TIMEOUT_MS = 1_000;
 let lastStoreOutageLogAt = 0;
 
 async function memoryRateLimit(
@@ -123,6 +128,27 @@ async function memoryRateLimit(
 }
 
 /**
+ * A shared-store outage must not take down ordering, sign-in or signup, nor
+ * let requests through unlimited. Keep a per-instance limit in force and make
+ * the outage visible without logging the client address or raw error.
+ */
+async function applyInstanceLimit(
+  endpoint: string,
+  identifier: string,
+  config: RateLimitConfig,
+  errorName: string,
+) {
+  const now = Date.now();
+  if (now - lastStoreOutageLogAt >= STORE_OUTAGE_LOG_INTERVAL_MS) {
+    lastStoreOutageLogAt = now;
+    await logger.error(endpoint, 'Shared rate limit store unavailable; using instance limit', {
+      errorName,
+    });
+  }
+  return memoryRateLimit(endpoint, identifier, config);
+}
+
+/**
  * Rate limiting middleware function
  */
 export async function rateLimit(
@@ -141,22 +167,25 @@ export async function rateLimit(
     redis,
     limiter: Ratelimit.slidingWindow(config.max, config.window),
     prefix: `ratelimit:${endpoint}`,
+    // On timeout the library allows the request and reports reason "timeout";
+    // that case falls back to the instance limit below.
+    timeout: SHARED_STORE_TIMEOUT_MS,
   });
 
   let result: Awaited<ReturnType<Ratelimit['limit']>>;
   try {
     result = await ratelimiter.limit(identifier);
   } catch (error: unknown) {
-    // A shared-store outage must not take down ordering, sign-in or signup.
-    // Keep a per-instance limit in force and make the outage visible.
-    const now = Date.now();
-    if (now - lastStoreOutageLogAt >= STORE_OUTAGE_LOG_INTERVAL_MS) {
-      lastStoreOutageLogAt = now;
-      await logger.error(endpoint, 'Shared rate limit store unavailable; using instance limit', {
-        errorName: error instanceof Error ? error.name : 'unknown',
-      });
-    }
-    return memoryRateLimit(endpoint, identifier, config);
+    return applyInstanceLimit(
+      endpoint,
+      identifier,
+      config,
+      error instanceof Error ? error.name : 'unknown',
+    );
+  }
+
+  if (result.reason === 'timeout') {
+    return applyInstanceLimit(endpoint, identifier, config, 'timeout');
   }
 
   const { success, limit, reset } = result;
