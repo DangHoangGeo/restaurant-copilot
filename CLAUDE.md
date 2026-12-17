@@ -23,6 +23,7 @@ Before making any code change, read:
 2. `docs/foundation/00_owner_business_operations_plan.md`
 3. `docs/foundation/01_organization_branch_menu_foundation.md`
 4. `docs/foundation/02_ai_agent_execution_plan.md`
+5. `docs/foundation/15_product_and_engineering_standard.md`
 
 No implementation is valid until those documents are read.
 

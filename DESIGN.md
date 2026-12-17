@@ -2,6 +2,8 @@
 
 This file is mandatory reading before any AI agent changes UI in this repository. Read it after `AGENTS.md` and before editing web, mobile, email, screenshots, marketing pages, customer ordering, founder control, branch operations, or shared UI primitives.
 
+Apply the [product and engineering standard](docs/foundation/15_product_and_engineering_standard.md) to the complete phone workflow, including interruptions, permissions and recovery.
+
 ## Product Feeling
 
 CoOrder helps restaurant owners run daily operations from a phone with less stress, cleaner control, and happier guests. UI should feel warm, operational, trustworthy, fast, and specific to restaurants. Avoid generic SaaS visuals, generic AI copy, blue/purple startup gradients, and cold black-and-white controls.

@@ -28,6 +28,9 @@ Read these in order before implementation:
 3. `02_ai_agent_execution_plan.md`
    Implementation contract for agents.
 
+4. [Product and engineering standard](15_product_and_engineering_standard.md)
+   Phone workflows, trust boundaries, recovery and release evidence.
+
 Read these when relevant:
 
 - `03_founder_control_route_map.md`
@@ -57,6 +60,11 @@ Read these when relevant:
   consumer ordering network. Required when touching marketplace, customer
   accounts, cross-restaurant ordering, country expansion, growth milestones,
   investor-readiness, or long-range product positioning.
+
+- `14_vietnamese_owners_japan_pilot.md`
+  Proposed first-market strategy, pilot safety checks and rollout criteria for Vietnamese restaurant owners in Japan.
+
+For historical branch triage, see the [December 2026 branch review](branch_review_20261217.md).
 
 ## Working Rules
 
