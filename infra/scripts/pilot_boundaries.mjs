@@ -199,18 +199,32 @@ export async function checkPlatform({ api, apikey, password, sql }) {
   const verified = await client.auth.mfa.challengeAndVerify({ factorId, code });
   assert.ok(!verified.error, 'local TOTP verification');
   await access(client, false);
-  const approve = () => sql(`UPDATE public.platform_admins SET mfa_factor_id='${factorId}' WHERE user_id='${id}'`);
-  approve();
+  // Raw binding is refused; only the audited database procedure may set it.
+  assert.throws(() => sql(`UPDATE public.platform_admins SET mfa_factor_id='${factorId}' WHERE user_id='${id}'`));
+  const setFactor = (factor, reference) => sql(`SELECT public.approve_platform_admin_factor('${id}',
+    ${factor ? `'${factor}'` : 'NULL'},'pilot-operator','${reference}')`);
+  setFactor(factorId, 'b2-approve');
   await access(client, true);
   assert.ok(!(await client.auth.refreshSession()).error, 'refresh');
   await access(client, true);
-  sql(`UPDATE public.platform_admins SET mfa_factor_id=NULL WHERE user_id='${id}'`);
-  await access(client, false);
-  approve();
   const { data: { session } } = await client.auth.getSession();
   const previous = sessionClient(api, apikey, session);
-  await access(previous, true);
   assert.ok(!(await client.auth.signOut()).error);
   await access(previous, false);
-  console.log('Platform password denial, TOTP approval, refresh, removal and logout passed');
+  // Sign in again with the approved factor. Use the next TOTP window so the
+  // earlier code is not replayed.
+  assert.ok(!(await client.auth.signInWithPassword({ email, password })).error, 'second login');
+  await access(client, false);
+  await wait((30 - (Date.now() / 1000) % 30) * 1000 + 500);
+  const nextCode = requireWeb('speakeasy').totp({ secret: enrolled.data.totp.secret, encoding: 'base32' });
+  assert.ok(!(await client.auth.mfa.challengeAndVerify({ factorId, code: nextCode })).error, 'second TOTP');
+  await access(client, true);
+  // Removal revokes every session, including this approved one and its refresh token.
+  setFactor(null, 'b2-remove');
+  await access(client, false);
+  assert.ok((await client.auth.refreshSession()).error, 'removal revokes refresh');
+  const events = sql(`SELECT string_agg(action || ':' || sessions_revoked, ',' ORDER BY created_at)
+    FROM public.platform_admin_factor_events WHERE user_id='${id}'`);
+  assert.equal(events.trim(), 'approved:0,removed:1', 'factor events audited');
+  console.log('Platform password denial, audited TOTP approval, refresh, logout and revoking removal passed');
 }

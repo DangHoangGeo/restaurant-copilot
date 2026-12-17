@@ -1,0 +1,96 @@
+-- Member, finance, attendance and platform policies require a signed-in user,
+-- but were declared for PUBLIC and call helpers that anon cannot execute.
+-- Anonymous requests failed with "permission denied for function" instead of
+-- an RLS denial, and the same evaluation from a privileged session after a
+-- role switch crashes Supabase Postgres 17.6.1.106 (supautils hint_roles).
+-- Authenticated behavior is unchanged. Anonymous callers now reach only the
+-- policies written for them, such as scoped public menu reads.
+-- Verify with infra/test_data/policy_function_grants_check.sql.
+BEGIN;
+SET LOCAL lock_timeout = '3s';
+ALTER POLICY "Tenant can manage attendance_approvals" ON public.attendance_approvals TO authenticated;
+ALTER POLICY "Tenant can manage attendance_daily_summaries" ON public.attendance_daily_summaries TO authenticated;
+ALTER POLICY "Tenant can INSERT attendance_events" ON public.attendance_events TO authenticated;
+ALTER POLICY "Tenant can SELECT attendance_events" ON public.attendance_events TO authenticated;
+ALTER POLICY "Tenant can manage attendance_records" ON public.attendance_records TO authenticated;
+ALTER POLICY "Tenant can manage branch salary employee payments" ON public.branch_salary_employee_payments TO authenticated;
+ALTER POLICY "Tenant can manage branch salary month closes" ON public.branch_salary_month_closes TO authenticated;
+ALTER POLICY categories_platform_admin_read ON public.categories TO authenticated;
+ALTER POLICY "Tenant can manage employee_qr_credentials" ON public.employee_qr_credentials TO authenticated;
+ALTER POLICY expenses_delete ON public.expenses TO authenticated;
+ALTER POLICY expenses_insert ON public.expenses TO authenticated;
+ALTER POLICY expenses_select ON public.expenses TO authenticated;
+ALTER POLICY expenses_update ON public.expenses TO authenticated;
+ALTER POLICY feedback_platform_admin_read ON public.feedback TO authenticated;
+ALTER POLICY logs_platform_admin_read ON public.logs TO authenticated;
+ALTER POLICY menu_items_platform_admin_read ON public.menu_items TO authenticated;
+ALTER POLICY finance_snapshots_read ON public.monthly_finance_snapshots TO authenticated;
+ALTER POLICY finance_snapshots_update ON public.monthly_finance_snapshots TO authenticated;
+ALTER POLICY finance_snapshots_write ON public.monthly_finance_snapshots TO authenticated;
+ALTER POLICY order_discounts_select ON public.order_discounts TO authenticated;
+ALTER POLICY "Org founders can delete organization finance expenses" ON public.organization_finance_expenses TO authenticated;
+ALTER POLICY "Org founders can insert organization finance expenses" ON public.organization_finance_expenses TO authenticated;
+ALTER POLICY "Org founders can update organization finance expenses" ON public.organization_finance_expenses TO authenticated;
+ALTER POLICY "Org members can view organization finance expenses" ON public.organization_finance_expenses TO authenticated;
+ALTER POLICY "Org founders can manage permissions" ON public.organization_member_permissions TO authenticated;
+ALTER POLICY "Org members can view permissions in their organization" ON public.organization_member_permissions TO authenticated;
+ALTER POLICY "Org founders can manage shop scopes" ON public.organization_member_shop_scopes TO authenticated;
+ALTER POLICY "Org members can view shop scopes in their organization" ON public.organization_member_shop_scopes TO authenticated;
+ALTER POLICY "Org founders can delete members" ON public.organization_members TO authenticated;
+ALTER POLICY "Org founders can insert members" ON public.organization_members TO authenticated;
+ALTER POLICY "Org founders can update members" ON public.organization_members TO authenticated;
+ALTER POLICY "Org members can view members of their organization" ON public.organization_members TO authenticated;
+ALTER POLICY "Org founders can create pending invites" ON public.organization_pending_invites TO authenticated;
+ALTER POLICY "Org founders can revoke pending invites" ON public.organization_pending_invites TO authenticated;
+ALTER POLICY "Org members can view pending invites" ON public.organization_pending_invites TO authenticated;
+ALTER POLICY "Org founders can add restaurants to their organization" ON public.organization_restaurants TO authenticated;
+ALTER POLICY "Org founders can remove restaurants from their organization" ON public.organization_restaurants TO authenticated;
+ALTER POLICY "Org members can view restaurants in their organization" ON public.organization_restaurants TO authenticated;
+ALTER POLICY "Org founders can manage role pay rates" ON public.organization_role_pay_rates TO authenticated;
+ALTER POLICY "Org members can view role pay rates in their organization" ON public.organization_role_pay_rates TO authenticated;
+ALTER POLICY "Org founders can update their organization" ON public.owner_organizations TO authenticated;
+ALTER POLICY "Org members can view their organization" ON public.owner_organizations TO authenticated;
+ALTER POLICY platform_admins_insert_policy ON public.platform_admins TO authenticated;
+ALTER POLICY platform_admins_read_policy ON public.platform_admins TO authenticated;
+ALTER POLICY platform_admins_update_policy ON public.platform_admins TO authenticated;
+ALTER POLICY platform_audit_logs_insert ON public.platform_audit_logs TO authenticated;
+ALTER POLICY platform_audit_logs_read ON public.platform_audit_logs TO authenticated;
+ALTER POLICY promotions_delete ON public.promotions TO authenticated;
+ALTER POLICY promotions_insert ON public.promotions TO authenticated;
+ALTER POLICY promotions_select ON public.promotions TO authenticated;
+ALTER POLICY promotions_update ON public.promotions TO authenticated;
+ALTER POLICY poi_delete ON public.purchase_order_items TO authenticated;
+ALTER POLICY poi_insert ON public.purchase_order_items TO authenticated;
+ALTER POLICY poi_select ON public.purchase_order_items TO authenticated;
+ALTER POLICY poi_update ON public.purchase_order_items TO authenticated;
+ALTER POLICY purchase_orders_delete ON public.purchase_orders TO authenticated;
+ALTER POLICY purchase_orders_insert ON public.purchase_orders TO authenticated;
+ALTER POLICY purchase_orders_select ON public.purchase_orders TO authenticated;
+ALTER POLICY purchase_orders_update ON public.purchase_orders TO authenticated;
+ALTER POLICY "Tenant can manage gallery images" ON public.restaurant_gallery_images TO authenticated;
+ALTER POLICY role_pay_rates_read ON public.restaurant_role_pay_rates TO authenticated;
+ALTER POLICY role_pay_rates_update ON public.restaurant_role_pay_rates TO authenticated;
+ALTER POLICY role_pay_rates_write ON public.restaurant_role_pay_rates TO authenticated;
+ALTER POLICY restaurants_platform_admin_read ON public.restaurants TO authenticated;
+ALTER POLICY restaurants_platform_admin_update ON public.restaurants TO authenticated;
+ALTER POLICY subscription_receipts_platform_admin_insert ON public.subscription_receipts TO authenticated;
+ALTER POLICY subscription_receipts_platform_admin_read ON public.subscription_receipts TO authenticated;
+ALTER POLICY subscription_receipts_platform_admin_update ON public.subscription_receipts TO authenticated;
+ALTER POLICY subscription_receipts_restaurant_read ON public.subscription_receipts TO authenticated;
+ALTER POLICY suppliers_delete ON public.suppliers TO authenticated;
+ALTER POLICY suppliers_insert ON public.suppliers TO authenticated;
+ALTER POLICY suppliers_select ON public.suppliers TO authenticated;
+ALTER POLICY suppliers_update ON public.suppliers TO authenticated;
+ALTER POLICY support_ticket_messages_platform_admin_all ON public.support_ticket_messages TO authenticated;
+ALTER POLICY support_ticket_messages_restaurant_insert ON public.support_ticket_messages TO authenticated;
+ALTER POLICY support_ticket_messages_restaurant_read ON public.support_ticket_messages TO authenticated;
+ALTER POLICY support_tickets_platform_admin_all ON public.support_tickets TO authenticated;
+ALTER POLICY support_tickets_restaurant_insert ON public.support_tickets TO authenticated;
+ALTER POLICY support_tickets_restaurant_read ON public.support_tickets TO authenticated;
+ALTER POLICY tenant_subscriptions_platform_admin_insert ON public.tenant_subscriptions TO authenticated;
+ALTER POLICY tenant_subscriptions_platform_admin_read ON public.tenant_subscriptions TO authenticated;
+ALTER POLICY tenant_subscriptions_platform_admin_update ON public.tenant_subscriptions TO authenticated;
+ALTER POLICY tenant_subscriptions_restaurant_read ON public.tenant_subscriptions TO authenticated;
+ALTER POLICY tenant_usage_snapshots_platform_admin_all ON public.tenant_usage_snapshots TO authenticated;
+ALTER POLICY tenant_usage_snapshots_restaurant_read ON public.tenant_usage_snapshots TO authenticated;
+COMMIT;
