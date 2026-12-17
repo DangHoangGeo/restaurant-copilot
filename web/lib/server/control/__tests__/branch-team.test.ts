@@ -21,6 +21,7 @@ interface MockQuery extends PromiseLike<MockQueryResult> {
   select: jest.Mock<MockQuery, []>;
   eq: jest.Mock<MockQuery, []>;
   gte: jest.Mock<MockQuery, []>;
+  lt: jest.Mock<MockQuery, []>;
   lte: jest.Mock<MockQuery, []>;
   order: jest.Mock<MockQuery, []>;
   maybeSingle: jest.Mock<Promise<MockQueryResult>, []>;
@@ -33,6 +34,7 @@ function queryResult(data: unknown, error: unknown = null) {
   query.select = jest.fn(() => query);
   query.eq = jest.fn(() => query);
   query.gte = jest.fn(() => query);
+  query.lt = jest.fn(() => query);
   query.lte = jest.fn(() => query);
   query.order = jest.fn(() => query);
   query.maybeSingle = jest.fn(() => promise);
@@ -106,22 +108,35 @@ describe("getBranchTeamPayrollData", () => {
               end_time: "15:00:00",
             },
           ]) as never;
+        case "orders":
+          return queryResult([]) as never;
+        case "attendance_approvals":
+          return queryResult([{
+            employee_id: "emp-manager",
+            work_date: "2026-05-01",
+            action: "approved",
+            notes: "Hours checked",
+            acted_at: "2026-05-02T00:00:00Z",
+          }]) as never;
         case "attendance_daily_summaries":
           return queryResult([
             {
               employee_id: "emp-manager",
+              work_date: "2026-05-01",
               total_hours: 10,
               status: "approved",
               has_exception: false,
             },
             {
               employee_id: "emp-chef",
+              work_date: "2026-05-01",
               total_hours: 4,
               status: "approved",
               has_exception: false,
             },
             {
               employee_id: "emp-other",
+              work_date: "2026-05-01",
               total_hours: 99,
               status: "approved",
               has_exception: false,
@@ -163,6 +178,8 @@ describe("getBranchTeamPayrollData", () => {
       "emp-manager",
       "emp-chef",
     ]);
+    expect(payroll.employees[0].dailyHours[0].approvalAction).toBe("approved");
+    expect(payroll.employees[1].dailyHours[0].approvalAction).toBeNull();
     expect(payroll.totals.approvedHours).toBe(14);
     expect(payroll.totals.estimatedPayroll).toBe(24800);
     expect(payroll.totals.missingRateRoles).toEqual([]);

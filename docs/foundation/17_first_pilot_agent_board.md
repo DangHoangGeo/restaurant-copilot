@@ -2,9 +2,9 @@
 
 **Start here when asked to work toward the first pilot.** Read [AGENTS.md](../../AGENTS.md) first. The [restaurant runbook](16_first_pilot_execution_plan.md) defines the pass criteria and live procedure. This file owns work order, technical instructions, status and handoff. Keep both in Markdown.
 
-**Current state:** A1 has passed local checks and awaits deployed exposure review. No readiness check is fully verified. Live service is on hold.
+**Current state:** A1 awaits deployed exposure review. A2 awaits environment evidence. A3 has a [local baseline](first_pilot_local_baseline.md). Live service is on hold.
 
-**Resume at A3** while the security owner reviews A1. See the latest handoff for baseline failures and outstanding evidence.
+**Resume with B1 local coverage checks** while collecting A1–A3 evidence. A4 requires a partner and pilot lead.
 
 ## How to run a session
 
@@ -27,7 +27,7 @@ Dependencies below control **when to verify** a row. Prepare tests and fixes ear
 | --- | --- | --- | --- | --- |
 | A1 | Safe failure logging and exposure review | Security owner review | Waiting | Codex local checks, 2026-12-17. [Regression tests](../../web/lib/logging-privacy.test.ts) |
 | A2 | Release inventory and environment boundaries | Hosting, database and device evidence | Waiting | Codex, [A2 inventory](first_pilot_release_inventory.md), 2026-12-17 |
-| A3 | Reproducible web, database and Swift baseline | Isolated targets confirmed | Open | — |
+| A3 | Reproducible web, database and Swift baseline | Isolated targets confirmed | Waiting | Codex, [local checks](first_pilot_local_baseline.md), 2026-12-17. Confirm deployed starting ledger with A2 | |
 | A4 | Site agreement and observed baseline | Owner and pilot lead | Open | — |
 | B1 | Restore evidence and future order coverage | A2, A3, agreed recovery limits | Open | — |
 | B2 | Tenant and role isolation | A3, three-branch fixture | Open | — |
@@ -101,12 +101,12 @@ Update the relevant queue row and replace the latest handoff below after each im
 
 | Field | Latest handoff |
 | --- | --- |
-| Scope | 2026-12-17, Codex. A1 committed as `8e9e569`. A2 reviewed Git, GitHub and Vercel metadata only. No release or migration. |
-| Current evidence | Four synthetic privacy cases failed before remediation. All nine tests across the privacy and order creation suites now pass. Changed-file ESLint and `npx tsc --noEmit --incremental false` passed. |
-| Changes and checks | Registration and cart failures use fixed messages and correlation IDs. Shared [diagnostics](../../web/lib/log-context.ts) drop unapproved metadata. Client events use route groups and omit query strings. Server callers still own free-text messages. Review other providers' dynamic messages separately. |
-| Baseline failures | `npm run test:ci` passed 129 of 131 tests. Both failures reproduced separately on untouched `c5b90cb`. Check customer booking creation returning 400 and branch team payroll fixture missing attendance_approvals in A3. |
+| Scope | 2026-12-17, Codex. A1 committed as `8e9e569`, A2 as `c9f42ae`. A3 tested locally on that base plus working changes. No deployment. |
+| Current evidence | [A3 baseline and reproduction](first_pilot_local_baseline.md). Web passed all 131 tests, types, lint and build. Swift passed 48 simulator tests. Physical devices remain separate. |
+| Changes and checks | Fixed stale booking and payroll fixtures, supplied local Swift configuration example, corrected unsupported Supabase schedule metadata and created missing bootstrap partitions. The rollback fixture checks a ¥1,000 order and a second untouched session. |
+| Upgrade boundary | Local bootstrap, replay, public smoke and upgrade passed. Upgrade started from the original four migrations at `7093b74`. A2 must confirm the actual deployed ledger. Repeat from that ledger if different before verifying A3. |
 | A1 external evidence | Security owner to confirm deployed build range and exposure in logs table, consoles, exports and crash sinks, restrict access and record containment decision privately. Return a sanitized reference. Recheck the installed fix before pilot signup. |
 | Open decisions | Site, shift window, hardware, acceptable recovery limits, on-call contacts and commercial terms. |
 | A2 evidence | [Release inventory](first_pilot_release_inventory.md). Web and Supabase success records differ. Local web and Swift share an unverified remote host. Obtain current environment, device, alert and fallback evidence before closing A2. |
-| Next executable action | A3. Establish a disposable local-only environment, verify targets before startup and reproduce baseline failures. Keep A1 and A2 waiting for external evidence. |
+| Next executable action | B1. Exercise future month boundaries and missed maintenance locally. Request the actual ledger, scheduled job evidence and agreed recovery limits before signing off. |
 | Live decision | HOLD. No delivery, site rehearsal or owner approval recorded. |

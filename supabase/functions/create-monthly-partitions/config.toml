@@ -1,3 +1,4 @@
 [functions.create-monthly-partitions]
 verify_jwt = false
-schedule = "0 3 15 * *"
+# External scheduler (UTC), see docs/foundation/08_supabase_release_pipeline.md
+# schedule = "0 3 15 * *"

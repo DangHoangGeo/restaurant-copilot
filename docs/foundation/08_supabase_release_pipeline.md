@@ -113,3 +113,14 @@ Keep it:
 - fast enough to run on every PR to release branches
 
 If the smoke test becomes slow or flaky, simplify it instead of deleting it.
+
+## A3 scheduler check
+
+Supabase CLI 2.95.2 rejects a function's `schedule` key in the project TOML before database startup. The TOML comments preserve intended UTC times only. Neither deploying the functions nor parsing their config proves a scheduler exists.
+
+| Function | Intended UTC schedule | Verify before pilot |
+| --- | --- | --- |
+| purge-expired-booking-pii | Daily at 18:00 | Authenticated invocation, last success and expiry behavior on synthetic bookings |
+| create-monthly-partitions | 15th of each month at 03:00 | Authenticated invocation, last success and attached partitions through month +3 for both tables |
+
+Check each environment for an existing authorized scheduler before provisioning one. Avoid duplicate jobs. Preserve internal authentication and never put credentials in TOML or evidence. Verify missed-run alerts in B1. No live schedule was changed by the local config correction.

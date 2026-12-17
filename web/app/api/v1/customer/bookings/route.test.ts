@@ -30,6 +30,10 @@ const mockedResolvePublicRestaurantContext = jest.mocked(
 describe("/api/v1/customer/bookings", () => {
   const restaurantId = "55555555-5555-4555-8555-555555555555";
 
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockedResolvePublicRestaurantContext.mockResolvedValue({
@@ -66,6 +70,7 @@ describe("/api/v1/customer/bookings", () => {
   });
 
   it("creates a pending branch booking without requiring a table", async () => {
+    jest.useFakeTimers({ now: new Date("2026-04-28T12:00:00Z") });
     const insert = jest.fn();
     const select = jest.fn();
     const single = jest.fn().mockResolvedValue({
