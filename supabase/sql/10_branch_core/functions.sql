@@ -726,6 +726,7 @@ CREATE OR REPLACE FUNCTION public.create_monthly_order_partitions(p_start_date d
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
+ SET timezone TO 'UTC'
 AS $function$
 DECLARE
   normalized_month date;
@@ -798,6 +799,10 @@ BEGIN
           month_start::text,
           month_end::text
         );
+
+        -- Direct child access bypasses the parent's RLS policies.
+        EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', child_name);
+        EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated', child_name);
 
         created_partitions := created_partitions || jsonb_build_object(
           'table', parent_name,
