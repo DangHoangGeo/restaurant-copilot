@@ -63,6 +63,10 @@ Read these when relevant:
 
 - `14_vietnamese_owners_japan_pilot.md`
   Proposed first-market strategy, pilot safety checks and rollout criteria for Vietnamese restaurant owners in Japan.
+- [First pilot execution plan](16_first_pilot_execution_plan.md)
+  Owner and shift lead guide to checks A1–C5, the first service and the seven-service review.
+- [First pilot agent board](17_first_pilot_agent_board.md)
+  Start here for AI execution. Resume the next open task, verify it and update the handoff.
 
 For historical branch triage, see the [December 2026 branch review](branch_review_20261217.md).
 

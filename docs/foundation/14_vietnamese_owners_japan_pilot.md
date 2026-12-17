@@ -2,6 +2,8 @@
 
 Decision proposal · 17 December 2026 · Shared domain foundation, founder control, branch operations, public ordering and iOS
 
+For the first restaurant, use the [agent board](17_first_pilot_agent_board.md) to execute engineering work and the [restaurant runbook](16_first_pilot_execution_plan.md) to rehearse, open and review each service.
+
 Use this plan for the first ten restaurants alongside the [growth roadmap](13_growth_roadmap_owner_os_to_consumer_network.md). The milestones below are proposed acceptance criteria. No live environment, customer demand or recovery capability has been verified by this review.
 
 ## The first promise

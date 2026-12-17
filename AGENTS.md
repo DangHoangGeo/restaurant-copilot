@@ -10,6 +10,8 @@ Start with Vietnamese-speaking owners in Japan. Support Vietnamese, Japanese and
 
 ## Before implementation
 
+For first-pilot work, resume from the [agent execution board](docs/foundation/17_first_pilot_agent_board.md). Use the [restaurant runbook](docs/foundation/16_first_pilot_execution_plan.md) for acceptance criteria. Update the board with verified results and the next action. Leave live approvals to the named operators.
+
 1. Classify the work as founder control, branch operations, public customer, platform approval or subscription, shared domain foundation, or mobile app.
 2. Read the [foundation index](docs/foundation/README.md), [owner plan](docs/foundation/00_owner_business_operations_plan.md), [domain boundaries](docs/foundation/01_organization_branch_menu_foundation.md), [execution plan](docs/foundation/02_ai_agent_execution_plan.md) and [product and engineering standard](docs/foundation/15_product_and_engineering_standard.md).
 3. Follow the index's required topic guides. Read [DESIGN.md](DESIGN.md) before any UI or UX work. Use the [Japan pilot plan](docs/foundation/14_vietnamese_owners_japan_pilot.md) for first-market decisions. Verify current behavior against the code before relying on a dated review.
