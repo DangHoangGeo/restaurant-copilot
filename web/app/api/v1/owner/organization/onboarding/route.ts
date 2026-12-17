@@ -31,6 +31,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // A repeated submit, such as a retry after a lost response, must not rerun
+  // the gallery and signature resets against a branch that may be live.
+  if (ctx!.organization.onboarding_completed_at) {
+    return NextResponse.json({
+      success: true,
+      alreadyCompleted: true,
+      organization: ctx!.organization,
+      restaurant: null,
+    });
+  }
+
   try {
     const body = await request.json();
     const input = organizationOnboardingSchema.parse(body);
@@ -62,7 +73,6 @@ export async function POST(request: NextRequest) {
       description_en: input.description_en ?? null,
       description_ja: input.description_ja ?? null,
       description_vi: input.description_vi ?? null,
-      onboarding_completed_at: new Date().toISOString(),
     });
 
     if (!result.success) {
@@ -267,6 +277,18 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Mark completion only after every step saved. Until then the founder can
+    // reopen onboarding and resubmit; each step above is safe to repeat.
+    const completed = await updateOrganization(ctx!.organization.id, {
+      onboarding_completed_at: new Date().toISOString(),
+    });
+    if (!completed.success) {
+      return NextResponse.json(
+        { error: completed.error ?? "Failed to finish onboarding" },
+        { status: 500 },
+      );
+    }
+
     const { data: updatedRestaurant, error: updatedRestaurantError } =
       await supabaseAdmin
         .from("restaurants")
@@ -285,7 +307,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      organization: result.organization,
+      organization: completed.organization ?? result.organization,
       restaurant: updatedRestaurant ?? null,
     });
   } catch (error) {

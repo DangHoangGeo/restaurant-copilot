@@ -155,6 +155,27 @@ export async function listPendingOrganizationApprovals(): Promise<PendingOrganiz
   });
 }
 
+export interface OrganizationApprovalResult {
+  success: boolean;
+  error?: string;
+  /** Set when the caller asked for a transition the current state forbids. */
+  conflict?: boolean;
+  restaurantIds?: string[];
+  /** True when the organization moved to approved during this call. */
+  organizationApproved?: boolean;
+  verifiedRestaurantIds?: string[];
+  createdSubscriptionRestaurantIds?: string[];
+}
+
+type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+
+/**
+ * Completes organization approval. Safe to retry and to call again later:
+ * each step only fills in what is missing, so an interrupted call is finished
+ * by repeating it. Existing subscriptions and receipts are never rewritten,
+ * the organization moves to approved once, and already verified branches
+ * keep their suspension state.
+ */
 export async function approveOrganizationLifecycle(
   organizationId: string,
   adminId: string,
@@ -164,13 +185,17 @@ export async function approveOrganizationLifecycle(
     billingCycle?: BillingCycle;
     trialDays?: number;
   }
-): Promise<{ success: boolean; error?: string; restaurantIds?: string[] }> {
-  const { data: organization } = await supabaseAdmin
+): Promise<OrganizationApprovalResult> {
+  const { data: organization, error: organizationLoadError } = await supabaseAdmin
     .from('owner_organizations')
-    .select('id, requested_plan, requested_billing_cycle')
+    .select('id, approval_status, requested_plan, requested_billing_cycle')
     .eq('id', organizationId)
     .maybeSingle();
 
+  if (organizationLoadError) {
+    console.error('Failed to load organization for approval:', organizationLoadError);
+    return { success: false, error: 'Failed to load organization' };
+  }
   if (!organization) {
     return { success: false, error: 'Organization not found' };
   }
@@ -179,37 +204,82 @@ export async function approveOrganizationLifecycle(
   if (restaurants.length === 0) {
     return { success: false, error: 'Organization has no linked restaurants to approve' };
   }
+  const restaurantIds = restaurants.map((restaurant) => restaurant.id);
 
   const planId = options.planId ?? organization.requested_plan ?? 'starter';
   const billingCycle = options.billingCycle ?? organization.requested_billing_cycle ?? 'monthly';
   const trialDays = options.trialDays ?? PRICING_CONFIG.trialDays;
-  const plan = await loadBillingPlan(planId);
-  if (!plan) {
-    return { success: false, error: 'Requested subscription plan is missing' };
-  }
-
   const nowIso = new Date().toISOString();
 
-  const { error: organizationError } = await supabaseAdmin
-    .from('owner_organizations')
-    .update({
-      approval_status: 'approved',
-      approved_at: nowIso,
-      approved_by: adminId,
-      approval_notes: options.notes,
-      requested_plan: planId,
-      requested_billing_cycle: billingCycle,
-      updated_at: nowIso,
-    })
-    .eq('id', organizationId);
+  // 1. Create the first subscription only where none exists.
+  const { data: existingSubscriptions, error: subscriptionLoadError } = await supabaseAdmin
+    .from('tenant_subscriptions')
+    .select('restaurant_id')
+    .in('restaurant_id', restaurantIds);
 
-  if (organizationError) {
-    console.error('Failed to approve organization:', organizationError);
-    return { success: false, error: 'Failed to approve organization' };
+  if (subscriptionLoadError) {
+    console.error('Failed to load subscriptions during org approval:', subscriptionLoadError);
+    return { success: false, error: 'Subscription check failed; retry approval' };
   }
 
-  const restaurantIds = restaurants.map((restaurant) => restaurant.id);
-  const { error: restaurantError } = await supabaseAdmin
+  const subscribed = new Set((existingSubscriptions ?? []).map((row) => row.restaurant_id));
+  const missing = restaurantIds.filter((restaurantId) => !subscribed.has(restaurantId));
+  const createdSubscriptionRestaurantIds: string[] = [];
+
+  if (missing.length > 0) {
+    const plan = await loadBillingPlan(planId);
+    if (!plan) {
+      return { success: false, error: 'Requested subscription plan is missing' };
+    }
+    for (const restaurantId of missing) {
+      const subscription = await upsertTenantSubscription({
+        restaurantId,
+        plan,
+        billingCycle,
+        status: trialDays > 0 ? 'trial' : 'active',
+        trialDays,
+        notes:
+          options.notes ??
+          (trialDays > 0
+            ? `Approved organization trial (${trialDays} days)`
+            : 'Approved organization paid subscription'),
+      });
+      if (!subscription) {
+        return { success: false, error: 'Trial subscription setup failed; retry approval' };
+      }
+      createdSubscriptionRestaurantIds.push(restaurantId);
+    }
+  }
+
+  // 2. Move the organization to approved exactly once.
+  let organizationApproved = false;
+  if ((organization.approval_status as ApprovalStatus) !== 'approved') {
+    const { data: approvedRows, error: organizationError } = await supabaseAdmin
+      .from('owner_organizations')
+      .update({
+        approval_status: 'approved',
+        approved_at: nowIso,
+        approved_by: adminId,
+        approval_notes: options.notes,
+        requested_plan: planId,
+        requested_billing_cycle: billingCycle,
+        updated_at: nowIso,
+      })
+      .eq('id', organizationId)
+      .neq('approval_status', 'approved')
+      .select('id');
+
+    if (organizationError) {
+      console.error('Failed to approve organization:', organizationError);
+      return { success: false, error: 'Failed to approve organization; retry approval' };
+    }
+    organizationApproved = (approvedRows ?? []).length > 0;
+  }
+
+  // 3. Verify branches last. Verification is what lets the founder sign in and
+  //    queues the approval email, so it follows the organization decision.
+  //    Only unverified branches change, keeping suspensions and the email once.
+  const { data: verifiedRows, error: restaurantError } = await supabaseAdmin
     .from('restaurants')
     .update({
       is_verified: true,
@@ -222,57 +292,60 @@ export async function approveOrganizationLifecycle(
       verified_by: adminId,
       verification_notes: options.notes,
     })
-    .in('id', restaurantIds);
+    .in('id', restaurantIds)
+    .eq('is_verified', false)
+    .select('id');
 
   if (restaurantError) {
     console.error('Failed to verify linked restaurants during org approval:', restaurantError);
-    return { success: false, error: 'Organization approved but restaurant verification failed' };
+    return { success: false, error: 'Restaurant verification failed; retry approval' };
   }
 
-  for (const restaurantId of restaurantIds) {
-    const subscription = await upsertTenantSubscription({
-      restaurantId,
-      plan,
-      billingCycle,
-      status: trialDays > 0 ? 'trial' : 'active',
-      trialDays,
-      notes:
-        options.notes ??
-        (trialDays > 0
-          ? `Approved organization trial (${trialDays} days)`
-          : 'Approved organization paid subscription'),
-    });
-    if (!subscription) {
-      return { success: false, error: 'Organization approved but trial subscription setup failed' };
-    }
-  }
-
-  return { success: true, restaurantIds };
+  return {
+    success: true,
+    restaurantIds,
+    organizationApproved,
+    verifiedRestaurantIds: (verifiedRows ?? []).map((row) => row.id as string),
+    createdSubscriptionRestaurantIds,
+  };
 }
 
+/**
+ * Rejects a pending organization. Repeating a rejection changes nothing.
+ * An approved organization may be operating; suspend its branches instead.
+ */
 export async function rejectOrganizationLifecycle(
   organizationId: string,
   reason: string | null
-): Promise<{ success: boolean; error?: string; restaurantIds?: string[] }> {
+): Promise<OrganizationApprovalResult> {
+  const { data: organization, error: organizationLoadError } = await supabaseAdmin
+    .from('owner_organizations')
+    .select('id, approval_status')
+    .eq('id', organizationId)
+    .maybeSingle();
+
+  if (organizationLoadError) {
+    console.error('Failed to load organization for rejection:', organizationLoadError);
+    return { success: false, error: 'Failed to load organization' };
+  }
+  if (!organization) {
+    return { success: false, error: 'Organization not found' };
+  }
+  if ((organization.approval_status as ApprovalStatus) === 'approved') {
+    return {
+      success: false,
+      conflict: true,
+      error: 'Organization is already approved; suspend its branches instead',
+    };
+  }
+
   const restaurants = await resolveOrganizationRestaurants(organizationId);
   const restaurantIds = restaurants.map((restaurant) => restaurant.id);
-  const nowIso = new Date().toISOString();
-
-  const { error: organizationError } = await supabaseAdmin
-    .from('owner_organizations')
-    .update({
-      approval_status: 'rejected',
-      approved_at: null,
-      approved_by: null,
-      approval_notes: reason,
-      updated_at: nowIso,
-    })
-    .eq('id', organizationId);
-
-  if (organizationError) {
-    console.error('Failed to reject organization:', organizationError);
-    return { success: false, error: 'Failed to reject organization' };
+  if ((organization.approval_status as ApprovalStatus) === 'rejected') {
+    return { success: true, restaurantIds };
   }
+
+  const nowIso = new Date().toISOString();
 
   if (restaurantIds.length > 0) {
     const { error: restaurantError } = await supabaseAdmin
@@ -287,8 +360,25 @@ export async function rejectOrganizationLifecycle(
 
     if (restaurantError) {
       console.error('Failed to reset linked restaurants during org rejection:', restaurantError);
-      return { success: false, error: 'Organization rejected but linked restaurants were not updated' };
+      return { success: false, error: 'Linked restaurants were not updated; retry rejection' };
     }
+  }
+
+  const { error: organizationError } = await supabaseAdmin
+    .from('owner_organizations')
+    .update({
+      approval_status: 'rejected',
+      approved_at: null,
+      approved_by: null,
+      approval_notes: reason,
+      updated_at: nowIso,
+    })
+    .eq('id', organizationId)
+    .eq('approval_status', 'pending');
+
+  if (organizationError) {
+    console.error('Failed to reject organization:', organizationError);
+    return { success: false, error: 'Failed to reject organization' };
   }
 
   return { success: true, restaurantIds };

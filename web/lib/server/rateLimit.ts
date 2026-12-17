@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { handleRateLimitError, handleCsrfError } from '@/lib/server/apiError';
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
+import { logger } from '@/lib/logger';
 
 // Initialize Upstash Redis client only if env vars are present
 let redis: Redis | undefined;
@@ -98,6 +99,29 @@ function consumeMemoryRateLimit(
   return false;
 }
 
+// One outage log per instance per minute avoids flooding the log store.
+const STORE_OUTAGE_LOG_INTERVAL_MS = 60_000;
+let lastStoreOutageLogAt = 0;
+
+async function memoryRateLimit(
+  endpoint: string,
+  identifier: string,
+  config: RateLimitConfig
+) {
+  const windowMs = windowToMs(config.window);
+  const allowed = consumeMemoryRateLimit(
+    `${endpoint}:${identifier}`,
+    config.max,
+    windowMs
+  );
+
+  if (!allowed) {
+    return handleRateLimitError(endpoint, identifier, config.max, windowMs);
+  }
+
+  return null;
+}
+
 /**
  * Rate limiting middleware function
  */
@@ -109,23 +133,7 @@ export async function rateLimit(
   const identifier = defaultKeyGenerator(request);
 
   if (!redis) {
-    const windowMs = windowToMs(config.window);
-    const allowed = consumeMemoryRateLimit(
-      `${endpoint}:${identifier}`,
-      config.max,
-      windowMs
-    );
-
-    if (!allowed) {
-      return handleRateLimitError(
-        endpoint,
-        identifier,
-        config.max,
-        windowMs
-      );
-    }
-
-    return null;
+    return memoryRateLimit(endpoint, identifier, config);
   }
 
   // Create a new ratelimiter instance for each request configuration
@@ -135,7 +143,23 @@ export async function rateLimit(
     prefix: `ratelimit:${endpoint}`,
   });
 
-  const { success, limit, remaining: _remaining, reset } = await ratelimiter.limit(identifier);
+  let result: Awaited<ReturnType<Ratelimit['limit']>>;
+  try {
+    result = await ratelimiter.limit(identifier);
+  } catch (error: unknown) {
+    // A shared-store outage must not take down ordering, sign-in or signup.
+    // Keep a per-instance limit in force and make the outage visible.
+    const now = Date.now();
+    if (now - lastStoreOutageLogAt >= STORE_OUTAGE_LOG_INTERVAL_MS) {
+      lastStoreOutageLogAt = now;
+      await logger.error(endpoint, 'Shared rate limit store unavailable; using instance limit', {
+        errorName: error instanceof Error ? error.name : 'unknown',
+      });
+    }
+    return memoryRateLimit(endpoint, identifier, config);
+  }
+
+  const { success, limit, reset } = result;
 
   if (!success) {
     return handleRateLimitError(
@@ -231,6 +255,7 @@ export async function protectEndpoint(
 
 export function __resetRateLimitMemoryStore() {
   memoryRateLimitStore.clear();
+  lastStoreOutageLogAt = 0;
 }
 
 // No cleanup function needed for Upstash Redis client

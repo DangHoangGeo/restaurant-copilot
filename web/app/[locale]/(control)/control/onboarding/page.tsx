@@ -30,6 +30,13 @@ export default async function ControlOnboardingPage({
     redirect(`/${locale}/signup/pending-approval?status=${ctx.organization.approval_status}&org=${encodeURIComponent(ctx.organization.public_subdomain || ctx.organization.slug)}`);
   }
 
+  // Setup runs once. Later changes belong in settings, and a repeated
+  // onboarding submit is ignored by the API, so never show the form again.
+  // Enforced here because middleware routing only matches the default locale.
+  if (ctx.organization.onboarding_completed_at) {
+    redirect(`/${locale}/control/overview`);
+  }
+
   const authz = buildAuthorizationService(ctx);
   const canEdit = authz?.canChangeOrgSettings() ?? false;
   const org = ctx.organization;
