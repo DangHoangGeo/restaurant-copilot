@@ -47,8 +47,13 @@
   "items_unavailable_title": "ご注文いただけない料理があります",
   "items_unavailable_message": "{items}をカートから削除しました。注文はまだ送信されていません。残りの内容を確認して、もう一度送信してください。",
   "items_unavailable_unknown": "メニューから外れた料理があります。注文はまだ送信されていません。カートを確認して、もう一度送信してください。",
-  "check_orders_then_retry": "まず注文履歴をご確認ください。注文が見当たらない場合は、もう一度送信してください。",
   "redirecting_to_history": "注文履歴へ移動しています...",
   "cancel": "キャンセル",
-  "continue_to_menu": "メニューへ進む"
+  "continue_to_menu": "メニューへ進む",
+  "order_closed_title": "このテーブルのご注文は締め切られています",
+  "order_closed_message": "注文は送信されていません。スタッフにお声がけいただくか、テーブルのQRを読み取って新しく注文を始めてください。",
+  "earlier_order_received_title": "先ほどのご注文は受け付け済みです",
+  "earlier_order_received_message": "注文履歴をご確認のうえ、まだ届いていない分だけ送信してください。カートはそのまま残っています。",
+  "order_unconfirmed_title": "ご注文を確認できませんでした",
+  "order_unconfirmed_message": "カートはそのまま残っています。注文履歴を確認するか、もう一度送信してください。再送信しても二重に注文されることはありません。"
 }

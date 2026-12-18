@@ -9,6 +9,8 @@ CREATE POLICY "Tenant can manage gallery images" ON public.restaurant_gallery_im
 
 ALTER TABLE public.order_discounts ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.order_submissions ENABLE ROW LEVEL SECURITY;
+
 CREATE POLICY order_discounts_select ON public.order_discounts FOR SELECT TO authenticated USING (((restaurant_id = public.get_user_restaurant_id()) AND public.user_has_restaurant_role(restaurant_id, ARRAY['owner'::text, 'manager'::text])));
 
 ALTER TABLE public.promotions ENABLE ROW LEVEL SECURITY;

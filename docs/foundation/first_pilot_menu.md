@@ -37,10 +37,10 @@ Candidate: `9824ac2` plus the B4 changes. Supabase CLI 2.95.2, Postgres 17, Node
 
 - **Hosted check.** Repeat the runner and the phone views on the candidate build with the configured Upstash store and real instances, as an authorized operator.
 - **Rollout order.** Apply the three migrations before the web release: new web code calls `open_customer_table_session` and reads `price_overridden`. Older web servers keep working against the migrated database. Watch guest session creation and `orders-create-api` 409 and 500 rates after release; roll the web back if creation fails, which leaves accepted tickets untouched.
-- **Staff tickets.** Staff `create_order` still always opens a new ticket, even on a table with an open guest seating. Decide the intended behaviour under B5 and B8.
-- **Close path.** The runner closes a seating by setting the order to `completed`. The staff checkout path is exercised under B8.
+- **Staff tickets.** Staff `create_order` still always opens a new ticket, even on a table with an open guest seating. B5 left staff writers unchanged; decide under B6 and B8.
+- **Close path.** The runner closes a seating by setting the order to `completed`. Since [B5](first_pilot_repeats.md) the database refuses a close whose bill misses an item, and a send after close returns 409 `SESSION_CLOSED`. The staff checkout path is exercised under B8.
 - **Option edits.** The branch editor deletes and recreates sizes and toppings on every save, so an open cart holding that dish is refused at send (now by name) and the guest re-adds it.
-- **Legacy grants.** On migrated databases `append_items_to_order_session` is executable by `anon` and `authenticated` through Supabase's default grants. The function refuses callers without branch access, but the grant should be revoked to match the canonical schema.
+- **Legacy grants.** Closed by the [B5 migration](first_pilot_repeats.md): only the server role can execute `append_items_to_order_session`.
 - **Smaller items.** Guest history returns `unit_price` from the current menu; screens use the stored `total`, which is correct. The menu calls `session/check` once without `restaurantId` and gets 400. The notice close button has no accessible name. The home page's "today's hours" still uses the phone clock.
 
 ## Reproduce in isolation

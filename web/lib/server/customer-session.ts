@@ -158,24 +158,47 @@ export async function createCustomerOrderSession(params: {
   return { ...order, createdNew: opened.created_new === true };
 }
 
-export async function appendItemsToCustomerSession(params: {
+export type CustomerOrderRoundSource = "guest" | "guest_legacy";
+
+export interface CustomerOrderRoundResult {
+  order_id: string;
+  total_amount: number;
+  updated_at: string;
+  submission_id: string;
+  /** True when this send was already recorded: nothing new was written. */
+  replayed: boolean;
+  line_count: number;
+  item_quantity: number;
+}
+
+/**
+ * Records one deliberate guest send. The database keeps one result per
+ * submission ID: a retry with the same contents returns that result without
+ * adding items, and the same ID with other contents is refused (CO422).
+ * A closed seating is refused (CO410) unless the send was already recorded.
+ */
+export async function submitCustomerOrderRound(params: {
   restaurantId: string;
   sessionId: string;
+  submissionId: string;
+  source: CustomerOrderRoundSource;
   items: unknown[];
-}): Promise<{ order_id: string; total_amount: number; updated_at: string }> {
+}): Promise<CustomerOrderRoundResult> {
   const { data, error } = await supabaseAdmin
-    .rpc("append_items_to_order_session", {
+    .rpc("submit_customer_order_round", {
       p_restaurant_id: params.restaurantId,
       p_session_id: params.sessionId,
+      p_submission_id: params.submissionId,
       p_items: params.items,
+      p_source: params.source,
     })
     .single();
 
   if (error || !data) {
-    throw error ?? new Error("Failed to append items to session");
+    throw error ?? new Error("Failed to record the order");
   }
 
-  return data as { order_id: string; total_amount: number; updated_at: string };
+  return data as CustomerOrderRoundResult;
 }
 
 export async function getCustomerSessionInfo(params: {

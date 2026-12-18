@@ -20,3 +20,9 @@ ALTER TABLE ONLY public.promotions
 
 ALTER TABLE ONLY public.restaurant_gallery_images
     ADD CONSTRAINT restaurant_gallery_images_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES public.restaurants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.order_submissions
+    ADD CONSTRAINT order_submissions_order_id_fkey FOREIGN KEY (order_id, order_created_at) REFERENCES public.orders(id, created_at) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.order_submissions
+    ADD CONSTRAINT order_submissions_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES public.restaurants(id) ON DELETE CASCADE;

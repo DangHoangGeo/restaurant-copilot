@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CartProvider, useCart } from "../CartContext";
@@ -12,10 +12,8 @@ import { FloatingCart } from "../FloatingCart";
 import { Skeleton } from "@/components/ui/skeletons/skeleton";
 import { useToast } from "@/components/ui/use-toast";
 import { buildCustomerPath } from "@/lib/customer-branch";
-import {
-  readUnavailableItemIds,
-  splitUnavailableCartItems,
-} from "../unavailable-cart-items";
+import { splitUnavailableCartItems } from "../unavailable-cart-items";
+import { newSubmissionId, sendOrderRound } from "../order-submission";
 import {
   createCustomerBrandTheme,
   createCustomerThemeProperties,
@@ -42,6 +40,11 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
     error,
   } = useCustomerData();
   const { toast } = useToast();
+  const pendingSubmissionId = useRef<string | null>(null);
+  // A send belongs to one seating; a new seating starts with no open send.
+  useEffect(() => {
+    pendingSubmissionId.current = null;
+  }, [sessionData.sessionId]);
   const customerTheme = createCustomerBrandTheme(
     restaurantSettings?.primaryColor,
   );
@@ -74,16 +77,21 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
       return false;
     }
 
-    try {
-      // Convert cart items to API format
-      const orderItems = cart.map((cartItem: CartItem) => ({
-        menuItemId: cartItem.itemId,
-        quantity: cartItem.qty,
-        notes: cartItem.notes || undefined,
-        menu_item_size_id: cartItem.selectedSize?.id || undefined,
-        topping_ids: cartItem.selectedToppings?.map((t) => t.id) || undefined,
-      }));
+    // Convert cart items to API format
+    const orderItems = cart.map((cartItem: CartItem) => ({
+      menuItemId: cartItem.itemId,
+      quantity: cartItem.qty,
+      notes: cartItem.notes || undefined,
+      menu_item_size_id: cartItem.selectedSize?.id || undefined,
+      topping_ids: cartItem.selectedToppings?.map((t) => t.id) || undefined,
+    }));
 
+    // One ID per deliberate send. It survives retries and an unconfirmed
+    // result, and is replaced only once the server has settled it.
+    const submissionId = pendingSubmissionId.current ?? newSubmissionId();
+    pendingSubmissionId.current = submissionId;
+
+    const outcome = await sendOrderRound(async () => {
       const response = await fetch("/api/v1/customer/orders/create", {
         method: "POST",
         headers: {
@@ -91,21 +99,37 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
         },
         body: JSON.stringify({
           sessionId: sessionData.sessionId,
-          restaurantId: restaurantSettings?.id,
+          restaurantId: restaurantSettings.id,
+          submissionId,
           items: orderItems,
         }),
       });
+      return { status: response.status, body: await response.json().catch(() => null) };
+    });
 
-      const data: unknown = await response.json().catch(() => null);
-
-      // Some dishes sold out or left today's menu while the cart was open.
-      // Nothing was sent: drop only those lines and let the guest check the
-      // rest before sending again.
-      const unavailableItemIds = readUnavailableItemIds(response.status, data);
-      if (unavailableItemIds) {
+    switch (outcome.kind) {
+      case "accepted": {
+        pendingSubmissionId.current = null;
+        clearCart();
+        const params = new URLSearchParams();
+        params.set("sessionId", sessionData.sessionId);
+        router.push(
+          buildCustomerPath({
+            locale,
+            path: "history",
+            branchCode: activeBranchCode,
+            searchParams: params,
+          }),
+        );
+        return true;
+      }
+      case "unavailable": {
+        // Some dishes sold out or left today's menu while the cart was open.
+        // Nothing was sent: drop only those lines and let the guest check the
+        // rest before sending again.
         const { removed, removedNames } = splitUnavailableCartItems(
           cart,
-          unavailableItemIds,
+          outcome.itemIds,
           locale,
         );
         removed.forEach((line) => removeFromCart(line.uniqueId));
@@ -120,40 +144,38 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
         });
         return false;
       }
-
-      const succeeded =
-        response.ok &&
-        typeof data === "object" &&
-        data !== null &&
-        (data as { success?: unknown }).success === true;
-
-      if (succeeded) {
-        // Clear the cart after successful order
-        clearCart();
-
-        // Redirect to order history page
-        const params = new URLSearchParams();
-        params.set("sessionId", sessionData.sessionId);
-        router.push(
-          buildCustomerPath({
-            locale,
-            path: "history",
-            branchCode: activeBranchCode,
-            searchParams: params,
-          }),
-        );
-        return true;
-      }
-    } catch {
-      // Network failure: the outcome is unknown, so the cart is kept and the
-      // guest checks their orders before sending again.
+      case "closed":
+        toast({
+          title: tSession("order_closed_title"),
+          description: tSession("order_closed_message"),
+          variant: "destructive",
+        });
+        return false;
+      case "changed":
+        // An earlier attempt whose answer was lost did reach the kitchen,
+        // with the cart as it was then. The next send starts a new round.
+        pendingSubmissionId.current = null;
+        toast({
+          title: tSession("earlier_order_received_title"),
+          description: tSession("earlier_order_received_message"),
+          variant: "destructive",
+        });
+        return false;
+      case "unknown":
+        toast({
+          title: tSession("order_unconfirmed_title"),
+          description: tSession("order_unconfirmed_message"),
+          variant: "destructive",
+        });
+        return false;
+      case "refused":
+        toast({
+          title: tSession("order_failed"),
+          description: tSession("try_again_later"),
+          variant: "destructive",
+        });
+        return false;
     }
-    toast({
-      title: tSession("order_failed"),
-      description: tSession("check_orders_then_retry"),
-      variant: "destructive",
-    });
-    return false;
   };
 
   // Show loading skeleton if restaurant settings not loaded yet

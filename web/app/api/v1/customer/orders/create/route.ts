@@ -4,11 +4,7 @@ import { diagnosticMetadata } from "@/lib/log-context";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { logger, startPerformanceTimer, endPerformanceTimer } from "@/lib/logger";
-import {
-  appendItemsToCustomerSession,
-  getCustomerSessionOrder,
-  isCustomerSessionActiveStatus,
-} from "@/lib/server/customer-session";
+import { submitCustomerOrderRound } from "@/lib/server/customer-session";
 import { dispatchBackgroundJob } from "@/lib/server/jobs";
 import {
   protectEndpoint,
@@ -19,6 +15,9 @@ import {
 const orderSchema = z.object({
   restaurantId: z.string().uuid(),
   sessionId: z.string().uuid(),
+  // One ID per deliberate send, reused for every retry of that send. Builds
+  // released before B5 omit it; each of their requests is a new send.
+  submissionId: z.string().uuid().optional(),
   items: z.array(
     z.object({
       menuItemId: z.string().uuid(),
@@ -50,10 +49,15 @@ function unavailableDishIds(error: unknown): string[] | null {
   return [];
 }
 
+function databaseCode(error: unknown): string | null {
+  return error && typeof error === "object" && "code" in error && typeof error.code === "string"
+    ? error.code
+    : null;
+}
+
 // Provider messages, hints and nested causes may contain guest input.
 function failureContext(requestId: string, error: unknown) {
-  const code = error && typeof error === "object" && "code" in error ? error.code : null;
-  return diagnosticMetadata({ requestId, code });
+  return diagnosticMetadata({ requestId, code: databaseCode(error) });
 }
 
 export async function POST(req: NextRequest) {
@@ -71,7 +75,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    // An unreadable body (for example a phone that dropped mid-send) reached
+    // nothing; the guest's retry carries the same submission ID.
+    const body: unknown = await req.json().catch(() => undefined);
+    if (body === undefined) {
+      return NextResponse.json({ success: false, error: "Unreadable request" }, { status: 400 });
+    }
     const parse = orderSchema.safeParse(body);
     if (!parse.success) {
       await logger.error('orders-create-api', 'Order validation failed', {
@@ -82,6 +91,8 @@ export async function POST(req: NextRequest) {
     }
 
     const { sessionId, items, restaurantId } = parse.data;
+    const source = parse.data.submissionId ? "guest" : "guest_legacy";
+    const submissionId = parse.data.submissionId ?? randomUUID();
     const denied = requireGuestAccess(req, restaurantId, sessionId);
     if (denied) return denied;
     // After the guest proof, so another party cannot spend this budget.
@@ -91,16 +102,22 @@ export async function POST(req: NextRequest) {
       "customer-orders-create-session",
     );
     if (partyLimited) return partyLimited;
-    const orderRow = await getCustomerSessionOrder({ sessionId, restaurantId });
-    if (!orderRow || !isCustomerSessionActiveStatus(orderRow.status)) {
-      return NextResponse.json({ success: false, error: "Invalid or expired session" }, { status: 400 });
+    if (source === "guest_legacy") {
+      await logger.warn("orders-create-api", "Guest send without a submission ID", {
+        requestId,
+        restaurantId,
+      }, restaurantId);
     }
 
-    let updatedOrder: Awaited<ReturnType<typeof appendItemsToCustomerSession>>;
+    // The database decides whether the seating is still open, so a retry of
+    // a send recorded before the bill closed still gets its true result.
+    let updatedOrder: Awaited<ReturnType<typeof submitCustomerOrderRound>>;
     try {
-      updatedOrder = await appendItemsToCustomerSession({
+      updatedOrder = await submitCustomerOrderRound({
         restaurantId,
         sessionId,
+        submissionId,
+        source,
         items: items.map((item) => ({
           menu_item_id: item.menuItemId,
           quantity: item.quantity,
@@ -124,19 +141,41 @@ export async function POST(req: NextRequest) {
           unavailableItemIds,
         }, { status: 409 });
       }
+      switch (databaseCode(appendError)) {
+        case "CO404":
+          return NextResponse.json({ success: false, error: "Invalid or expired session" }, { status: 400 });
+        case "CO410":
+          return NextResponse.json({
+            success: false,
+            code: "SESSION_CLOSED",
+            error: "This table's order is closed",
+          }, { status: 409 });
+        case "CO422":
+          await logger.warn("orders-create-api", "Send refused: submission reused with other contents", {
+            requestId,
+            restaurantId,
+          }, restaurantId);
+          return NextResponse.json({
+            success: false,
+            code: "SUBMISSION_CHANGED",
+            error: "This send was already received with different contents",
+          }, { status: 409 });
+      }
       throw appendError;
     }
 
+    // Both jobs are safe to repeat. A retry dispatches them again under the
+    // same IDs, which also covers a first attempt whose dispatch failed.
     try {
       await Promise.all([
         dispatchBackgroundJob("receipt.confirmation", {
-          jobId: `${requestId}-receipt`,
+          jobId: `${submissionId}-receipt`,
           restaurantId,
           orderId: updatedOrder.order_id,
           metadata: { sessionId },
         }),
         dispatchBackgroundJob("analytics.snapshot_rebuild", {
-          jobId: `${requestId}-analytics`,
+          jobId: `${submissionId}-analytics`,
           restaurantId,
           orderId: updatedOrder.order_id,
         }),
@@ -145,6 +184,7 @@ export async function POST(req: NextRequest) {
       await logger.warn("orders-create-api", "Order side-effect dispatch failed", {
         ...failureContext(requestId, jobError),
         orderId: updatedOrder.order_id,
+        submissionId,
         restaurantId,
       }, restaurantId);
     }
@@ -154,6 +194,8 @@ export async function POST(req: NextRequest) {
       success: true,
       orderId: updatedOrder.order_id,
       totalAmount: updatedOrder.total_amount,
+      submissionId: updatedOrder.submission_id,
+      replayed: updatedOrder.replayed,
     });
   } catch (error) {
     await logger.error('orders-create-api', 'Unexpected order creation failure', failureContext(requestId, error));

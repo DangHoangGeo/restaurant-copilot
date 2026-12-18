@@ -47,8 +47,13 @@
   "items_unavailable_title": "Một số món hiện không còn phục vụ",
   "items_unavailable_message": "Đã bỏ {items} khỏi giỏ hàng. Đơn chưa được gửi. Vui lòng kiểm tra các món còn lại và gửi lại.",
   "items_unavailable_unknown": "Một số món đã bị gỡ khỏi thực đơn. Đơn chưa được gửi. Vui lòng kiểm tra giỏ hàng và gửi lại.",
-  "check_orders_then_retry": "Vui lòng xem Lịch sử đặt hàng trước. Nếu không thấy đơn, hãy gửi lại.",
   "redirecting_to_history": "Đang chuyển đến lịch sử đơn hàng...",
   "cancel": "Hủy",
-  "continue_to_menu": "Tiếp tục xem thực đơn"
+  "continue_to_menu": "Tiếp tục xem thực đơn",
+  "order_closed_title": "Đơn của bàn này đã đóng",
+  "order_closed_message": "Chưa có món nào được gửi. Vui lòng gọi nhân viên hoặc quét mã QR trên bàn để bắt đầu đơn mới.",
+  "earlier_order_received_title": "Đơn trước của bạn đã được nhận",
+  "earlier_order_received_message": "Vui lòng xem Lịch sử đặt hàng, rồi chỉ gửi những món còn thiếu. Giỏ hàng vẫn được giữ.",
+  "order_unconfirmed_title": "Chưa xác nhận được đơn của bạn",
+  "order_unconfirmed_message": "Giỏ hàng vẫn được giữ. Vui lòng xem Lịch sử đặt hàng hoặc gửi lại. Gửi lại sẽ không bị đặt trùng."
 }

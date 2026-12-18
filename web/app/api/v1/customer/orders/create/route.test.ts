@@ -6,9 +6,7 @@ jest.mock("@/lib/server/guest-access", () => ({
 }));
 
 jest.mock("@/lib/server/customer-session", () => ({
-  appendItemsToCustomerSession: jest.fn(),
-  getCustomerSessionOrder: jest.fn(),
-  isCustomerSessionActiveStatus: jest.fn(),
+  submitCustomerOrderRound: jest.fn(),
 }));
 
 const mockPartyLimit = jest.fn();
@@ -31,34 +29,44 @@ jest.mock("@/lib/logger", () => ({
 }));
 
 jest.mock("@/lib/server/jobs", () => ({
-  dispatchBackgroundJob: jest.fn().mockResolvedValue(undefined),
+  dispatchBackgroundJob: jest.fn(),
 }));
 
 import { NextRequest } from "next/server";
 import { POST } from "./route";
 import { logger } from "@/lib/logger";
-import {
-  appendItemsToCustomerSession,
-  getCustomerSessionOrder,
-  isCustomerSessionActiveStatus,
-} from "@/lib/server/customer-session";
+import { submitCustomerOrderRound } from "@/lib/server/customer-session";
+import { dispatchBackgroundJob } from "@/lib/server/jobs";
 
-const mockedAppendItemsToCustomerSession = jest.mocked(appendItemsToCustomerSession);
-const mockedGetCustomerSessionOrder = jest.mocked(getCustomerSessionOrder);
-const mockedIsCustomerSessionActiveStatus = jest.mocked(isCustomerSessionActiveStatus);
+const mockedSubmit = jest.mocked(submitCustomerOrderRound);
+const mockedDispatch = jest.mocked(dispatchBackgroundJob);
 const mockedLogger = jest.mocked(logger);
 
 describe("POST /api/v1/customer/orders/create", () => {
   const restaurantId = "55555555-5555-4555-8555-555555555555";
   const sessionId = "11111111-1111-4111-8111-111111111111";
+  const submissionId = "99999999-9999-4999-8999-999999999999";
+  const dish = "77777777-7777-4777-8777-777777777777";
 
   beforeEach(() => {
     jest.clearAllMocks();
     mockGuestAccess.mockReturnValue(null);
     mockPartyLimit.mockResolvedValue(null);
+    mockedDispatch.mockResolvedValue({ status: "skipped", reason: "test" });
   });
 
-  const orderRequest = () =>
+  const recorded = (overrides: Partial<Awaited<ReturnType<typeof submitCustomerOrderRound>>> = {}) => ({
+    order_id: "order-1",
+    total_amount: 1000,
+    updated_at: "2026-12-18T00:01:00.000Z",
+    submission_id: submissionId,
+    replayed: false,
+    line_count: 1,
+    item_quantity: 1,
+    ...overrides,
+  });
+
+  const orderRequest = (body: Record<string, unknown> = { submissionId }) =>
     new NextRequest("https://example.com/api/v1/customer/orders/create", {
       method: "POST",
       headers: {
@@ -69,7 +77,8 @@ describe("POST /api/v1/customer/orders/create", () => {
       body: JSON.stringify({
         restaurantId,
         sessionId,
-        items: [{ menuItemId: "77777777-7777-4777-8777-777777777777", quantity: 1 }],
+        items: [{ menuItemId: dish, quantity: 1 }],
+        ...body,
       }),
     });
 
@@ -82,7 +91,7 @@ describe("POST /api/v1/customer/orders/create", () => {
       { max: 20, window: "60s" },
       "customer-orders-create-session",
     );
-    expect(mockedAppendItemsToCustomerSession).not.toHaveBeenCalled();
+    expect(mockedSubmit).not.toHaveBeenCalled();
   });
 
   it("does not spend a party's budget on requests without its guest proof", async () => {
@@ -90,136 +99,114 @@ describe("POST /api/v1/customer/orders/create", () => {
     const response = await POST(orderRequest());
     expect(response.status).toBe(403);
     expect(mockPartyLimit).not.toHaveBeenCalled();
+    expect(mockedSubmit).not.toHaveBeenCalled();
   });
 
-  it("maps cart items into the canonical append RPC payload", async () => {
-    mockedGetCustomerSessionOrder.mockResolvedValue({
-      id: "order-1",
-      restaurant_id: restaurantId,
-      table_id: "66666666-6666-4666-8666-666666666666",
-      session_id: sessionId,
-      guest_count: 2,
-      status: "new",
-      total_amount: 0,
-      created_at: "2026-04-22T00:00:00.000Z",
-      updated_at: "2026-04-22T00:00:00.000Z",
-    });
-    mockedIsCustomerSessionActiveStatus.mockReturnValue(true);
-    mockedAppendItemsToCustomerSession.mockResolvedValue({
-      order_id: "order-1",
-      total_amount: 2450,
-      updated_at: "2026-04-22T00:01:00.000Z",
-    });
+  it("records the send under the guest's submission ID with the canonical item payload", async () => {
+    mockedSubmit.mockResolvedValue(recorded({ total_amount: 2450 }));
 
-    const request = new NextRequest("https://example.com/api/v1/customer/orders/create", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        host: "example.com",
-        origin: "https://example.com",
-      },
-      body: JSON.stringify({
-        restaurantId,
-        sessionId,
-        items: [
-          {
-            menuItemId: "22222222-2222-4222-8222-222222222222",
-            quantity: 2,
-            notes: "No peanuts",
-            menu_item_size_id: "33333333-3333-4333-8333-333333333333",
-            topping_ids: [
-              "44444444-4444-4444-8444-444444444444",
-            ],
-          },
-        ],
-      }),
-    });
-
-    const response = await POST(request);
-    const payload = await response.json();
+    const response = await POST(orderRequest({
+      submissionId,
+      items: [
+        {
+          menuItemId: "22222222-2222-4222-8222-222222222222",
+          quantity: 2,
+          notes: "No peanuts",
+          menu_item_size_id: "33333333-3333-4333-8333-333333333333",
+          topping_ids: ["44444444-4444-4444-8444-444444444444"],
+        },
+      ],
+    }));
 
     expect(response.status).toBe(200);
-    expect(mockedAppendItemsToCustomerSession).toHaveBeenCalledWith({
+    expect(mockedSubmit).toHaveBeenCalledWith({
       restaurantId,
       sessionId,
+      submissionId,
+      source: "guest",
       items: [
         {
           menu_item_id: "22222222-2222-4222-8222-222222222222",
           quantity: 2,
           notes: "No peanuts",
           menu_item_size_id: "33333333-3333-4333-8333-333333333333",
-          topping_ids: [
-            "44444444-4444-4444-8444-444444444444",
-          ],
+          topping_ids: ["44444444-4444-4444-8444-444444444444"],
         },
       ],
     });
-    expect(payload).toEqual({
+    expect(await response.json()).toEqual({
       success: true,
       orderId: "order-1",
       totalAmount: 2450,
+      submissionId,
+      replayed: false,
     });
+    expect(mockedDispatch).toHaveBeenCalledWith("receipt.confirmation", expect.objectContaining({ jobId: `${submissionId}-receipt` }));
+    expect(mockedDispatch).toHaveBeenCalledWith("analytics.snapshot_rebuild", expect.objectContaining({ jobId: `${submissionId}-analytics` }));
   });
 
-  it("blocks item appends when the session is no longer active", async () => {
-    mockedGetCustomerSessionOrder.mockResolvedValue({
-      id: "order-1",
-      restaurant_id: restaurantId,
-      table_id: "66666666-6666-4666-8666-666666666666",
-      session_id: sessionId,
-      guest_count: 2,
-      status: "completed",
-      total_amount: 0,
-      created_at: "2026-04-22T00:00:00.000Z",
-      updated_at: "2026-04-22T00:00:00.000Z",
-    });
-    mockedIsCustomerSessionActiveStatus.mockReturnValue(false);
+  it("answers a retry with the recorded result and the same job IDs", async () => {
+    mockedSubmit.mockResolvedValue(recorded({ replayed: true }));
 
-    const request = new NextRequest("https://example.com/api/v1/customer/orders/create", {
+    const response = await POST(orderRequest());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(expect.objectContaining({ success: true, replayed: true, submissionId }));
+    expect(mockedDispatch).toHaveBeenCalledWith("receipt.confirmation", expect.objectContaining({ jobId: `${submissionId}-receipt` }));
+  });
+
+  it("treats a send without a submission ID as a new send from an older build", async () => {
+    mockedSubmit.mockResolvedValue(recorded());
+
+    const response = await POST(orderRequest({}));
+
+    expect(response.status).toBe(200);
+    const call = mockedSubmit.mock.calls[0][0];
+    expect(call.source).toBe("guest_legacy");
+    expect(call.submissionId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(mockedLogger.warn).toHaveBeenCalledWith(
+      "orders-create-api",
+      "Guest send without a submission ID",
+      { requestId: expect.any(String), restaurantId },
+      restaurantId,
+    );
+  });
+
+  it("answers an unreadable body with 400 and writes nothing", async () => {
+    const response = await POST(new NextRequest("https://example.com/api/v1/customer/orders/create", {
       method: "POST",
-      headers: {
-        "content-type": "application/json",
-        host: "example.com",
-        origin: "https://example.com",
-      },
-      body: JSON.stringify({
-        restaurantId,
-        sessionId,
-        items: [
-          {
-            menuItemId: "22222222-2222-4222-8222-222222222222",
-            quantity: 1,
-          },
-        ],
-      }),
-    });
-
-    const response = await POST(request);
-    const payload = await response.json();
-
+      headers: { "content-type": "application/json", host: "example.com", origin: "https://example.com" },
+      body: '{"restaurantId":',
+    }));
     expect(response.status).toBe(400);
-    expect(mockedAppendItemsToCustomerSession).not.toHaveBeenCalled();
-    expect(payload).toEqual({
-      success: false,
-      error: "Invalid or expired session",
-    });
+    expect(mockedSubmit).not.toHaveBeenCalled();
+    expect(mockedLogger.error).not.toHaveBeenCalled();
+  });
+
+  it("rejects a submission ID that is not a UUID", async () => {
+    const response = await POST(orderRequest({ submissionId: "retry-1" }));
+    expect(response.status).toBe(400);
+    expect(mockedSubmit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["CO404", 400, { success: false, error: "Invalid or expired session" }],
+    ["CO410", 409, { success: false, code: "SESSION_CLOSED", error: "This table's order is closed" }],
+    ["CO422", 409, { success: false, code: "SUBMISSION_CHANGED", error: "This send was already received with different contents" }],
+  ])("maps database refusal %s to %i without dispatching jobs", async (code, status, body) => {
+    mockedSubmit.mockRejectedValue({ code, message: "refused", details: null, hint: null });
+
+    const response = await POST(orderRequest());
+
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual(body);
+    expect(mockedDispatch).not.toHaveBeenCalled();
+    expect(mockedLogger.error).not.toHaveBeenCalled();
   });
 
   it("names dishes that can no longer be ordered so the guest keeps the rest", async () => {
     const soldOut = "88888888-8888-4888-8888-888888888888";
-    mockedGetCustomerSessionOrder.mockResolvedValue({
-      id: "order-1",
-      restaurant_id: restaurantId,
-      table_id: "66666666-6666-4666-8666-666666666666",
-      session_id: sessionId,
-      guest_count: 2,
-      status: "serving",
-      total_amount: 1200,
-      created_at: "2026-04-22T00:00:00.000Z",
-      updated_at: "2026-04-22T00:00:00.000Z",
-    });
-    mockedIsCustomerSessionActiveStatus.mockReturnValue(true);
-    mockedAppendItemsToCustomerSession.mockRejectedValue({
+    mockedSubmit.mockRejectedValue({
       code: "CO409",
       message: "menu_items_unavailable",
       details: JSON.stringify([soldOut, "not-an-id"]),
@@ -227,10 +214,9 @@ describe("POST /api/v1/customer/orders/create", () => {
     });
 
     const response = await POST(orderRequest());
-    const payload = await response.json();
 
     expect(response.status).toBe(409);
-    expect(payload).toEqual({
+    expect(await response.json()).toEqual({
       success: false,
       code: "ITEMS_UNAVAILABLE",
       error: "Some dishes can no longer be ordered",
@@ -239,20 +225,24 @@ describe("POST /api/v1/customer/orders/create", () => {
     expect(mockedLogger.error).not.toHaveBeenCalled();
   });
 
-  it("logs structured Supabase RPC errors when item appends fail", async () => {
-    mockedGetCustomerSessionOrder.mockResolvedValue({
-      id: "order-1",
-      restaurant_id: restaurantId,
-      table_id: "66666666-6666-4666-8666-666666666666",
-      session_id: sessionId,
-      guest_count: 2,
-      status: "new",
-      total_amount: 0,
-      created_at: "2026-04-22T00:00:00.000Z",
-      updated_at: "2026-04-22T00:00:00.000Z",
-    });
-    mockedIsCustomerSessionActiveStatus.mockReturnValue(true);
-    mockedAppendItemsToCustomerSession.mockRejectedValue({
+  it("keeps an accepted send accepted when follow-up jobs cannot be dispatched", async () => {
+    mockedSubmit.mockResolvedValue(recorded());
+    mockedDispatch.mockRejectedValue(new Error("queue unavailable"));
+
+    const response = await POST(orderRequest());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(expect.objectContaining({ success: true, replayed: false }));
+    expect(mockedLogger.warn).toHaveBeenCalledWith(
+      "orders-create-api",
+      "Order side-effect dispatch failed",
+      expect.objectContaining({ orderId: "order-1", submissionId, restaurantId }),
+      restaurantId,
+    );
+  });
+
+  it("logs only the error code when recording fails unexpectedly", async () => {
+    mockedSubmit.mockRejectedValue({
       code: "42702",
       details: "It could refer to either a PL/pgSQL variable or a table column.",
       hint: null,
@@ -260,30 +250,10 @@ describe("POST /api/v1/customer/orders/create", () => {
       status: 400,
     });
 
-    const request = new NextRequest("https://example.com/api/v1/customer/orders/create", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        host: "example.com",
-        origin: "https://example.com",
-      },
-      body: JSON.stringify({
-        restaurantId,
-        sessionId,
-        items: [
-          {
-            menuItemId: "22222222-2222-4222-8222-222222222222",
-            quantity: 1,
-          },
-        ],
-      }),
-    });
-
-    const response = await POST(request);
-    const payload = await response.json();
+    const response = await POST(orderRequest());
 
     expect(response.status).toBe(500);
-    expect(payload).toEqual({
+    expect(await response.json()).toEqual({
       success: false,
       error: "Failed to save order items",
     });

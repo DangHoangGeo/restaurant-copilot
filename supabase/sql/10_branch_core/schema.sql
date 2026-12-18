@@ -231,9 +231,12 @@ CREATE TABLE public.order_items (
     price_at_order numeric NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now(),
+    submission_id uuid,
     CONSTRAINT order_items_quantity_check CHECK ((quantity > 0)),
     CONSTRAINT order_items_status_check CHECK ((status = ANY (ARRAY['new'::text, 'preparing'::text, 'ready'::text, 'served'::text, 'canceled'::text])))
 ) PARTITION BY RANGE (created_at);
+
+COMMENT ON COLUMN public.order_items.submission_id IS 'The guest send that created this line. Lines from one send share it; see order_submissions.';
 
 CREATE TABLE public.restaurants (
     id uuid DEFAULT extensions.uuid_generate_v4() NOT NULL,

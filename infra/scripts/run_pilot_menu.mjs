@@ -265,7 +265,9 @@ one(`UPDATE public.orders SET status='completed' WHERE session_id='${party1.sess
 const closed = await party1.check();
 assert.equal(closed.status, 200);
 assert.equal(closed.body.sessionStatus, 'expired');
-assert.equal((await party1.order([{ menuItemId: phoA, quantity: 1 }])).status, 400);
+const afterClose = await party1.order([{ menuItemId: phoA, quantity: 1 }]);
+assert.equal(afterClose.status, 409);
+assert.equal(afterClose.body.code, 'SESSION_CLOSED');
 const party2 = guest();
 const seat2 = await party2.seat(a, tableA);
 assert.equal(seat2.status, 200);
