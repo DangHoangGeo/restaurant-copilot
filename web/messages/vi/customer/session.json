@@ -44,6 +44,10 @@
   "session_required_message": "Hãy quét mã QR trên bàn rồi bắt đầu hoặc tham gia phiên trước khi đặt món.",
   "order_failed": "Không thể gửi đơn",
   "try_again_later": "Vui lòng thử lại sau ít phút.",
+  "items_unavailable_title": "Một số món hiện không còn phục vụ",
+  "items_unavailable_message": "Đã bỏ {items} khỏi giỏ hàng. Đơn chưa được gửi. Vui lòng kiểm tra các món còn lại và gửi lại.",
+  "items_unavailable_unknown": "Một số món đã bị gỡ khỏi thực đơn. Đơn chưa được gửi. Vui lòng kiểm tra giỏ hàng và gửi lại.",
+  "check_orders_then_retry": "Vui lòng xem Lịch sử đặt hàng trước. Nếu không thấy đơn, hãy gửi lại.",
   "redirecting_to_history": "Đang chuyển đến lịch sử đơn hàng...",
   "cancel": "Hủy",
   "continue_to_menu": "Tiếp tục xem thực đơn"

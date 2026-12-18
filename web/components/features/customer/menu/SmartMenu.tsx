@@ -55,6 +55,7 @@ import { MenuSection } from "./MenuSection";
 import { useTranslations } from "next-intl";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { useToast } from "@/components/ui/use-toast";
+import { branchIsoWeekday } from "@/lib/utils/branch-clock";
 
 // Enhanced interfaces for smart features
 interface SmartMenuItem extends FoodItem {
@@ -229,10 +230,6 @@ function categoryDomId(categoryId: string) {
   return `menu-category-${categoryId.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 }
 
-function getRestaurantBusinessDay() {
-  return new Date().getDay() === 0 ? 7 : new Date().getDay();
-}
-
 function isMenuItemVisibleToday(item: FoodItem, day: number) {
   return item.available && item.weekday_visibility.includes(day);
 }
@@ -243,9 +240,8 @@ const transformToSmartMenuItems = (
   locale: string,
   recommendedItems: string[] = [],
   recommendationReasons: Record<string, string> = {},
+  today: number,
 ): SmartMenuItem[] => {
-  const today = getRestaurantBusinessDay();
-
   return categories.flatMap((category) =>
     category.menu_items
       .filter((item) => isMenuItemVisibleToday(item, today))
@@ -349,6 +345,10 @@ export function SmartMenu({
   });
 
   const [timeOfDay, setTimeOfDay] = useState(() => getTimeOfDay(timezone));
+  // Weekday visibility follows the branch clock, the same rule as checkout.
+  const [branchWeekday, setBranchWeekday] = useState(() =>
+    branchIsoWeekday(timezone),
+  );
   const automaticMenuTone = useMemo(() => getMenuTone(timeOfDay), [timeOfDay]);
   const [menuToneOverride, setMenuToneOverride] =
     useState<CustomerMenuTone | null>(null);
@@ -378,6 +378,7 @@ export function SmartMenu({
         const next = getTimeOfDay(timezone);
         return current === next ? current : next;
       });
+      setBranchWeekday(branchIsoWeekday(timezone));
     };
 
     updateTimeOfDay();
@@ -387,10 +388,9 @@ export function SmartMenu({
 
   // Prepare menu items for recommendations
   const availableMenuItems = useMemo(() => {
-    const today = getRestaurantBusinessDay();
     return activeCategories.flatMap((category) =>
       category.menu_items
-        .filter((item) => isMenuItemVisibleToday(item, today))
+        .filter((item) => isMenuItemVisibleToday(item, branchWeekday))
         .map((item) => ({
           id: item.id,
           name_en: item.name_en,
@@ -404,7 +404,7 @@ export function SmartMenu({
           prep_station: item.prep_station,
         })),
     );
-  }, [activeCategories]);
+  }, [activeCategories, branchWeekday]);
 
   const {
     recommendedItems,
@@ -429,8 +429,15 @@ export function SmartMenu({
       locale,
       recommendedItems,
       recommendationReasons,
+      branchWeekday,
     );
-  }, [activeCategories, locale, recommendedItems, recommendationReasons]);
+  }, [
+    activeCategories,
+    locale,
+    recommendedItems,
+    recommendationReasons,
+    branchWeekday,
+  ]);
 
   const visibleMenuCategories = useMemo(() => {
     const itemCounts = new Map<string, number>();

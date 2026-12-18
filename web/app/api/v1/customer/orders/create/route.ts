@@ -30,6 +30,26 @@ const orderSchema = z.object({
   ),
 });
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// The ordering function reports dishes that cannot be ordered right now as
+// SQLSTATE CO409 with their IDs in DETAIL. Nothing was written.
+function unavailableDishIds(error: unknown): string[] | null {
+  if (!error || typeof error !== "object" || !("code" in error) || error.code !== "CO409") {
+    return null;
+  }
+  const details = "details" in error && typeof error.details === "string" ? error.details : "";
+  try {
+    const parsed: unknown = JSON.parse(details);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((id): id is string => typeof id === "string" && UUID_PATTERN.test(id));
+    }
+  } catch {
+    // Fall through: the send failed without a usable list.
+  }
+  return [];
+}
+
 // Provider messages, hints and nested causes may contain guest input.
 function failureContext(requestId: string, error: unknown) {
   const code = error && typeof error === "object" && "code" in error ? error.code : null;
@@ -76,17 +96,36 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Invalid or expired session" }, { status: 400 });
     }
 
-    const updatedOrder = await appendItemsToCustomerSession({
-      restaurantId,
-      sessionId,
-      items: items.map((item) => ({
-        menu_item_id: item.menuItemId,
-        quantity: item.quantity,
-        notes: item.notes ?? null,
-        menu_item_size_id: item.menu_item_size_id ?? null,
-        topping_ids: item.topping_ids ?? [],
-      })),
-    });
+    let updatedOrder: Awaited<ReturnType<typeof appendItemsToCustomerSession>>;
+    try {
+      updatedOrder = await appendItemsToCustomerSession({
+        restaurantId,
+        sessionId,
+        items: items.map((item) => ({
+          menu_item_id: item.menuItemId,
+          quantity: item.quantity,
+          notes: item.notes ?? null,
+          menu_item_size_id: item.menu_item_size_id ?? null,
+          topping_ids: item.topping_ids ?? [],
+        })),
+      });
+    } catch (appendError) {
+      const unavailableItemIds = unavailableDishIds(appendError);
+      if (unavailableItemIds) {
+        await logger.warn("orders-create-api", "Order refused: dishes unavailable", {
+          requestId,
+          restaurantId,
+          unavailableCount: unavailableItemIds.length,
+        }, restaurantId);
+        return NextResponse.json({
+          success: false,
+          code: "ITEMS_UNAVAILABLE",
+          error: "Some dishes can no longer be ordered",
+          unavailableItemIds,
+        }, { status: 409 });
+      }
+      throw appendError;
+    }
 
     try {
       await Promise.all([

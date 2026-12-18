@@ -205,6 +205,40 @@ describe("POST /api/v1/customer/orders/create", () => {
     });
   });
 
+  it("names dishes that can no longer be ordered so the guest keeps the rest", async () => {
+    const soldOut = "88888888-8888-4888-8888-888888888888";
+    mockedGetCustomerSessionOrder.mockResolvedValue({
+      id: "order-1",
+      restaurant_id: restaurantId,
+      table_id: "66666666-6666-4666-8666-666666666666",
+      session_id: sessionId,
+      guest_count: 2,
+      status: "serving",
+      total_amount: 1200,
+      created_at: "2026-04-22T00:00:00.000Z",
+      updated_at: "2026-04-22T00:00:00.000Z",
+    });
+    mockedIsCustomerSessionActiveStatus.mockReturnValue(true);
+    mockedAppendItemsToCustomerSession.mockRejectedValue({
+      code: "CO409",
+      message: "menu_items_unavailable",
+      details: JSON.stringify([soldOut, "not-an-id"]),
+      hint: null,
+    });
+
+    const response = await POST(orderRequest());
+    const payload = await response.json();
+
+    expect(response.status).toBe(409);
+    expect(payload).toEqual({
+      success: false,
+      code: "ITEMS_UNAVAILABLE",
+      error: "Some dishes can no longer be ordered",
+      unavailableItemIds: [soldOut],
+    });
+    expect(mockedLogger.error).not.toHaveBeenCalled();
+  });
+
   it("logs structured Supabase RPC errors when item appends fail", async () => {
     mockedGetCustomerSessionOrder.mockResolvedValue({
       id: "order-1",

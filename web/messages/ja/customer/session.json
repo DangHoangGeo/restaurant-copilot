@@ -44,6 +44,10 @@
   "session_required_message": "注文する前に、テーブルQRをスキャンしてセッションを開始または参加してください。",
   "order_failed": "注文を送信できませんでした",
   "try_again_later": "少し時間をおいて、もう一度お試しください。",
+  "items_unavailable_title": "ご注文いただけない料理があります",
+  "items_unavailable_message": "{items}をカートから削除しました。注文はまだ送信されていません。残りの内容を確認して、もう一度送信してください。",
+  "items_unavailable_unknown": "メニューから外れた料理があります。注文はまだ送信されていません。カートを確認して、もう一度送信してください。",
+  "check_orders_then_retry": "まず注文履歴をご確認ください。注文が見当たらない場合は、もう一度送信してください。",
   "redirecting_to_history": "注文履歴へ移動しています...",
   "cancel": "キャンセル",
   "continue_to_menu": "メニューへ進む"

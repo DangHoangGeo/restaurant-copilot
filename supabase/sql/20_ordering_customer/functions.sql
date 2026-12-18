@@ -178,6 +178,60 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.open_customer_table_session(p_restaurant_id uuid, p_table_id uuid, p_guest_count integer)
+ RETURNS TABLE(session_id uuid, created_new boolean)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_session_id uuid;
+BEGIN
+  IF NOT public.can_access_restaurant_context(p_restaurant_id) THEN
+    RAISE EXCEPTION 'Not authorized for restaurant %', p_restaurant_id;
+  END IF;
+
+  IF p_guest_count IS NULL OR p_guest_count <= 0 THEN
+    RAISE EXCEPTION 'guest_count must be positive';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM tables WHERE id = p_table_id AND restaurant_id = p_restaurant_id
+  ) THEN
+    RAISE EXCEPTION 'table does not belong to restaurant';
+  END IF;
+
+  -- orders is partitioned by created_at, so no unique index can say "one
+  -- active seating per table". Phones scanning the same table at once queue
+  -- here; the first opens the seating and the rest find it.
+  PERFORM pg_advisory_xact_lock(hashtextextended('customer-table-seating:' || p_table_id::text, 0));
+
+  SELECT o.session_id
+  INTO v_session_id
+  FROM orders o
+  WHERE o.restaurant_id = p_restaurant_id
+    AND o.table_id = p_table_id
+    AND o.status IN ('new', 'serving')
+  ORDER BY o.created_at DESC
+  LIMIT 1;
+
+  IF FOUND THEN
+    session_id := v_session_id;
+    created_new := false;
+    RETURN NEXT;
+    RETURN;
+  END IF;
+
+  v_session_id := gen_random_uuid();
+  INSERT INTO orders (restaurant_id, table_id, session_id, status, total_amount, guest_count)
+  VALUES (p_restaurant_id, p_table_id, v_session_id, 'new', 0, p_guest_count);
+
+  session_id := v_session_id;
+  created_new := true;
+  RETURN NEXT;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.append_items_to_order_session(p_restaurant_id uuid, p_session_id uuid, p_items jsonb)
  RETURNS TABLE(order_id uuid, total_amount numeric, updated_at timestamp with time zone)
  LANGUAGE plpgsql
@@ -190,17 +244,16 @@ DECLARE
   v_menu_item_id uuid;
   v_menu_item_size_id uuid;
   v_quantity integer;
-  v_notes text;
   v_topping_ids uuid[];
   v_base_price numeric(12,2);
   v_toppings_total numeric(12,2);
-  v_unit_price numeric(12,2);
   v_topping_count integer;
   v_new_total numeric(12,2) := 0;
-  v_today_weekday integer := CASE
-    WHEN EXTRACT(DOW FROM now()) = 0 THEN 7
-    ELSE EXTRACT(DOW FROM now())::integer
-  END;
+  v_timezone text;
+  v_today_weekday integer;
+  v_unavailable uuid[] := ARRAY[]::uuid[];
+  v_lines jsonb := '[]'::jsonb;
+  v_line jsonb;
   v_updated_at timestamptz := now();
 BEGIN
   IF NOT public.can_access_restaurant_context(p_restaurant_id) THEN
@@ -226,6 +279,17 @@ BEGIN
     RAISE EXCEPTION 'Order session is not active';
   END IF;
 
+  -- Weekday visibility follows the branch's own clock, as the guest menu does.
+  SELECT r.timezone INTO v_timezone FROM restaurants r WHERE r.id = p_restaurant_id;
+  BEGIN
+    v_today_weekday := EXTRACT(ISODOW FROM now() AT TIME ZONE COALESCE(NULLIF(v_timezone, ''), 'Asia/Tokyo'))::integer;
+  EXCEPTION WHEN invalid_parameter_value THEN
+    v_today_weekday := EXTRACT(ISODOW FROM now() AT TIME ZONE 'Asia/Tokyo')::integer;
+  END;
+
+  -- Check every line before writing any. A line whose dish, size or topping
+  -- cannot be ordered right now is reported by dish, so the guest can drop
+  -- only those lines and keep the rest of the cart.
   FOR v_item IN
     SELECT value
     FROM jsonb_array_elements(p_items)
@@ -233,15 +297,18 @@ BEGIN
     v_menu_item_id := (v_item ->> 'menu_item_id')::uuid;
     v_menu_item_size_id := NULLIF(v_item ->> 'menu_item_size_id', '')::uuid;
     v_quantity := COALESCE((v_item ->> 'quantity')::integer, 0);
-    v_notes := NULLIF(v_item ->> 'notes', '');
 
-    SELECT COALESCE(array_agg(value::uuid), ARRAY[]::uuid[])
-    INTO v_topping_ids
-    FROM jsonb_array_elements_text(COALESCE(v_item -> 'topping_ids', '[]'::jsonb));
+    IF v_menu_item_id IS NULL THEN
+      RAISE EXCEPTION 'menu_item_id is required for all items';
+    END IF;
 
     IF v_quantity <= 0 THEN
       RAISE EXCEPTION 'quantity must be positive for all items';
     END IF;
+
+    SELECT COALESCE(array_agg(value::uuid), ARRAY[]::uuid[])
+    INTO v_topping_ids
+    FROM jsonb_array_elements_text(COALESCE(v_item -> 'topping_ids', '[]'::jsonb));
 
     SELECT mi.price
     INTO v_base_price
@@ -251,24 +318,17 @@ BEGIN
       AND mi.available = true
       AND v_today_weekday = ANY (mi.weekday_visibility);
 
-    IF v_base_price IS NULL THEN
-      RAISE EXCEPTION 'menu item % is unavailable or does not belong to restaurant %', v_menu_item_id, p_restaurant_id;
-    END IF;
-
-    IF v_menu_item_size_id IS NOT NULL THEN
+    IF v_base_price IS NOT NULL AND v_menu_item_size_id IS NOT NULL THEN
       SELECT mis.price
       INTO v_base_price
       FROM menu_item_sizes mis
       WHERE mis.id = v_menu_item_size_id
         AND mis.menu_item_id = v_menu_item_id
         AND mis.restaurant_id = p_restaurant_id;
-
-      IF v_base_price IS NULL THEN
-        RAISE EXCEPTION 'menu item size % is invalid for menu item %', v_menu_item_size_id, v_menu_item_id;
-      END IF;
     END IF;
 
-    IF cardinality(v_topping_ids) > 0 THEN
+    v_toppings_total := 0;
+    IF v_base_price IS NOT NULL AND cardinality(v_topping_ids) > 0 THEN
       SELECT COALESCE(SUM(t.price), 0), COUNT(*)
       INTO v_toppings_total, v_topping_count
       FROM toppings t
@@ -277,13 +337,41 @@ BEGIN
         AND t.id = ANY (v_topping_ids);
 
       IF v_topping_count <> cardinality(v_topping_ids) THEN
-        RAISE EXCEPTION 'One or more toppings are invalid for menu item %', v_menu_item_id;
+        v_base_price := NULL;
       END IF;
-    ELSE
-      v_toppings_total := 0;
     END IF;
 
-    v_unit_price := COALESCE(v_base_price, 0) + COALESCE(v_toppings_total, 0);
+    IF v_base_price IS NULL THEN
+      IF NOT v_menu_item_id = ANY (v_unavailable) THEN
+        v_unavailable := v_unavailable || v_menu_item_id;
+      END IF;
+      CONTINUE;
+    END IF;
+
+    v_lines := v_lines || jsonb_build_object(
+      'menu_item_id', v_menu_item_id,
+      'menu_item_size_id', v_menu_item_size_id,
+      'quantity', v_quantity,
+      'notes', NULLIF(v_item ->> 'notes', ''),
+      'topping_ids', to_jsonb(v_topping_ids),
+      'unit_price', COALESCE(v_base_price, 0) + COALESCE(v_toppings_total, 0)
+    );
+  END LOOP;
+
+  IF cardinality(v_unavailable) > 0 THEN
+    RAISE EXCEPTION 'menu_items_unavailable'
+      USING ERRCODE = 'CO409',
+            DETAIL = array_to_json(v_unavailable)::text,
+            HINT = 'Remove these dishes and send the rest again';
+  END IF;
+
+  FOR v_line IN
+    SELECT value
+    FROM jsonb_array_elements(v_lines)
+  LOOP
+    SELECT COALESCE(array_agg(value::uuid), ARRAY[]::uuid[])
+    INTO v_topping_ids
+    FROM jsonb_array_elements_text(v_line -> 'topping_ids');
 
     INSERT INTO order_items (
       id,
@@ -304,13 +392,13 @@ BEGIN
       p_restaurant_id,
       v_order.id,
       v_order.created_at,
-      v_menu_item_id,
-      v_menu_item_size_id,
-      v_quantity,
-      v_notes,
+      (v_line ->> 'menu_item_id')::uuid,
+      NULLIF(v_line ->> 'menu_item_size_id', '')::uuid,
+      (v_line ->> 'quantity')::integer,
+      v_line ->> 'notes',
       'new',
-      COALESCE(v_topping_ids, ARRAY[]::uuid[]),
-      v_unit_price,
+      v_topping_ids,
+      (v_line ->> 'unit_price')::numeric(12,2),
       v_updated_at,
       v_updated_at
     );

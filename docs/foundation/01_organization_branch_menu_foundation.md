@@ -150,6 +150,12 @@ Customer ordering reads the branch-resolved menu only.
 
 Organization-shared categories and items may flow into branches, but the branch remains the operational unit.
 
+A branch's own price survives shared-menu syncs. When a branch saves an inherited dish whose base, size or topping prices differ from the shared dish, `menu_items.price_overridden` marks it, and later syncs keep those prices while still refreshing names, descriptions, photos and options. Saving the shared prices again clears the mark. Availability, weekday visibility and stock stay branch-local after the first sync.
+
+### Guest availability
+
+One rule decides whether a guest can order a dish, on the phone and at checkout: the branch's `available` switch and weekday visibility on the branch's own clock (`restaurants.timezone`). `stock_level` is an inventory figure and does not hide or refuse dishes. Checkout refuses unorderable dishes by name without writing anything, so the guest keeps the rest of the cart. See the [B4 report](first_pilot_menu.md).
+
 ### Required properties
 
 Inheritance must stay:

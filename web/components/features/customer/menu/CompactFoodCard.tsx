@@ -96,11 +96,10 @@ export function CompactFoodCard({
   const hiddenToppingLabel = locale.startsWith("ja")
     ? `${toppingTypeLabel} +${hiddenToppingCount}`
     : `+${hiddenToppingCount} ${toppingTypeLabel}`;
-  const isSoldOut =
-    item.stock_level !== undefined &&
-    item.stock_level !== null &&
-    item.stock_level <= 0;
-  const isOrderable = item.available && !isSoldOut;
+  // Same rule as checkout: the branch's sell-out switch. stock_level is an
+  // inventory figure (default 0, never consumed by orders), so it must not
+  // hide a dish the kitchen will accept.
+  const isOrderable = item.available;
 
   const [isAddingToCart, setIsAddingToCart] = useState(false);
 

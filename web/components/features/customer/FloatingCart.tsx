@@ -29,7 +29,8 @@ import {
 interface Props {
   count: number;
   total: number;
-  onPlaceOrder: () => Promise<void> | void;
+  /** Resolves false when the order was not placed, so the cart stays open. */
+  onPlaceOrder: () => Promise<boolean | void> | boolean | void;
   brandColor: string;
   currency?: string;
   locale?: string;
@@ -138,8 +139,8 @@ export function FloatingCart({
 
     setIsPlacingOrder(true);
     try {
-      await onPlaceOrder();
-      setIsExpanded(false);
+      const placed = await onPlaceOrder();
+      if (placed !== false) setIsExpanded(false);
     } finally {
       setIsPlacingOrder(false);
     }

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHmac, randomUUID, timingSafeEqual } from "crypto";
+import { createHmac, timingSafeEqual } from "crypto";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import {
   CUSTOMER_SESSION_CODE_ALPHABET,
@@ -93,40 +93,6 @@ export function verifyCustomerSessionCode(params: {
   return timingSafeEqual(Buffer.from(normalized), Buffer.from(expected));
 }
 
-async function getActiveCustomerOrderForTable(params: {
-  restaurantId: string;
-  tableId: string;
-}): Promise<CustomerSessionOrderRow | null> {
-  const { data, error } = await supabaseAdmin
-    .from("orders")
-    .select(
-      `
-      id,
-      restaurant_id,
-      table_id,
-      session_id,
-      guest_count,
-      status,
-      total_amount,
-      created_at,
-      updated_at,
-      tables(name)
-    `,
-    )
-    .eq("restaurant_id", params.restaurantId)
-    .eq("table_id", params.tableId)
-    .in("status", [...ACTIVE_CUSTOMER_ORDER_STATUSES])
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (error || !data) {
-    return null;
-  }
-
-  return data as CustomerSessionOrderRow;
-}
-
 export async function getCustomerSessionOrder(params: {
   sessionId: string;
   restaurantId: string;
@@ -158,65 +124,38 @@ export async function getCustomerSessionOrder(params: {
   return data as CustomerSessionOrderRow;
 }
 
+/**
+ * Opens the table's seating, or returns the one already open. The database
+ * serialises simultaneous scans of one table, so a table has at most one
+ * active guest seating.
+ */
 export async function createCustomerOrderSession(params: {
   restaurantId: string;
   tableId: string;
   guestCount: number;
 }): Promise<CustomerSessionOrderRow & { createdNew: boolean }> {
-  const existingOrder = await getActiveCustomerOrderForTable(params);
-  if (existingOrder) {
-    return {
-      ...existingOrder,
-      createdNew: false,
-    };
-  }
-
   const { data, error } = await supabaseAdmin
-    .from("orders")
-    .insert([
-      {
-        restaurant_id: params.restaurantId,
-        table_id: params.tableId,
-        session_id: randomUUID(),
-        status: "new",
-        total_amount: 0,
-        guest_count: params.guestCount,
-      },
-    ])
-    .select(
-      `
-      id,
-      restaurant_id,
-      table_id,
-      session_id,
-      guest_count,
-      status,
-      total_amount,
-      created_at,
-      updated_at,
-      tables(name)
-    `,
-    )
+    .rpc("open_customer_table_session", {
+      p_restaurant_id: params.restaurantId,
+      p_table_id: params.tableId,
+      p_guest_count: params.guestCount,
+    })
     .single();
 
-  if (error) {
-    if (error.code === "23505") {
-      const racedOrder = await getActiveCustomerOrderForTable(params);
-      if (racedOrder) {
-        return {
-          ...racedOrder,
-          createdNew: false,
-        };
-      }
-    }
-
-    throw error;
+  if (error || !data) {
+    throw error ?? new Error("Failed to open table seating");
   }
 
-  return {
-    ...(data as CustomerSessionOrderRow),
-    createdNew: true,
-  };
+  const opened = data as { session_id: string; created_new: boolean };
+  const order = await getCustomerSessionOrder({
+    sessionId: opened.session_id,
+    restaurantId: params.restaurantId,
+  });
+  if (!order) {
+    throw new Error("Opened table seating could not be read");
+  }
+
+  return { ...order, createdNew: opened.created_new === true };
 }
 
 export async function appendItemsToCustomerSession(params: {

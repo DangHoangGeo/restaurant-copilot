@@ -280,8 +280,11 @@ async function syncInheritedMenuItemOptions(params: {
     price: number;
     position: number;
   }>;
+  /** The branch set its own prices: refresh options but keep their prices. */
+  keepBranchPrices?: boolean;
 }) {
   const { restaurantId, menuItemId, sizes, toppings } = params;
+  const keepBranchPrices = params.keepBranchPrices === true;
 
   const [
     { data: existingSizes, error: existingSizesError },
@@ -324,11 +327,12 @@ async function syncInheritedMenuItemOptions(params: {
       position: size.position ?? index,
     };
     const existingSizeId = existingSizeByKey.get(size.size_key);
+    const { price: _sharedSizePrice, ...payloadKeepingPrice } = payload;
 
     const { error } = existingSizeId
       ? await supabaseAdmin
           .from("menu_item_sizes")
-          .update(payload)
+          .update(keepBranchPrices ? payloadKeepingPrice : payload)
           .eq("restaurant_id", restaurantId)
           .eq("menu_item_id", menuItemId)
           .eq("id", existingSizeId)
@@ -401,11 +405,12 @@ async function syncInheritedMenuItemOptions(params: {
     const existingToppingId = existingToppingByName.get(
       normalizeOptionKey(topping.name_en),
     );
+    const { price: _sharedToppingPrice, ...toppingKeepingPrice } = payload;
 
     const { error } = existingToppingId
       ? await supabaseAdmin
           .from("toppings")
-          .update(payload)
+          .update(keepBranchPrices ? toppingKeepingPrice : payload)
           .eq("restaurant_id", restaurantId)
           .eq("menu_item_id", menuItemId)
           .eq("id", existingToppingId)
@@ -434,6 +439,81 @@ async function syncInheritedMenuItemOptions(params: {
       throw new Error(error.message);
     }
   }
+}
+
+function priceKey(value: unknown): string {
+  return Number(value ?? 0).toFixed(2);
+}
+
+/**
+ * Records whether an inherited branch dish now has prices of its own. The
+ * branch's base, size and topping prices are compared with the shared dish;
+ * any difference marks the dish so later shared-menu syncs keep the branch's
+ * prices. Matching every shared price again clears the mark. Returns the new
+ * state, or null for a dish the branch created itself.
+ */
+export async function refreshBranchPriceOverride(params: {
+  restaurantId: string;
+  menuItemId: string;
+}): Promise<boolean | null> {
+  const { restaurantId, menuItemId } = params;
+  const { data: item, error: itemError } = await supabaseAdmin
+    .from("menu_items")
+    .select(
+      "id, price, organization_menu_item_id, menu_item_sizes(size_key, price), toppings(name_en, price)",
+    )
+    .eq("id", menuItemId)
+    .eq("restaurant_id", restaurantId)
+    .maybeSingle();
+
+  if (itemError) throw new Error(itemError.message);
+  if (!item?.organization_menu_item_id) return null;
+
+  const { data: shared, error: sharedError } = await supabaseAdmin
+    .from("organization_menu_items")
+    .select(
+      "price, organization_menu_item_sizes(size_key, price), organization_menu_item_toppings(name_en, price)",
+    )
+    .eq("id", item.organization_menu_item_id)
+    .maybeSingle();
+
+  if (sharedError) throw new Error(sharedError.message);
+  if (!shared) return null;
+
+  const sharedSizePrice = new Map(
+    (shared.organization_menu_item_sizes ?? []).map((size) => [
+      size.size_key,
+      priceKey(size.price),
+    ]),
+  );
+  const sharedToppingPrice = new Map(
+    (shared.organization_menu_item_toppings ?? []).map((topping) => [
+      normalizeOptionKey(topping.name_en),
+      priceKey(topping.price),
+    ]),
+  );
+
+  const overridden =
+    priceKey(item.price) !== priceKey(shared.price) ||
+    (item.menu_item_sizes ?? []).some((size) => {
+      const sharedPrice = sharedSizePrice.get(size.size_key);
+      return sharedPrice !== undefined && sharedPrice !== priceKey(size.price);
+    }) ||
+    (item.toppings ?? []).some((topping) => {
+      const sharedPrice = sharedToppingPrice.get(
+        normalizeOptionKey(topping.name_en),
+      );
+      return sharedPrice !== undefined && sharedPrice !== priceKey(topping.price);
+    });
+
+  const { error: updateError } = await supabaseAdmin
+    .from("menu_items")
+    .update({ price_overridden: overridden })
+    .eq("id", menuItemId)
+    .eq("restaurant_id", restaurantId);
+
+  if (updateError) throw new Error(updateError.message);
+  return overridden;
 }
 
 export async function deleteInheritedBranchMenuItemCopies(params: {
@@ -991,7 +1071,7 @@ export async function syncOrganizationSharedMenuToBranches(params: {
         await supabaseAdmin
           .from("menu_items")
           .select(
-            "id, organization_menu_item_id, available, weekday_visibility, stock_level",
+            "id, organization_menu_item_id, available, weekday_visibility, stock_level, price, price_overridden",
           )
           .eq("restaurant_id", restaurantId);
 
@@ -1006,6 +1086,8 @@ export async function syncOrganizationSharedMenuToBranches(params: {
           available: boolean | null;
           weekday_visibility: number[] | null;
           stock_level: number | null;
+          price: number;
+          price_overridden: boolean;
         }
       >();
       for (const item of existingItems ?? []) {
@@ -1015,6 +1097,8 @@ export async function syncOrganizationSharedMenuToBranches(params: {
             available: item.available ?? null,
             weekday_visibility: item.weekday_visibility ?? null,
             stock_level: item.stock_level ?? null,
+            price: Number(item.price),
+            price_overridden: item.price_overridden === true,
           });
         }
       }
@@ -1039,7 +1123,10 @@ export async function syncOrganizationSharedMenuToBranches(params: {
             description_en: sharedItem.description_en,
             description_ja: sharedItem.description_ja,
             description_vi: sharedItem.description_vi,
-            price: sharedItem.price,
+            // A branch that set its own price keeps it (branches own prices).
+            price: existingItem?.price_overridden
+              ? existingItem.price
+              : sharedItem.price,
             tags: sharedItem.tags ?? [],
             prep_station: sharedItem.prep_station ?? "food",
             image_url: sharedItem.image_url,
@@ -1069,6 +1156,7 @@ export async function syncOrganizationSharedMenuToBranches(params: {
               menuItemId: existingItem.id,
               sizes: sharedItem.sizes,
               toppings: sharedItem.toppings,
+              keepBranchPrices: existingItem.price_overridden,
             });
           } else {
             const { data, error } = await supabaseAdmin
@@ -1092,6 +1180,8 @@ export async function syncOrganizationSharedMenuToBranches(params: {
               available: payload.available,
               weekday_visibility: payload.weekday_visibility,
               stock_level: payload.stock_level,
+              price: payload.price,
+              price_overridden: false,
             });
 
             await syncInheritedMenuItemOptions({

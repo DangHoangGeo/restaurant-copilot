@@ -13,6 +13,10 @@ import { Skeleton } from "@/components/ui/skeletons/skeleton";
 import { useToast } from "@/components/ui/use-toast";
 import { buildCustomerPath } from "@/lib/customer-branch";
 import {
+  readUnavailableItemIds,
+  splitUnavailableCartItems,
+} from "../unavailable-cart-items";
+import {
   createCustomerBrandTheme,
   createCustomerThemeProperties,
 } from "@/lib/utils/colors";
@@ -28,7 +32,8 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
   const tSession = useTranslations("customer.session");
   //const params = useParams();
   const router = useRouter();
-  const { totalCartItems, totalCartPrice, cart, clearCart } = useCart();
+  const { totalCartItems, totalCartPrice, cart, clearCart, removeFromCart } =
+    useCart();
   const {
     restaurantSettings,
     sessionData,
@@ -49,15 +54,16 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
   // Determine current context for AI Assistant
   //const currentContext = pathname.includes('/menu') ? 'menu': pathname.includes('/order') ? 'order' : 'menu';
 
-  // Handle order placement
-  const handlePlaceOrder = async () => {
+  // Handle order placement. Resolves true once the kitchen has the order, so
+  // the cart closes only then.
+  const handlePlaceOrder = async (): Promise<boolean> => {
     if (!sessionData.sessionId) {
       toast({
         title: tSession("session_required"),
         description: tSession("session_required_message"),
         variant: "destructive",
       });
-      return;
+      return false;
     }
     if (!restaurantSettings) {
       toast({
@@ -65,7 +71,7 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
         description: tSession("try_again_later"),
         variant: "destructive",
       });
-      return;
+      return false;
     }
 
     try {
@@ -90,13 +96,38 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
         }),
       });
 
-      const data = await response.json();
+      const data: unknown = await response.json().catch(() => null);
 
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to place order");
+      // Some dishes sold out or left today's menu while the cart was open.
+      // Nothing was sent: drop only those lines and let the guest check the
+      // rest before sending again.
+      const unavailableItemIds = readUnavailableItemIds(response.status, data);
+      if (unavailableItemIds) {
+        const { removed, removedNames } = splitUnavailableCartItems(
+          cart,
+          unavailableItemIds,
+          locale,
+        );
+        removed.forEach((line) => removeFromCart(line.uniqueId));
+        toast({
+          title: tSession("items_unavailable_title"),
+          description: removedNames.length
+            ? tSession("items_unavailable_message", {
+                items: removedNames.join(", "),
+              })
+            : tSession("items_unavailable_unknown"),
+          variant: "destructive",
+        });
+        return false;
       }
 
-      if (data.success) {
+      const succeeded =
+        response.ok &&
+        typeof data === "object" &&
+        data !== null &&
+        (data as { success?: unknown }).success === true;
+
+      if (succeeded) {
         // Clear the cart after successful order
         clearCart();
 
@@ -111,18 +142,18 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
             searchParams: params,
           }),
         );
-      } else {
-        throw new Error(data.error || "Order placement failed");
+        return true;
       }
-    } catch (error) {
-      console.error("Error placing order:", error);
-      toast({
-        title: tSession("order_failed"),
-        description:
-          error instanceof Error ? error.message : tSession("try_again_later"),
-        variant: "destructive",
-      });
+    } catch {
+      // Network failure: the outcome is unknown, so the cart is kept and the
+      // guest checks their orders before sending again.
     }
+    toast({
+      title: tSession("order_failed"),
+      description: tSession("check_orders_then_retry"),
+      variant: "destructive",
+    });
+    return false;
   };
 
   // Show loading skeleton if restaurant settings not loaded yet

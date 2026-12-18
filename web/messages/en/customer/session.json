@@ -44,6 +44,10 @@
 	"session_required_message": "Scan the table QR and start or join the session before placing an order.",
 	"order_failed": "Couldn't place the order",
 	"try_again_later": "Please try again in a moment.",
+	"items_unavailable_title": "Some dishes are no longer available",
+	"items_unavailable_message": "{items} removed from your cart. Nothing was sent. Check the rest of your cart and send again.",
+	"items_unavailable_unknown": "Some dishes were removed from the menu. Nothing was sent. Check your cart and send again.",
+	"check_orders_then_retry": "Check Order History first. If the order isn't there, send again.",
 	"redirecting_to_history": "Redirecting to your order history...",
 	"cancel": "Cancel",
 	"continue_to_menu": "Continue to Menu"

@@ -206,12 +206,14 @@ CREATE TABLE public.menu_items (
     updated_at timestamp with time zone DEFAULT now(),
     is_signature boolean DEFAULT false NOT NULL,
     organization_menu_item_id uuid,
+    price_overridden boolean DEFAULT false NOT NULL,
     CONSTRAINT menu_items_prep_station_check CHECK ((prep_station = ANY (ARRAY['food'::text, 'drink'::text, 'other'::text]))),
     CONSTRAINT menu_items_price_check CHECK ((price >= (0)::numeric)),
     CONSTRAINT menu_items_stock_level_check CHECK ((stock_level >= 0))
 );
 
 COMMENT ON COLUMN public.menu_items.organization_menu_item_id IS 'When present, this branch menu item is inherited from an organization shared menu item.';
+COMMENT ON COLUMN public.menu_items.price_overridden IS 'An inherited dish whose base, size or topping prices were set by the branch. Shared-menu syncs keep these prices.';
 COMMENT ON COLUMN public.menu_items.prep_station IS 'Operational station classification used by branch kitchen/bar order screens.';
 COMMENT ON COLUMN public.menu_items.tags IS 'Owner-managed tags for customer recommendations, menu grouping, and operational filtering.';
 
