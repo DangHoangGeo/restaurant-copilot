@@ -189,5 +189,9 @@
       "served": "Served",
       "canceled": "Canceled"
     }
-  }
+  },
+  "sent_title": "Order received",
+  "sent_message": "The restaurant has your order. Each dish's kitchen status is shown below.",
+  "error_no_session": "This page needs your table's seating. Scan the table QR or ask staff.",
+  "retry": "Try again"
 }

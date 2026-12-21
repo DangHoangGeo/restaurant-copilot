@@ -78,11 +78,11 @@
       "over_2000": "Over ¥2,000"
     }
   },
-  "food_card":{
+  "food_card": {
     "view_details": "View Details",
     "add_to_cart": "Add to Cart",
     "out_of_stock": "Out of Stock",
-    "price_from" : "From ¥{price}",
+    "price_from": "From ¥{price}",
     "price": "Price",
     "rating": "Rating",
     "reviews_count": "{count} Reviews",
@@ -139,5 +139,51 @@
   },
   "ai_chat": {
     "toggle_label": "Toggle AI Chat"
+  },
+  "guest": {
+    "language_label": "Language",
+    "history_label": "Order history",
+    "cart_label": "{count, plural, =0 {Cart, empty} one {Cart, # item} other {Cart, # items}}",
+    "search_open": "Search the menu",
+    "search_close": "Close search",
+    "search_label": "Search dishes",
+    "sections_label": "Menu sections",
+    "table": "Table {table}",
+    "menu_only": "Menu only",
+    "browse_notice": "To order, scan the QR code on your table.",
+    "price_from": "from {price}",
+    "sizes_cue": "{count, plural, one {# size} other {# sizes}}",
+    "toppings_cue": "Toppings",
+    "in_cart": "In cart × {count}",
+    "sold_out": "Sold out today",
+    "no_results_title": "No dishes match",
+    "no_results_message": "Try a different word, or clear the search.",
+    "clear_search": "Clear search",
+    "empty_title": "No dishes today",
+    "empty_message": "Please ask staff what is available.",
+    "load_error_title": "The menu did not load",
+    "load_error_message": "Your cart is kept. Try again.",
+    "retry": "Try again",
+    "footnote": "Dish names, descriptions and prices come from the restaurant. Please ask staff about ingredients and allergies.",
+    "artwork_fallback_alt": "Artwork from {restaurant}"
+  },
+  "dish": {
+    "close": "Close",
+    "size_legend": "Size",
+    "size_required": "Choose one",
+    "toppings_legend": "Toppings",
+    "optional": "Optional",
+    "quantity": "Quantity",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity",
+    "notes_summary": "Note for the kitchen (optional)",
+    "notes_placeholder": "For example: no coriander",
+    "add": "Add to cart",
+    "update": "Update cart",
+    "not_sent_yet": "Not sent yet. You review the cart before sending.",
+    "sold_out": "Sold out today",
+    "need_table": "Scan the QR code on your table to order.",
+    "breakdown": "{quantity} × {price}",
+    "loading": "Checking options…"
   }
 }

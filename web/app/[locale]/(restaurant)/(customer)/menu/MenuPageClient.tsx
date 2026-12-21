@@ -75,6 +75,15 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
   const companyName =
     restaurantSettings?.companyName ?? restaurantSettings?.name ?? "";
   const branchName = restaurantSettings?.name ?? "";
+  const tagline = useMemo(() => {
+    if (!restaurantSettings) return null;
+    const byLocale: Record<string, string | null | undefined> = {
+      en: restaurantSettings.tagline_en,
+      ja: restaurantSettings.tagline_ja,
+      vi: restaurantSettings.tagline_vi,
+    };
+    return (byLocale[locale] || restaurantSettings.tagline_en || "").trim() || null;
+  }, [locale, restaurantSettings]);
   const activeSessionId =
     sessionData.sessionId || sessionParams.sessionId || "";
   const activeTableNumber =
@@ -411,7 +420,7 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
             className="animate-spin rounded-full h-8 w-8 border-b-2 mx-auto mb-4"
             style={spinnerStyle}
           ></div>
-          <p className="text-gray-600">{t("loading")}</p>
+          <p className="text-[#5c4b3e]">{t("loading")}</p>
         </div>
       </div>
     );
@@ -420,12 +429,12 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
   // Show error state for invalid sessions
   if (sessionData.sessionStatus === "invalid") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900">
+      <div className="min-h-screen flex items-center justify-center bg-[#fbf6ec]">
         <div className="text-center max-w-md">
-          <h2 className="text-xl font-semibold text-red-600 mb-2">
+          <h2 className="text-xl font-semibold text-[#8f2a12] mb-2">
             {t("invalid_session")}
           </h2>
-          <p className="text-slate-600 dark:text-slate-400 mb-4">
+          <p className="text-[#5c4b3e] mb-4">
             {t("invalid_session_message")}
           </p>
           <Button
@@ -442,12 +451,12 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
 
   if (resolveError) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900">
+      <div className="min-h-screen flex items-center justify-center bg-[#fbf6ec]">
         <div className="text-center max-w-md px-4">
-          <h2 className="text-xl font-semibold text-red-600 mb-2">
+          <h2 className="text-xl font-semibold text-[#8f2a12] mb-2">
             {t("invalid_session")}
           </h2>
-          <p className="text-slate-600 dark:text-slate-400 mb-4">
+          <p className="text-[#5c4b3e] mb-4">
             {resolveError}
           </p>
           <Button
@@ -483,7 +492,7 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
             className="animate-spin rounded-full h-8 w-8 border-b-2 mx-auto mb-4"
             style={spinnerStyle}
           ></div>
-          <p className="text-gray-600">{t("redirecting_to_history")}</p>
+          <p className="text-[#5c4b3e]">{t("redirecting_to_history")}</p>
         </div>
       </div>
     );
@@ -505,11 +514,14 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
         logoUrl={restaurantSettings?.logoUrl}
         allowOrderNotes={restaurantSettings?.allowOrderNotes ?? true}
         timezone={restaurantSettings?.timezone}
+        houseLocale={restaurantSettings?.defaultLocale}
+        artwork={restaurantSettings?.menuArtwork}
+        tagline={tagline}
       />
 
       {/* Guest Count + Passcode Dialog (combined 2-step) */}
       <Dialog open={showGuestDialog} onOpenChange={handleGuestDialogOpenChange}>
-        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[360px] overflow-hidden rounded-[28px] border border-[#f1dcc4]/16 bg-[#14100b]/96 p-0 text-[#fff7e9] shadow-[0_30px_90px_-45px_rgba(0,0,0,0.95)] backdrop-blur-xl ring-1 ring-white/5 sm:max-w-[380px] [&>button]:text-[#c9b7a0] [&>button]:hover:text-[#fff7e9]">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[360px] overflow-hidden rounded-[28px] border border-[#2a1e16]/15 bg-[#fbf6ec] p-0 text-[#2a1e16] shadow-[0_30px_90px_-45px_rgba(20,12,6,0.7)] [color-scheme:light] sm:max-w-[380px] [&>button]:text-[#5c4b3e] [&>button]:hover:text-[#2a1e16]">
           {guestDialogStep === "guests" ? (
             <div
               key="guests"
@@ -524,13 +536,13 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
 
               {/* Welcome header */}
               <div className="mb-6">
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-[#f1dcc4]/14 bg-[#f6e8d3]/10">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-[#2a1e16]/15 bg-[#f2e9da]">
                   <svg
-                    className="w-7 h-7"
+                    className="w-7 h-7 text-[var(--customer-brand,#99391f)]"
                     fill="none"
                     viewBox="0 0 24 24"
                     strokeWidth={1.8}
-                    stroke="#E9A35E"
+                    stroke="currentColor"
                   >
                     <path
                       strokeLinecap="round"
@@ -539,12 +551,12 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
                     />
                   </svg>
                 </div>
-                <h2 className="text-balance text-xl font-semibold leading-tight text-[#fff7e9]">
+                <h2 className="text-balance text-xl font-semibold leading-tight text-[#2a1e16]">
                   {companyName
                     ? `${t("welcome_to")} ${companyName}`
                     : t("welcome_greeting")}
                 </h2>
-                <p className="mx-auto mt-2 max-w-[25ch] text-sm leading-5 text-[#c9b7a0]">
+                <p className="mx-auto mt-2 max-w-[25ch] text-sm leading-5 text-[#5c4b3e]">
                   {branchName && branchName !== companyName
                     ? `${branchName} · ${t("welcome_subtitle")}`
                     : t("welcome_subtitle")}
@@ -552,7 +564,7 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
               </div>
 
               {/* Guest count description */}
-              <p className="mx-auto max-w-[26ch] text-sm leading-5 text-[#c9b7a0]">
+              <p className="mx-auto max-w-[26ch] text-sm leading-5 text-[#5c4b3e]">
                 {t("guest_count_description")}
               </p>
 
@@ -563,16 +575,16 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
                   aria-label={t("decrease_guests")}
                   onClick={() => setGuestCount((c) => Math.max(1, c - 1))}
                   disabled={guestCount <= 1}
-                  className="h-14 w-14 select-none rounded-full border border-[#e9a35e]/70 bg-[#f6e8d3]/6 text-3xl font-medium text-[#e9a35e] transition-all duration-150 active:scale-90 disabled:cursor-not-allowed disabled:opacity-25"
+                  className="h-14 w-14 select-none rounded-full border border-[var(--customer-brand,#99391f)] bg-[#fffbf4] text-3xl font-medium text-[var(--customer-brand,#99391f)] transition-all duration-150 active:scale-90 disabled:cursor-not-allowed disabled:opacity-25"
                 >
                   −
                 </button>
 
                 <div className="text-center min-w-[3.5rem]">
-                  <span className="block text-6xl font-bold leading-none text-[#e9a35e] tabular-nums transition-all duration-150">
+                  <span className="block text-6xl font-bold leading-none text-[var(--customer-brand,#99391f)] tabular-nums transition-all duration-150">
                     {guestCount}
                   </span>
-                  <span className="mt-1 block text-xs text-[#c9b7a0]">
+                  <span className="mt-1 block text-xs text-[#5c4b3e]">
                     {t("guests_label")}
                   </span>
                 </div>
@@ -582,7 +594,7 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
                   aria-label={t("increase_guests")}
                   onClick={() => setGuestCount((c) => Math.min(20, c + 1))}
                   disabled={guestCount >= 20}
-                  className="h-14 w-14 select-none rounded-full border border-[#e9a35e]/70 bg-[#f6e8d3]/6 text-3xl font-medium text-[#e9a35e] transition-all duration-150 active:scale-90 disabled:cursor-not-allowed disabled:opacity-25"
+                  className="h-14 w-14 select-none rounded-full border border-[var(--customer-brand,#99391f)] bg-[#fffbf4] text-3xl font-medium text-[var(--customer-brand,#99391f)] transition-all duration-150 active:scale-90 disabled:cursor-not-allowed disabled:opacity-25"
                 >
                   +
                 </button>
@@ -598,7 +610,7 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
               </Button>
 
               {startSessionError && (
-                <p className="text-sm text-[#ffd6ad]">{startSessionError}</p>
+                <p className="text-sm text-[#8f2a12]">{startSessionError}</p>
               )}
             </div>
           ) : (
@@ -614,13 +626,13 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
               </DialogDescription>
 
               {/* Success icon */}
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#f1dcc4]/14 bg-[#f6e8d3]/10">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#2a1e16]/15 bg-[#f2e9da]">
                 <svg
-                  className="w-9 h-9"
+                  className="w-9 h-9 text-[var(--customer-brand,#99391f)]"
                   fill="none"
                   viewBox="0 0 24 24"
                   strokeWidth={2.5}
-                  stroke="#E9A35E"
+                  stroke="currentColor"
                 >
                   <path
                     strokeLinecap="round"
@@ -630,24 +642,24 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
                 </svg>
               </div>
 
-              <h2 className="text-balance text-xl font-semibold leading-tight text-[#fff7e9]">
+              <h2 className="text-balance text-xl font-semibold leading-tight text-[#2a1e16]">
                 {t("session_ready_title")}
               </h2>
-              <p className="mx-auto max-w-[26ch] text-sm leading-5 text-[#c9b7a0]">
+              <p className="mx-auto max-w-[26ch] text-sm leading-5 text-[#5c4b3e]">
                 {t("passcode_share_instructions")}
               </p>
 
               {/* Passcode display */}
-              <div className="rounded-2xl border border-[#f1dcc4]/12 bg-[#f6e8d3]/8 px-4 py-4">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[#c9b7a0]">
+              <div className="rounded-2xl border border-[#2a1e16]/15 bg-[#fffbf4] px-4 py-4">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[#5c4b3e]">
                   {t("table_passcode_label")}
                 </p>
-                <div className="break-all text-center text-4xl font-bold tracking-[0.16em] text-[#e9a35e]">
+                <div className="break-all text-center text-4xl font-bold tracking-[0.16em] text-[var(--customer-brand,#99391f)]">
                   {sessionPasscode}
                 </div>
               </div>
 
-              <p className="mx-auto max-w-[28ch] text-xs leading-5 text-[#c9b7a0]">
+              <p className="mx-auto max-w-[28ch] text-xs leading-5 text-[#5c4b3e]">
                 {t("passcode_instructions")}
               </p>
 
@@ -655,7 +667,7 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
                 type="button"
                 variant="outline"
                 onClick={handleCopyPasscode}
-                className="h-11 w-full rounded-2xl border-[#f1dcc4]/14 bg-[#f6e8d3]/8 text-[#fff7e9] hover:bg-[#f6e8d3]/14"
+                className="h-11 w-full rounded-2xl border-[#2a1e16]/15 bg-[#fffbf4] text-[#2a1e16] hover:bg-[#ece0cc]"
               >
                 {passcodeCopied ? t("copied") : t("copy_passcode")}
               </Button>
@@ -674,15 +686,15 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
 
       {/* Join Session Dialog */}
       <Dialog open={showJoinDialog} onOpenChange={handleJoinDialogOpenChange}>
-        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[360px] overflow-hidden rounded-[28px] border border-[#f1dcc4]/16 bg-[#14100b]/96 p-0 text-[#fff7e9] shadow-[0_30px_90px_-45px_rgba(0,0,0,0.95)] backdrop-blur-xl ring-1 ring-white/5 sm:max-w-[380px] [&>button]:text-[#c9b7a0] [&>button]:hover:text-[#fff7e9]">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[360px] overflow-hidden rounded-[28px] border border-[#2a1e16]/15 bg-[#fbf6ec] p-0 text-[#2a1e16] shadow-[0_30px_90px_-45px_rgba(20,12,6,0.7)] [color-scheme:light] sm:max-w-[380px] [&>button]:text-[#5c4b3e] [&>button]:hover:text-[#2a1e16]">
           <div className="max-h-[calc(100dvh-2rem)] overflow-y-auto px-5 py-6 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-[#f1dcc4]/14 bg-[#f6e8d3]/10">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-[#2a1e16]/15 bg-[#f2e9da]">
               <svg
-                className="w-7 h-7"
+                className="w-7 h-7 text-[var(--customer-brand,#99391f)]"
                 fill="none"
                 viewBox="0 0 24 24"
                 strokeWidth={1.8}
-                stroke="#E9A35E"
+                stroke="currentColor"
               >
                 <path
                   strokeLinecap="round"
@@ -692,13 +704,13 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
               </svg>
             </div>
 
-            <DialogTitle className="mb-1 text-balance text-xl font-semibold leading-tight text-[#fff7e9]">
+            <DialogTitle className="mb-1 text-balance text-xl font-semibold leading-tight text-[#2a1e16]">
               {t("join_session_title")}
             </DialogTitle>
             <DialogDescription className="sr-only">
               {t("join_session_description")}
             </DialogDescription>
-            <p className="mx-auto mb-6 max-w-[26ch] text-sm leading-5 text-[#c9b7a0]">
+            <p className="mx-auto mb-6 max-w-[26ch] text-sm leading-5 text-[#5c4b3e]">
               {t("join_session_description")}
             </p>
 
@@ -720,18 +732,18 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
                   }
                 }}
                 autoFocus
-                className="mb-6 h-14 w-full rounded-2xl border-[#f1dcc4]/14 bg-[#f6e8d3]/8 text-center text-2xl font-bold uppercase tracking-[0.25em] text-[#fff7e9] placeholder:text-[#c9b7a0]/45 focus-visible:ring-[#e9a35e]"
+                className="mb-6 h-14 w-full rounded-2xl border-[#2a1e16]/15 bg-[#fffbf4] text-center text-2xl font-bold uppercase tracking-[0.25em] text-[#2a1e16] placeholder:text-base placeholder:font-medium placeholder:normal-case placeholder:tracking-normal placeholder:text-[#5c4b3e]/70 focus-visible:ring-[var(--customer-brand,#99391f)]"
               />
             )}
 
             {joinError && (
-              <p className="mb-4 rounded-2xl border border-[#e9a35e]/30 bg-[#e9a35e]/10 px-4 py-3 text-sm leading-5 text-[#ffd6ad]">
+              <p className="mb-4 rounded-2xl border border-[#6b3a0c]/30 bg-[#fbeedd] px-4 py-3 text-sm leading-5 text-[#8f2a12]">
                 {joinError}
               </p>
             )}
 
             {requirePasscode && !joinError && (
-              <p className="mx-auto mb-4 max-w-[28ch] text-xs leading-5 text-[#c9b7a0]">
+              <p className="mx-auto mb-4 max-w-[28ch] text-xs leading-5 text-[#5c4b3e]">
                 {t("ask_for_passcode_instruction")}
               </p>
             )}
@@ -751,7 +763,7 @@ export function MenuPageClient({ locale }: MenuPageClientProps) {
             <Button
               variant="ghost"
               onClick={() => setShowJoinDialog(false)}
-              className="h-10 w-full rounded-2xl text-sm text-[#c9b7a0] hover:bg-[#f6e8d3]/8 hover:text-[#fff7e9]"
+              className="h-10 w-full rounded-2xl text-sm text-[#5c4b3e] hover:bg-[#f2e9da] hover:text-[#2a1e16]"
             >
               {t("cancel")}
             </Button>

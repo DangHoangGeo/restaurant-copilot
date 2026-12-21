@@ -3,7 +3,10 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
 import { logger } from "@/lib/logger";
 import { createCustomerBrandTheme } from "@/lib/utils/colors";
-import type { RestaurantSettings } from "@/shared/types/customer";
+import type {
+  CustomerMenuArtwork,
+  RestaurantSettings,
+} from "@/shared/types/customer";
 
 async function getOrganizationBrandingForRestaurant(
   restaurantId: string,
@@ -37,6 +40,33 @@ async function getOrganizationBrandingForRestaurant(
     logoUrl: organization.logo_url ?? null,
     brandColor: organization.brand_color ?? null,
   };
+}
+
+/**
+ * The branch's own hero image, chosen by the owner in the homepage gallery.
+ * The guest menu shows it as optional artwork; a branch without one gets the
+ * typographic menu. Failure to read it never blocks ordering.
+ */
+async function getBranchMenuArtwork(
+  restaurantId: string,
+): Promise<CustomerMenuArtwork | null> {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from("restaurant_gallery_images")
+      .select("image_url, alt_text")
+      .eq("restaurant_id", restaurantId)
+      .eq("is_hero", true)
+      .order("sort_order", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !data?.image_url) return null;
+    const url = String(data.image_url).trim();
+    if (!/^(https?:\/\/|\/(?!\/))/.test(url)) return null;
+    return { url, alt: String(data.alt_text ?? "").trim() };
+  } catch {
+    return null;
+  }
 }
 
 export async function getRestaurantSettingsFromSubdomain(subdomain: string) {
@@ -116,7 +146,7 @@ export async function getCustomerRestaurantFromSubdomain(
     const { data: restaurant, error } = await supabaseAdmin
       .from("restaurants")
       .select(
-        "id, name, logo_url, subdomain, branch_code, brand_color, default_language, address, phone, email, website, description_en, description_ja, description_vi, opening_hours, timezone, allow_order_notes",
+        "id, name, logo_url, subdomain, branch_code, brand_color, default_language, address, phone, email, website, description_en, description_ja, description_vi, opening_hours, timezone, currency, allow_order_notes, tagline_en, tagline_ja, tagline_vi",
       )
       .eq("subdomain", subdomain)
       .single();
@@ -147,9 +177,10 @@ export async function getCustomerRestaurantFromSubdomain(
       parsedOpeningHours = undefined;
     }
 
-    const organizationBranding = await getOrganizationBrandingForRestaurant(
-      restaurant.id,
-    );
+    const [organizationBranding, menuArtwork] = await Promise.all([
+      getOrganizationBrandingForRestaurant(restaurant.id),
+      getBranchMenuArtwork(restaurant.id),
+    ]);
 
     const theme = createCustomerBrandTheme(
       restaurant.brand_color ?? organizationBranding?.brandColor,
@@ -175,6 +206,11 @@ export async function getCustomerRestaurantFromSubdomain(
       description_vi: restaurant.description_vi,
       opening_hours: parsedOpeningHours,
       timezone: restaurant.timezone,
+      currency: restaurant.currency ?? undefined,
+      tagline_en: restaurant.tagline_en,
+      tagline_ja: restaurant.tagline_ja,
+      tagline_vi: restaurant.tagline_vi,
+      menuArtwork,
     };
   } catch (e) {
     await logger.error(

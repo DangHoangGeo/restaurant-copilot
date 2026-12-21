@@ -66,6 +66,18 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
   const [showQRDialog, setShowQRDialog] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
   const [passcodeCopied, setPasscodeCopied] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  // Shown once after the server accepted a round (the menu adds ?sent=1).
+  // Only "received" is confirmed here; kitchen progress comes from the
+  // item statuses below.
+  const [justSent] = useState(() => searchParams.get("sent") === "1");
+
+  useEffect(() => {
+    if (!justSent) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("sent");
+    window.history.replaceState(window.history.state, "", url.toString());
+  }, [justSent]);
 
   const sessionId = searchParams.get("sessionId") || sessionData.sessionId;
 
@@ -75,8 +87,7 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
   useEffect(() => {
     if (contextLoading || !sessionId || !restaurantSettings?.id) {
       if (!contextLoading) {
-        if (!sessionId) setError("Session information not found");
-        else setError("Restaurant information not found");
+        setError(sessionId ? t("error_message") : t("error_no_session"));
         setIsLoading(false);
       }
       return;
@@ -98,10 +109,7 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
         else throw new Error(data.error || "Failed to load order history");
       } catch (err) {
         console.error("Error fetching order history:", err);
-        if (!silent)
-          setError(
-            err instanceof Error ? err.message : "Failed to load order history",
-          );
+        if (!silent) setError(t("error_message"));
       } finally {
         if (!silent) setIsLoading(false);
       }
@@ -117,7 +125,7 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
 
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId, restaurantSettings?.id, contextLoading]);
+  }, [sessionId, restaurantSettings?.id, contextLoading, reloadKey]);
 
   const getPasscode = () => historyData?.order?.session_code ?? "";
 
@@ -268,17 +276,17 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
   const getStatusStyle = (status: OrderStatus): string => {
     switch (status) {
       case "new":
-        return "bg-[#60a5fa]/12 border border-[#60a5fa]/30 text-[#93c5fd]";
+        return "bg-[#e6eef8] border border-[#9db6d8] text-[#1f4573]";
       case "serving":
-        return "bg-[#f59e0b]/12 border border-[#f59e0b]/30 text-[#fcd34d]";
+        return "bg-[#fbeedd] border border-[#e2b27a] text-[#6b3a0c]";
       case "ready":
-        return "bg-[#4ade80]/12 border border-[#4ade80]/30 text-[#86efac]";
+        return "bg-[#e5f1e3] border border-[#93c08c] text-[#24552a]";
       case "completed":
-        return "bg-[#f6e8d3]/8 border border-[#f1dcc4]/20 text-[#c9b7a0]";
+        return "bg-[#f2e9da] border border-[#2a1e16]/15 text-[#5c4b3e]";
       case "canceled":
-        return "bg-[#f87171]/12 border border-[#f87171]/30 text-[#fca5a5]";
+        return "bg-[#f9e3df] border border-[#de9c90] text-[#8a2414]";
       default:
-        return "bg-[#f6e8d3]/8 border border-[#f1dcc4]/20 text-[#c9b7a0]";
+        return "bg-[#f2e9da] border border-[#2a1e16]/15 text-[#5c4b3e]";
     }
   };
 
@@ -286,17 +294,17 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
     switch (status) {
       case "new":
       case "ordered":
-        return "bg-[#60a5fa]/12 border border-[#60a5fa]/30 text-[#93c5fd]";
+        return "bg-[#e6eef8] border border-[#9db6d8] text-[#1f4573]";
       case "preparing":
-        return "bg-[#f59e0b]/12 border border-[#f59e0b]/30 text-[#fcd34d]";
+        return "bg-[#fbeedd] border border-[#e2b27a] text-[#6b3a0c]";
       case "ready":
-        return "bg-[#4ade80]/12 border border-[#4ade80]/30 text-[#86efac]";
+        return "bg-[#e5f1e3] border border-[#93c08c] text-[#24552a]";
       case "served":
-        return "bg-[#f6e8d3]/8 border border-[#f1dcc4]/20 text-[#c9b7a0]";
+        return "bg-[#f2e9da] border border-[#2a1e16]/15 text-[#5c4b3e]";
       case "canceled":
-        return "bg-[#f87171]/12 border border-[#f87171]/30 text-[#fca5a5]";
+        return "bg-[#f9e3df] border border-[#de9c90] text-[#8a2414]";
       default:
-        return "bg-[#f6e8d3]/8 border border-[#f1dcc4]/20 text-[#c9b7a0]";
+        return "bg-[#f2e9da] border border-[#2a1e16]/15 text-[#5c4b3e]";
     }
   };
 
@@ -388,14 +396,14 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
     return (
       <div
         className="min-h-screen flex items-center justify-center"
-        style={{ backgroundColor: "#0B0A08" }}
+        style={{ backgroundColor: "#fbf6ec", colorScheme: "light" }}
       >
         <div className="text-center">
           <div
             className="animate-spin rounded-full h-8 w-8 border-b-2 mx-auto mb-4"
             style={spinnerStyle}
           />
-          <p className="text-[#c9b7a0] text-sm">{t("loading")}</p>
+          <p className="text-[#5c4b3e] text-sm">{t("loading")}</p>
         </div>
       </div>
     );
@@ -405,21 +413,30 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
     return (
       <div
         className="min-h-screen flex items-center justify-center px-4"
-        style={{ backgroundColor: "#0B0A08" }}
+        style={{ backgroundColor: "#fbf6ec", colorScheme: "light" }}
       >
         <div className="text-center max-w-sm">
-          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-[#f1dcc4]/14 bg-[#f6e8d3]/8">
-            <UtensilsCrossed className="h-6 w-6 text-[#c9b7a0]" />
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-[#2a1e16]/15 bg-[#f2e9da]">
+            <UtensilsCrossed className="h-6 w-6 text-[#5c4b3e]" />
           </div>
-          <h2 className="text-xl font-semibold text-[#fff7e9] mb-2">
+          <h2 className="text-xl font-semibold text-[#2a1e16] mb-2">
             {t("error_title")}
           </h2>
-          <p className="text-[#c9b7a0] text-sm mb-6">
+          <p className="text-[#5c4b3e] text-sm mb-6">
             {error || t("error_message")}
           </p>
+          {sessionId && (
+            <Button
+              variant="outline"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="mb-3 h-11 w-full rounded-2xl border-[#2a1e16]/25 bg-transparent font-semibold text-[#2a1e16] hover:bg-[#f2e9da]"
+            >
+              {t("retry")}
+            </Button>
+          )}
           <Button
             onClick={navigateToMenu}
-            className="h-11 rounded-2xl text-white font-semibold"
+            className="h-11 rounded-2xl font-semibold text-[var(--customer-brand-foreground,#fff7e9)]"
             style={{ backgroundColor: brandColor, borderColor: brandColor }}
           >
             {t("back_to_menu")}
@@ -433,25 +450,25 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
 
   return (
     <div
-      className="min-h-screen text-[#fff7e9]"
+      className="min-h-screen text-[#2a1e16]"
       style={
         {
           ...customerThemeProperties,
-          background:
-            "linear-gradient(180deg,#12100D 0%,#0B0A08 48%,#080705 100%)",
+          background: "#fbf6ec",
+          colorScheme: "light",
         } as CSSProperties
       }
     >
       {/* Header */}
       <header
-        className="sticky top-0 z-40 border-b border-[#f1dcc4]/10 bg-[#0B0A08]/90 backdrop-blur-xl"
+        className="sticky top-0 z-40 border-b border-[#2a1e16]/15 bg-[#fbf6ec]/95 backdrop-blur"
         style={{ paddingTop: "max(env(safe-area-inset-top, 0px), 0px)" }}
       >
         <div className="mx-auto max-w-3xl px-4 py-3 flex items-center gap-3">
           {/* Back */}
           <button
             onClick={navigateToMenu}
-            className="flex h-9 w-9 items-center justify-center rounded-[13px] border border-[#f1dcc4]/14 bg-[#f6e8d3]/8 text-[#fff7e9] transition-colors hover:bg-[#f6e8d3]/14 flex-shrink-0"
+            className="flex h-9 w-9 items-center justify-center rounded-[13px] border border-[#2a1e16]/15 bg-[#f2e9da] text-[#2a1e16] transition-colors hover:bg-[#eadfcb] flex-shrink-0"
             aria-label={t("back_to_menu")}
           >
             <ArrowLeft className="h-4 w-4" />
@@ -460,7 +477,7 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
           {/* Logo + name */}
           <div className="flex items-center gap-2.5 flex-1 min-w-0">
             {restaurantSettings?.logoUrl ? (
-              <div className="h-8 w-8 overflow-hidden rounded-[10px] border border-[#f1dcc4]/20 flex-shrink-0">
+              <div className="h-8 w-8 overflow-hidden rounded-[10px] border border-[#2a1e16]/15 flex-shrink-0">
                 <Image
                   src={restaurantSettings.logoUrl}
                   alt={companyName}
@@ -471,13 +488,13 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
               </div>
             ) : (
               <div
-                className="h-8 w-8 rounded-[10px] flex items-center justify-center text-white text-sm font-bold flex-shrink-0"
+                className="h-8 w-8 rounded-[10px] flex items-center justify-center text-[var(--customer-brand-foreground,#fff7e9)] text-sm font-bold flex-shrink-0"
                 style={{ backgroundColor: brandColor }}
               >
                 {companyName.charAt(0) || "R"}
               </div>
             )}
-            <span className="font-semibold text-[#fff7e9] truncate text-sm">
+            <span className="font-semibold text-[#2a1e16] truncate text-sm">
               {companyName}
             </span>
           </div>
@@ -487,7 +504,7 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
             {sessionId && (
               <button
                 onClick={() => setShowQRDialog(true)}
-                className="flex h-9 w-9 items-center justify-center rounded-[13px] border border-[#f1dcc4]/14 bg-[#f6e8d3]/8 text-[#fff7e9] transition-colors hover:bg-[#f6e8d3]/14"
+                className="flex h-9 w-9 items-center justify-center rounded-[13px] border border-[#2a1e16]/15 bg-[#f2e9da] text-[#2a1e16] transition-colors hover:bg-[#eadfcb]"
                 aria-label={t("share_session")}
                 title={t("share_session")}
               >
@@ -498,7 +515,7 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
               <button
                 onClick={handlePrintReceipt}
                 disabled={isPrinting}
-                className="flex h-9 w-9 items-center justify-center rounded-[13px] border border-[#f1dcc4]/14 bg-[#f6e8d3]/8 text-[#fff7e9] transition-colors hover:bg-[#f6e8d3]/14 disabled:opacity-40"
+                className="flex h-9 w-9 items-center justify-center rounded-[13px] border border-[#2a1e16]/15 bg-[#f2e9da] text-[#2a1e16] transition-colors hover:bg-[#eadfcb] disabled:opacity-40"
                 aria-label={t("print_receipt")}
                 title={isPrinting ? t("printing_receipt") : t("print_receipt")}
               >
@@ -511,12 +528,22 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
 
       {/* Scrollable content */}
       <div className="mx-auto max-w-3xl px-4 py-6 pb-24 space-y-4 md:px-6">
+        {justSent && historyData.order && (
+          <div
+            role="status"
+            className="rounded-[20px] border border-[#93c08c] bg-[#e5f1e3] px-5 py-4 text-[#24552a]"
+          >
+            <p className="font-semibold">{t("sent_title")}</p>
+            <p className="mt-1 text-sm">{t("sent_message")}</p>
+          </div>
+        )}
+
         {/* Session info block */}
         {historyData.order && (
-          <div className="rounded-[20px] border border-[#f1dcc4]/12 bg-[#f6e8d3]/5 p-5 space-y-4 shadow-[0_24px_80px_-58px_rgba(0,0,0,0.95)]">
+          <div className="rounded-[20px] border border-[#2a1e16]/15 bg-[#fffbf4] p-5 space-y-4 shadow-[0_1px_0_rgba(42,30,22,0.08)]">
             {/* Title + status */}
             <div className="flex items-center justify-between gap-3">
-              <h2 className="font-semibold text-[#fff7e9] text-base leading-tight">
+              <h2 className="font-semibold text-[#2a1e16] text-base leading-tight">
                 {orderStatus === "completed"
                   ? `${t("order")} #${historyData.order.id.slice(-6)}`
                   : t("current_session")}
@@ -534,23 +561,23 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
             <div className="space-y-2.5">
               {historyData.order.table_name && (
                 <div className="flex items-center gap-2.5 text-sm">
-                  <MapPin className="h-4 w-4 text-[#e9a35e] flex-shrink-0" />
-                  <span className="text-[#fff7e9]">
+                  <MapPin className="h-4 w-4 text-[var(--customer-brand,#99391f)] flex-shrink-0" />
+                  <span className="text-[#2a1e16]">
                     {historyData.order.table_name}
                   </span>
                 </div>
               )}
               {historyData.order.guest_count && (
-                <div className="flex items-center gap-2.5 text-sm text-[#c9b7a0]">
-                  <Users className="h-4 w-4 text-[#e9a35e] flex-shrink-0" />
+                <div className="flex items-center gap-2.5 text-sm text-[#5c4b3e]">
+                  <Users className="h-4 w-4 text-[var(--customer-brand,#99391f)] flex-shrink-0" />
                   <span>
                     {t("guests", { count: historyData.order.guest_count })}
                   </span>
                 </div>
               )}
               {historyData.order.created_at && (
-                <div className="flex items-center gap-2.5 text-sm text-[#c9b7a0]">
-                  <Clock className="h-4 w-4 text-[#e9a35e] flex-shrink-0" />
+                <div className="flex items-center gap-2.5 text-sm text-[#5c4b3e]">
+                  <Clock className="h-4 w-4 text-[var(--customer-brand,#99391f)] flex-shrink-0" />
                   <span>
                     {t("started_at", {
                       date: formatDate(historyData.order.created_at),
@@ -564,17 +591,17 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
             {/* Passcode + Price breakdown */}
             <div className="grid gap-3 pt-1 sm:grid-cols-2">
               {getPasscode() && (
-                <div className="rounded-[16px] border border-[#f1dcc4]/12 bg-[#f6e8d3]/8 px-4 py-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#c9b7a0] mb-1.5">
+                <div className="rounded-[16px] border border-[#2a1e16]/15 bg-[#f2e9da] px-4 py-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5c4b3e] mb-1.5">
                     {t("passcode")}
                   </p>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-lg font-bold tracking-widest text-[#e9a35e]">
+                    <span className="font-mono text-lg font-bold tracking-widest text-[var(--customer-brand,#99391f)]">
                       {getPasscode()}
                     </span>
                     <button
                       onClick={copyPasscode}
-                      className="h-7 w-7 flex items-center justify-center rounded-xl border border-[#f1dcc4]/14 bg-[#f6e8d3]/8 text-[#c9b7a0] hover:text-[#fff7e9] transition-colors"
+                      className="h-7 w-7 flex items-center justify-center rounded-xl border border-[#2a1e16]/15 bg-[#f2e9da] text-[#5c4b3e] hover:text-[#2a1e16] transition-colors"
                       aria-label={t("copy_passcode")}
                       title={passcodeCopied ? t("copied") : t("copy_passcode")}
                     >
@@ -582,40 +609,40 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
                     </button>
                   </div>
                   {passcodeCopied && (
-                    <p className="mt-1 text-[10px] text-[#86efac]">
+                    <p className="mt-1 text-[10px] text-[#24552a]">
                       {t("copied")}
                     </p>
                   )}
                 </div>
               )}
 
-              <div className="rounded-[16px] border border-[#f1dcc4]/12 bg-[#f6e8d3]/8 px-4 py-3">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#c9b7a0] mb-1.5">
+              <div className="rounded-[16px] border border-[#2a1e16]/15 bg-[#f2e9da] px-4 py-3">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5c4b3e] mb-1.5">
                   {t("session_total")}
                 </p>
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-3 text-xs">
-                    <span className="text-[#c9b7a0]">{t("before_tax")}</span>
-                    <span className="font-semibold tabular-nums text-[#fff7e9]">
+                    <span className="text-[#5c4b3e]">{t("before_tax")}</span>
+                    <span className="font-semibold tabular-nums text-[#2a1e16]">
                       {fp(subtotalAmount)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-3 text-xs">
-                    <span className="text-[#c9b7a0]">{t("tax")}</span>
-                    <span className="font-semibold tabular-nums text-[#fff7e9]">
+                    <span className="text-[#5c4b3e]">{t("tax")}</span>
+                    <span className="font-semibold tabular-nums text-[#2a1e16]">
                       {fp(taxAmount)}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-3 border-t border-[#f1dcc4]/12 pt-1.5">
-                    <span className="text-xs font-semibold text-[#fff7e9]">
+                  <div className="flex items-center justify-between gap-3 border-t border-[#2a1e16]/15 pt-1.5">
+                    <span className="text-xs font-semibold text-[#2a1e16]">
                       {t("after_tax")}
                     </span>
-                    <span className="text-lg font-bold text-[#e9a35e] tabular-nums">
+                    <span className="text-lg font-bold text-[var(--customer-brand,#99391f)] tabular-nums">
                       {fp(totalAmount)}
                     </span>
                   </div>
                 </div>
-                <p className="text-[10px] text-[#c9b7a0] mt-0.5">
+                <p className="text-[10px] text-[#5c4b3e] mt-0.5">
                   {historyData.order.items?.length || 0} {t("items_count")}
                 </p>
               </div>
@@ -625,24 +652,24 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
 
         {/* Order items */}
         <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#c9b7a0] px-1">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5c4b3e] px-1">
             {t("your_order")}
           </p>
 
           {!historyData.order ? (
-            <div className="rounded-[24px] border border-[#f1dcc4]/12 bg-[#f6e8d3]/5 p-8 text-center">
-              <UtensilsCrossed className="h-8 w-8 mx-auto mb-3 text-[#c9b7a0]" />
-              <p className="text-[#c9b7a0] text-sm mb-5">{t("no_orders")}</p>
+            <div className="rounded-[24px] border border-[#2a1e16]/15 bg-[#fffbf4] p-8 text-center">
+              <UtensilsCrossed className="h-8 w-8 mx-auto mb-3 text-[#5c4b3e]" />
+              <p className="text-[#5c4b3e] text-sm mb-5">{t("no_orders")}</p>
               <Button
                 onClick={navigateToMenu}
-                className="h-10 rounded-2xl text-white font-semibold text-sm"
+                className="h-10 rounded-2xl font-semibold text-sm text-[var(--customer-brand-foreground,#fff7e9)]"
                 style={{ backgroundColor: brandColor, borderColor: brandColor }}
               >
                 {t("start_ordering")}
               </Button>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-[20px] border border-[#f1dcc4]/12 bg-[#f6e8d3]/5 shadow-[0_24px_80px_-58px_rgba(0,0,0,0.95)]">
+            <div className="overflow-hidden rounded-[20px] border border-[#2a1e16]/15 bg-[#fffbf4] shadow-[0_1px_0_rgba(42,30,22,0.08)]">
               {(historyData.order.items || []).map((item, index) => {
                 const itemTotal = getItemTotal(item);
                 const sizeName = getSizeName(item);
@@ -651,11 +678,11 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
                 return (
                   <div
                     key={item.id}
-                    className={`flex items-start justify-between gap-4 px-5 py-4 ${index > 0 ? "border-t border-[#f1dcc4]/10" : ""}`}
+                    className={`flex items-start justify-between gap-4 px-5 py-4 ${index > 0 ? "border-t border-[#2a1e16]/15" : ""}`}
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium text-[#fff7e9] leading-snug">
+                        <p className="font-medium text-[#2a1e16] leading-snug">
                           {getMenuItemName(item)}
                         </p>
                         <span
@@ -667,7 +694,7 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
 
                       {(sizeName ||
                         (item.toppings && item.toppings.length > 0)) && (
-                        <div className="mt-1 space-y-0.5 text-sm text-[#c9b7a0]">
+                        <div className="mt-1 space-y-0.5 text-sm text-[#5c4b3e]">
                           {sizeName && (
                             <p>
                               {t("size")}: {sizeName}
@@ -683,15 +710,15 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
                       )}
 
                       {item.notes && (
-                        <p className="mt-1 text-sm text-[#c9b7a0]">
+                        <p className="mt-1 text-sm text-[#5c4b3e]">
                           {t("notes")}: {item.notes}
                         </p>
                       )}
                     </div>
 
                     <div className="text-right flex-shrink-0">
-                      <p className="text-sm text-[#c9b7a0]">×{item.quantity}</p>
-                      <p className="font-semibold text-[#e9a35e] tabular-nums">
+                      <p className="text-sm text-[#5c4b3e]">×{item.quantity}</p>
+                      <p className="font-semibold text-[var(--customer-brand,#99391f)] tabular-nums">
                         {fp(itemTotal)}
                       </p>
                     </div>
@@ -709,7 +736,7 @@ export function HistoryPageClient({ locale }: HistoryPageClientProps) {
               <Button
                 variant="outline"
                 onClick={navigateToMenu}
-                className="h-11 rounded-2xl border-[#f1dcc4]/16 bg-[#f6e8d3]/8 text-[#fff7e9] hover:bg-[#f6e8d3]/14 px-6"
+                className="h-11 rounded-2xl border-[#2a1e16]/15 bg-[#f2e9da] text-[#2a1e16] hover:bg-[#eadfcb] px-6"
               >
                 {t("add_more_items")}
               </Button>

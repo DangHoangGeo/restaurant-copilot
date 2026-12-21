@@ -1,19 +1,20 @@
 "use client";
-import React, { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import React, { useCallback } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useQueryClient } from "@tanstack/react-query";
 import { CartProvider, useCart } from "../CartContext";
 import { CustomerDataProvider, useCustomerData } from "./CustomerDataContext";
 import type { CartItem } from "../CartContext";
 import type { RestaurantSettings } from "@/shared/types/customer";
 import { CustomerFooter } from "./CustomerFooter";
 import { FloatingCart } from "../FloatingCart";
-//import { AIAssistant } from "./AIAssistant";
+import type { PlaceOrderResult } from "../FloatingCart";
 import { Skeleton } from "@/components/ui/skeletons/skeleton";
-import { useToast } from "@/components/ui/use-toast";
 import { buildCustomerPath } from "@/lib/customer-branch";
 import { splitUnavailableCartItems } from "../unavailable-cart-items";
 import { newSubmissionId, sendOrderRound } from "../order-submission";
+import { requestFreshMenuData } from "@/hooks/useMenuData";
 import {
   createCustomerBrandTheme,
   createCustomerThemeProperties,
@@ -27,11 +28,19 @@ interface CustomerLayoutProps {
 
 function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
   const t = useTranslations("customer.home.session_management");
-  const tSession = useTranslations("customer.session");
-  //const params = useParams();
+  const tGuest = useTranslations("customer.menu.guest");
   const router = useRouter();
-  const { totalCartItems, totalCartPrice, cart, clearCart, removeFromCart } =
-    useCart();
+  const pathname = usePathname();
+  const queryClient = useQueryClient();
+  const {
+    totalCartItems,
+    totalCartPrice,
+    cart,
+    clearCart,
+    removeFromCart,
+    getPendingSubmissionId,
+    setPendingSubmissionId,
+  } = useCart();
   const {
     restaurantSettings,
     sessionData,
@@ -39,42 +48,41 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
     isLoading,
     error,
   } = useCustomerData();
-  const { toast } = useToast();
-  const pendingSubmissionId = useRef<string | null>(null);
-  // A send belongs to one seating; a new seating starts with no open send.
-  useEffect(() => {
-    pendingSubmissionId.current = null;
-  }, [sessionData.sessionId]);
   const customerTheme = createCustomerBrandTheme(
     restaurantSettings?.primaryColor,
   );
   const customerThemeProperties = createCustomerThemeProperties(
     customerTheme.primary,
   );
+  const isMenuRoute = /\/menu(\/|$)/.test(pathname ?? "");
 
-  //const [isAIOpen, setIsAIOpen] = useState(false);
+  const openHistory = useCallback(
+    (extra?: Record<string, string>) => {
+      const params = new URLSearchParams();
+      if (sessionData.sessionId) params.set("sessionId", sessionData.sessionId);
+      Object.entries(extra ?? {}).forEach(([key, value]) =>
+        params.set(key, value),
+      );
+      router.push(
+        buildCustomerPath({
+          locale,
+          path: "history",
+          branchCode: activeBranchCode,
+          searchParams: params,
+        }),
+      );
+    },
+    [activeBranchCode, locale, router, sessionData.sessionId],
+  );
 
-  // Determine current context for AI Assistant
-  //const currentContext = pathname.includes('/menu') ? 'menu': pathname.includes('/order') ? 'order' : 'menu';
-
-  // Handle order placement. Resolves true once the kitchen has the order, so
-  // the cart closes only then.
-  const handlePlaceOrder = async (): Promise<boolean> => {
+  // Sends the cart once. Resolves accepted only when the server recorded the
+  // round; every other outcome keeps the cart and names what happened.
+  const handlePlaceOrder = async (): Promise<PlaceOrderResult> => {
     if (!sessionData.sessionId) {
-      toast({
-        title: tSession("session_required"),
-        description: tSession("session_required_message"),
-        variant: "destructive",
-      });
-      return false;
+      return { accepted: false, notice: { kind: "no_session" } };
     }
     if (!restaurantSettings) {
-      toast({
-        title: tSession("order_failed"),
-        description: tSession("try_again_later"),
-        variant: "destructive",
-      });
-      return false;
+      return { accepted: false, notice: { kind: "refused" } };
     }
 
     // Convert cart items to API format
@@ -86,10 +94,11 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
       topping_ids: cartItem.selectedToppings?.map((t) => t.id) || undefined,
     }));
 
-    // One ID per deliberate send. It survives retries and an unconfirmed
-    // result, and is replaced only once the server has settled it.
-    const submissionId = pendingSubmissionId.current ?? newSubmissionId();
-    pendingSubmissionId.current = submissionId;
+    // One ID per deliberate send. It survives retries, an unconfirmed result
+    // and a reload of this tab, and is replaced only once the server has
+    // settled it.
+    const submissionId = getPendingSubmissionId() ?? newSubmissionId();
+    setPendingSubmissionId(submissionId);
 
     const outcome = await sendOrderRound(async () => {
       const response = await fetch("/api/v1/customer/orders/create", {
@@ -109,19 +118,10 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
 
     switch (outcome.kind) {
       case "accepted": {
-        pendingSubmissionId.current = null;
+        setPendingSubmissionId(null);
         clearCart();
-        const params = new URLSearchParams();
-        params.set("sessionId", sessionData.sessionId);
-        router.push(
-          buildCustomerPath({
-            locale,
-            path: "history",
-            branchCode: activeBranchCode,
-            searchParams: params,
-          }),
-        );
-        return true;
+        openHistory({ sent: "1" });
+        return { accepted: true };
       }
       case "unavailable": {
         // Some dishes sold out or left today's menu while the cart was open.
@@ -133,48 +133,26 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
           locale,
         );
         removed.forEach((line) => removeFromCart(line.uniqueId));
-        toast({
-          title: tSession("items_unavailable_title"),
-          description: removedNames.length
-            ? tSession("items_unavailable_message", {
-                items: removedNames.join(", "),
-              })
-            : tSession("items_unavailable_unknown"),
-          variant: "destructive",
-        });
-        return false;
+        requestFreshMenuData();
+        void queryClient.invalidateQueries({ queryKey: ["menu"] });
+        void queryClient.invalidateQueries({ queryKey: ["menu-item"] });
+        return {
+          accepted: false,
+          notice: { kind: "unavailable", names: removedNames },
+        };
       }
       case "closed":
-        toast({
-          title: tSession("order_closed_title"),
-          description: tSession("order_closed_message"),
-          variant: "destructive",
-        });
-        return false;
+        return { accepted: false, notice: { kind: "closed" } };
       case "changed":
         // An earlier attempt whose answer was lost did reach the kitchen,
         // with the cart as it was then. The next send starts a new round.
-        pendingSubmissionId.current = null;
-        toast({
-          title: tSession("earlier_order_received_title"),
-          description: tSession("earlier_order_received_message"),
-          variant: "destructive",
-        });
-        return false;
+        setPendingSubmissionId(null);
+        return { accepted: false, notice: { kind: "changed" } };
       case "unknown":
-        toast({
-          title: tSession("order_unconfirmed_title"),
-          description: tSession("order_unconfirmed_message"),
-          variant: "destructive",
-        });
-        return false;
+        // Keep the ID: sending again is answered with the recorded result.
+        return { accepted: false, notice: { kind: "unknown" } };
       case "refused":
-        toast({
-          title: tSession("order_failed"),
-          description: tSession("try_again_later"),
-          variant: "destructive",
-        });
-        return false;
+        return { accepted: false, notice: { kind: "refused" } };
     }
   };
 
@@ -225,6 +203,16 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
     );
   }
 
+  const companyName = restaurantSettings.companyName ?? restaurantSettings.name;
+  const restaurantLabel =
+    companyName && companyName !== restaurantSettings.name
+      ? `${companyName} ${restaurantSettings.name}`
+      : restaurantSettings.name;
+  const tableNumber = sessionData.tableNumber;
+  const placeLabel = tableNumber
+    ? `${restaurantLabel} · ${tGuest("table", { table: tableNumber })}`
+    : restaurantLabel;
+
   return (
     <div
       className="flex min-h-screen flex-col bg-[var(--customer-background)] dark:bg-slate-900"
@@ -232,27 +220,38 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
     >
       <main className="flex-1">{children}</main>
 
-      <CustomerFooter restaurantSettings={restaurantSettings} />
-
-      {totalCartItems > 0 && (
-        <FloatingCart
-          count={totalCartItems}
-          total={totalCartPrice}
-          onPlaceOrder={handlePlaceOrder}
-          brandColor={customerTheme.primary}
-          currency={restaurantSettings.currency}
-          branchCode={activeBranchCode}
-          restaurantId={restaurantSettings.id}
-        />
+      {isMenuRoute ? null : (
+        <CustomerFooter restaurantSettings={restaurantSettings} />
       )}
-      {/**  AI Assistant Component 
-      <AIAssistant
-        isOpen={isAIOpen}
-        onToggle={() => setIsAIOpen(!isAIOpen)}
-        restaurantName={restaurantSettings.name}
-        currentContext={currentContext as 'menu' | 'cart' | 'order'}
-      />*/}
+
+      <FloatingCart
+        count={totalCartItems}
+        total={totalCartPrice}
+        onPlaceOrder={handlePlaceOrder}
+        onOpenHistory={sessionData.sessionId ? () => openHistory() : undefined}
+        currency={restaurantSettings.currency}
+        branchCode={activeBranchCode}
+        restaurantId={restaurantSettings.id}
+        placeLabel={placeLabel}
+        canSend={Boolean(sessionData.sessionId)}
+        houseLocale={restaurantSettings.defaultLocale}
+        showOrderNotes={restaurantSettings.allowOrderNotes ?? true}
+      />
     </div>
+  );
+}
+
+// The cart is kept per branch and seating, so it survives a language change
+// or reload in this tab but never follows the guest into another seating.
+function ScopedCartProvider({ children }: { children: React.ReactNode }) {
+  const { restaurantSettings, sessionData } = useCustomerData();
+  return (
+    <CartProvider
+      restaurantId={restaurantSettings?.id}
+      sessionId={sessionData.sessionId}
+    >
+      {children}
+    </CartProvider>
   );
 }
 
@@ -263,11 +262,11 @@ export function CustomerLayout({
 }: CustomerLayoutProps) {
   return (
     <CustomerDataProvider initialSettings={initialSettings}>
-      <CartProvider>
+      <ScopedCartProvider>
         <CustomerLayoutContent locale={locale}>
           {children}
         </CustomerLayoutContent>
-      </CartProvider>
+      </ScopedCartProvider>
     </CustomerDataProvider>
   );
 }

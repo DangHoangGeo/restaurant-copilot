@@ -58,7 +58,7 @@ Candidate: `dbe9b40` plus the B5 changes. Supabase CLI 2.95.2, Postgres 17, Node
 - **Rollout order.** Apply the migration before the web release. Older web servers keep working through the wrapper; the close guard applies to every client at once. Watch `orders-create-api` 409, 500 and `Guest send without a submission ID` counts, and iPad checkout failures, after release. If the close guard blocks legitimate checkouts, drop the trigger with a forward migration; accepted lines and recorded sends are untouched. Remove the wrapper once no pre-B5 web build serves guests.
 - **iPad close.** Verified with the same PostgREST update the iPad issues, as signed-in staff, not on the device. A refused stale bill shows the generic checkout failure. B8 owns the clearer message, reload, zero-row updates, discount approval and money changes after close.
 - **Staff writers.** iPad item adds, the owner order route and the legacy staff route write orders without submission identity, and staff `create_order` still opens a new ticket on an occupied table. Decide under B6 and B8.
-- **Reload during an unknown send.** The cart and open submission ID live in memory, so reloading the page after an unconfirmed send loses both; the guest checks Order History as the notice says.
+- **Reload during an unknown send.** Since UX2 the cart and open submission ID persist in the tab's session storage for that seating (12 hours). After a reload the cart flags the unconfirmed send and asks the guest to check Order History first; a resend reuses the same ID and is replayed. Another tab or device starts empty.
 - **Downstream tickets.** Kitchen lines are counted as `order_items` rows. Display, acknowledgement and printing are B6 and B7.
 
 ## Reproduce in isolation

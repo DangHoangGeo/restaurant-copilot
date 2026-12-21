@@ -87,5 +87,28 @@
     "placing_order": "Đang đặt hàng",
     "empty_message": "Giỏ hàng trống",
     "add_items": "Thêm một số món ngon!"
+  },
+  "review": {
+    "open": "Xem giỏ hàng",
+    "open_count": "Xem giỏ hàng ({count})",
+    "title": "Xem lại đơn",
+    "subtotal": "Tạm tính",
+    "edit": "Sửa",
+    "remove": "Xóa",
+    "edit_label": "Sửa {item}",
+    "remove_label": "Xóa {item}",
+    "decrease_label": "Bớt 1 {item}",
+    "increase_label": "Thêm 1 {item}",
+    "each": "{price} / phần",
+    "send": "Gửi đơn",
+    "sending": "Đang gửi…",
+    "send_hint": "Gửi đến {place}. Nhân viên sẽ thấy khi đơn đến.",
+    "back": "Quay lại thực đơn",
+    "empty": "Giỏ hàng trống.",
+    "history_link": "Xem lịch sử đơn",
+    "restored_title": "Lần gửi trước chưa được xác nhận",
+    "restored_message": "Hãy xem lịch sử đơn trước. Gửi lại từ giỏ này sẽ không bị đặt trùng.",
+    "dock_check": "Cần kiểm tra",
+    "need_table": "Hãy quét mã QR trên bàn để gửi đơn này."
   }
 }

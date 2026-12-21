@@ -189,5 +189,9 @@
       "served": "Đã phục vụ",
       "canceled": "Đã hủy"
     }
-  }
+  },
+  "sent_title": "Quán đã nhận đơn",
+  "sent_message": "Quán đã nhận được đơn của bạn. Tình trạng từng món trong bếp hiện bên dưới.",
+  "error_no_session": "Trang này cần thông tin bàn của bạn. Hãy quét mã QR trên bàn hoặc hỏi nhân viên.",
+  "retry": "Thử lại"
 }

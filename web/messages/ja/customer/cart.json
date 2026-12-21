@@ -87,5 +87,28 @@
     "checkout": "レジに進む",
     "empty_message": "カートは空です",
     "add_items": "美味しい商品を追加しましょう！"
+  },
+  "review": {
+    "open": "カートを見る",
+    "open_count": "カートを見る（{count}）",
+    "title": "ご注文の確認",
+    "subtotal": "小計",
+    "edit": "変更",
+    "remove": "削除",
+    "edit_label": "{item}を変更",
+    "remove_label": "{item}を削除",
+    "decrease_label": "{item}を1つ減らす",
+    "increase_label": "{item}を1つ増やす",
+    "each": "1点 {price}",
+    "send": "注文を送信",
+    "sending": "送信中…",
+    "send_hint": "{place}に送信します。届くとスタッフに表示されます。",
+    "back": "メニューに戻る",
+    "empty": "カートは空です。",
+    "history_link": "注文履歴を確認",
+    "restored_title": "前回の送信が確認できていません",
+    "restored_message": "まず注文履歴をご確認ください。このカートから再送信しても二重注文にはなりません。",
+    "dock_check": "要確認",
+    "need_table": "ご注文はテーブルのQRコードを読み取ってから送信してください。"
   }
 }
