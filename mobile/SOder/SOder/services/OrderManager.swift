@@ -1,6 +1,7 @@
 import Foundation
 import Supabase
 import Combine
+import os
 #if os(iOS)
 import UIKit
 #endif
@@ -65,9 +66,32 @@ class OrderManager: ObservableObject {
     private var joinTask: Task<Void, Never>?
     private var statusTask: Task<Void, Never>?
     private var subscriptionGeneration = UUID()
+    private var lastJoinAttemptAt: Date?
+    private var rejoinCount = 0
     private var displayedBranchId: String?
     private var activeFetch = UUID()
+    private var activeAllFetch = UUID()
     private var cancellables = Set<AnyCancellable>()
+
+    // MARK: Queue freshness (UX3 native, B6)
+    /// When the last branch-scoped read succeeded. Realtime and timers only
+    /// prompt reads; this is the only proof the queue is current.
+    @Published private(set) var lastConfirmedReadAt: Date?
+    /// The most recent read attempt failed; the queue shows the last confirmed state.
+    @Published private(set) var lastReadFailed = false
+    /// What changed while the iPad was away, offline or disconnected.
+    @Published var missedChanges: QueueChanges?
+    /// The confirmed result of the last kitchen group action.
+    @Published var lastGroupOutcome: StatusChangeOutcome?
+    private var lastSnapshot: QueueSnapshot?
+    private var recoveryPending = false
+    private var reconcileTask: Task<Void, Never>?
+    private(set) var deliveryLog = DeliveryTimingLog()
+    private let deliveryLogger = Logger(subsystem: "app.coorder.soder", category: "queue-delivery")
+    static let reconcileInterval: TimeInterval = 30
+    /// Without a confirmed read for this long the queue is labelled stale.
+    static let staleAfter: TimeInterval = 75
+    static let rejoinAfter: TimeInterval = 25
 
     // Placeholder types for MenuItemSize and Topping, assuming they exist elsewhere
     // If not, these would be String or [String] for IDs
@@ -86,6 +110,8 @@ class OrderManager: ObservableObject {
         case itemFetchFailed(String) // menuItemId
         case orderUpdateFailed(String) // orderId
         case orderItemUpdateFailed(String) // orderItemId
+        case itemChangedElsewhere
+        case statusUnconfirmed
 
         var errorDescription: String? {
             switch self {
@@ -103,6 +129,10 @@ class OrderManager: ObservableObject {
                 return String(format: "error_order_update_failed".localized, orderId)
             case .orderItemUpdateFailed(let orderItemId):
                 return String(format: "error_order_item_update_failed".localized, orderItemId)
+            case .itemChangedElsewhere:
+                return "queue_item_changed_elsewhere".localized
+            case .statusUnconfirmed:
+                return "queue_outcome_unconfirmed".localized
             }
         }
     }
@@ -145,6 +175,7 @@ class OrderManager: ObservableObject {
     
     deinit {
         joinTask?.cancel()
+        reconcileTask?.cancel()
         signalTask?.cancel()
         statusTask?.cancel()
         cancellables.removeAll()
@@ -824,15 +855,55 @@ class OrderManager: ObservableObject {
             displayedBranchId = supabaseManager.currentRestaurantId
         }
         await setupRealtimeSubscription()
-        await fetchActiveOrders()
+        startReconcileLoop()
+        await fetchActiveOrders(reason: .launch)
     }
     
     @MainActor
     private func onAuthenticationLost() async {
         print("Authentication lost - cleaning up OrderManager")
+        reconcileTask?.cancel()
+        reconcileTask = nil
         clearBranchState()
         errorMessage = "error_not_authenticated".localized
         await cleanupRealtimeSubscription()
+    }
+
+    /// One reconcile loop for every queue screen. It reads only when no
+    /// confirmed read happened within the interval, so Realtime-driven reads
+    /// add no extra load.
+    @MainActor
+    private func startReconcileLoop() {
+        guard reconcileTask == nil else { return }
+        reconcileTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: UInt64(OrderManager.reconcileInterval * 1_000_000_000))
+                guard let self, !Task.isCancelled else { return }
+                let age = self.lastConfirmedReadAt.map { Date().timeIntervalSince($0) } ?? .infinity
+                if age >= OrderManager.reconcileInterval - 5 {
+                    await self.fetchActiveOrders(reason: .poll)
+                }
+                await self.rejoinRealtimeIfDisconnected()
+            }
+        }
+    }
+
+    /// Called from the app's scene phase. A suspended iPad receives no
+    /// events, so the next confirmed read reports what it missed.
+    @MainActor
+    func handleScenePhase(isActive: Bool) async {
+        guard supabaseManager.isAuthenticated, supabaseManager.currentRestaurantId != nil else { return }
+        if isActive {
+            await fetchActiveOrders(reason: .foreground)
+            await rejoinRealtimeIfDisconnected()
+        } else if lastSnapshot != nil {
+            recoveryPending = true
+        }
+    }
+
+    @MainActor
+    func dismissMissedChanges() {
+        missedChanges = nil
     }
 
     @MainActor
@@ -844,21 +915,31 @@ class OrderManager: ObservableObject {
         localDraftOrders.removeAll()
         newOrderIds.removeAll()
         isLoading = false
+        lastSnapshot = nil
+        lastConfirmedReadAt = nil
+        lastReadFailed = false
+        missedChanges = nil
+        lastGroupOutcome = nil
+        recoveryPending = false
+        deliveryLog.reset()
     }
     
     // MARK: - Fetch Orders
+    /// Reads every open ticket for the branch, whatever its date.
+    /// Returns true only when this read was applied as the confirmed state.
     @MainActor
-    func fetchActiveOrders() async {
+    @discardableResult
+    func fetchActiveOrders(reason: QueueReadReason = .manual) async -> Bool {
         guard supabaseManager.isAuthenticated else {
             errorMessage = "error_not_authenticated".localized
             print("Cannot fetch orders - user not authenticated")
-            return
+            return false
         }
         
         guard let restaurantId = supabaseManager.currentRestaurantId else {
             errorMessage = "error_no_restaurant_id".localized
             print("Cannot fetch orders - no restaurant ID")
-            return
+            return false
         }
         
         let generation = subscriptionGeneration
@@ -868,47 +949,45 @@ class OrderManager: ObservableObject {
         errorMessage = nil
         
         do {
-            // A single query to fetch all required data
-            let response: [OrderWithTableResponse] = try await supabaseManager.client
-                .from("orders")
-                .select("""
-                    *,
-                    table:tables(*),
-                    order_items(
-                        *,
-                        menu_item:menu_items(
-                            *,
-                            category:categories(
-                                id,
-                                name_en,
-                                name_ja,
-                                name_vi
-                            )
-                        ),
-                        menu_item_size:menu_item_sizes(*)
-                    )
-                """)
-                .eq("restaurant_id", value: restaurantId)
-                .in("status", value: ["new", "serving"])
-                .order("created_at", ascending: false)
-                .execute()
-                .value
-
-            let refreshed = try await hydrateOrderItemToppings(
-                in: response.map { $0.toOrder() },
-                restaurantId: restaurantId
-            )
-            guard fetch == activeFetch, generation == subscriptionGeneration, restaurantId == supabaseManager.currentRestaurantId else { return }
+            let refreshed = try await Self.readOpenQueue(client: supabaseManager.client, restaurantId: restaurantId)
+            guard fetch == activeFetch, generation == subscriptionGeneration, restaurantId == supabaseManager.currentRestaurantId else { return false }
             self.orders = refreshed
-            print("Fetched \(orders.count) active orders in a single query")
-            
+            applyConfirmedRead(refreshed, reason: reason)
+            isLoading = false
+            return true
         } catch {
-            guard fetch == activeFetch, generation == subscriptionGeneration else { return }
-            print("Error fetching active orders: \(error)")
+            guard fetch == activeFetch, generation == subscriptionGeneration else { return false }
+            print("Error fetching active orders: \(type(of: error))")
             errorMessage = "error_fetch_active_orders".localized
+            lastReadFailed = true
+            if lastSnapshot != nil {
+                recoveryPending = true
+            }
         }
         
         isLoading = false
+        return false
+    }
+
+    @MainActor
+    private func applyConfirmedRead(_ refreshed: [Order], reason: QueueReadReason) {
+        let snapshot = QueueSnapshot(orders: refreshed, readAt: Date())
+        let wasFailing = lastReadFailed
+        if let previous = lastSnapshot, recoveryPending {
+            let changes = QueueChanges.between(previous, snapshot)
+            if !changes.isEmpty || wasFailing {
+                missedChanges = changes
+            }
+        }
+        recoveryPending = false
+        lastSnapshot = snapshot
+        lastConfirmedReadAt = snapshot.readAt
+        lastReadFailed = false
+
+        // B6: only allowlisted numbers and the read path leave the device.
+        for sample in deliveryLog.observe(snapshot, reason: reason) {
+            deliveryLogger.info("delivery_ms=\(sample.milliseconds, privacy: .public) path=\(sample.path.rawValue, privacy: .public)")
+        }
     }
     
     // Add missing fetchAllOrders method
@@ -927,6 +1006,8 @@ class OrderManager: ObservableObject {
         }
         
         let generation = subscriptionGeneration
+        let fetch = UUID()
+        activeAllFetch = fetch
         isLoading = true
         errorMessage = nil
         
@@ -959,20 +1040,54 @@ class OrderManager: ObservableObject {
                 in: response.map { $0.toOrder() },
                 restaurantId: restaurantId
             )
-            guard generation == subscriptionGeneration, restaurantId == supabaseManager.currentRestaurantId else { return }
+            guard fetch == activeAllFetch, generation == subscriptionGeneration, restaurantId == supabaseManager.currentRestaurantId else { return }
             self.allOrders = refreshed
             print("Fetched \(allOrders.count) total orders")
             
         } catch {
-            guard generation == subscriptionGeneration else { return }
-            print("Error fetching all orders: \(error)")
+            guard fetch == activeAllFetch, generation == subscriptionGeneration else { return }
+            print("Error fetching all orders: \(type(of: error))")
             errorMessage = "error_fetch_all_orders".localized
         }
         
         isLoading = false
     }
 
+    /// Every open ticket (new or serving) for one branch, whatever its date,
+    /// with notes, sizes and toppings as the guest sent them.
+    static func readOpenQueue(client: SupabaseClient, restaurantId: String) async throws -> [Order] {
+        let response: [OrderWithTableResponse] = try await client
+            .from("orders")
+            .select("""
+                *,
+                table:tables(*),
+                order_items(
+                    *,
+                    menu_item:menu_items(
+                        *,
+                        category:categories(
+                            id,
+                            name_en,
+                            name_ja,
+                            name_vi
+                        )
+                    ),
+                    menu_item_size:menu_item_sizes(*)
+                )
+            """)
+            .eq("restaurant_id", value: restaurantId)
+            .in("status", values: ["new", "serving"])
+            .order("created_at", ascending: false)
+            .execute()
+            .value
+        return try await hydrateOrderItemToppings(in: response.map { $0.toOrder() }, client: client, restaurantId: restaurantId)
+    }
+
     private func hydrateOrderItemToppings(in orders: [Order], restaurantId: String) async throws -> [Order] {
+        try await Self.hydrateOrderItemToppings(in: orders, client: supabaseManager.client, restaurantId: restaurantId)
+    }
+
+    private static func hydrateOrderItemToppings(in orders: [Order], client: SupabaseClient, restaurantId: String) async throws -> [Order] {
         let toppingIds = Set(
             orders.flatMap { order in
                 (order.order_items ?? []).flatMap { $0.topping_ids ?? [] }
@@ -983,7 +1098,7 @@ class OrderManager: ObservableObject {
             return orders
         }
 
-        let toppings: [Topping] = try await supabaseManager.client
+        let toppings: [Topping] = try await client
             .from("toppings")
             .select()
             .eq("restaurant_id", value: restaurantId)
@@ -1197,40 +1312,155 @@ class OrderManager: ObservableObject {
     }
 
     // MARK: - Update Order Item Status
+
+    /// Moves one line, but only if it is still in the status this screen showed.
     @MainActor
-    func updateOrderItemStatus(orderItemId: String, newStatus: OrderItemStatus) async throws {
-        do {
-            let updatedItem: OrderItem = try await supabaseManager.client
-                .from("order_items")
-                .update([
-                    "status": newStatus.rawValue,
-                    "updated_at": ISO8601DateFormatter().string(from: Date())
-                ])
-                .eq("id", value: orderItemId)
-                .single()
-                .execute()
-                .value
-            
-            // Update local state
-            for (orderIndex, order) in orders.enumerated() {
-                if let orderItems = order.order_items,
-                   let itemIndex = orderItems.firstIndex(where: { $0.id == orderItemId }) {
-                    var item = orderItems[itemIndex]
-                    item.status = newStatus
-                    orders[orderIndex].order_items?[itemIndex] = item
-                    break
+    /// - Parameter expected: the status the screen showed; defaults to the
+    ///   manager's last known status for the line.
+    func updateOrderItemStatus(orderItemId: String, newStatus: OrderItemStatus, expected: OrderItemStatus? = nil) async throws {
+        guard var item = mergedOrders().lazy.compactMap({ $0.order_items?.first { $0.id == orderItemId } }).first else {
+            throw OrderManagerError.orderItemUpdateFailed("error_update_item_status".localized)
+        }
+        if let expected { item.status = expected }
+        let outcome = await changeItemStatus([item], from: item.status, to: newStatus, publish: false)
+        if outcome.kind == .confirmed && outcome.saved == outcome.requested {
+            return
+        }
+        switch outcome.kind {
+        case .unconfirmed:
+            throw OrderManagerError.statusUnconfirmed
+        case .notSent:
+            throw OrderManagerError.orderItemUpdateFailed("error_update_item_status".localized)
+        case .confirmed, .partial:
+            if outcome.ahead + outcome.changedElsewhere > 0 {
+                throw OrderManagerError.itemChangedElsewhere
+            }
+            throw OrderManagerError.orderItemUpdateFailed("error_update_item_status".localized)
+        }
+    }
+
+    private struct ItemStatusPayload: Encodable, Sendable {
+        let status: String
+        let updated_at: String
+    }
+
+    private struct UpdatedItemRow: Decodable {
+        let id: String
+    }
+
+    /// Moves the given lines from `from` to `to` with one conditional write
+    /// per line (`status = from`), so a line another screen already moved is
+    /// never pushed backwards. Success is claimed only from a confirming
+    /// branch read. The database trigger keeps the ticket status in step.
+    @MainActor
+    @discardableResult
+    func changeItemStatus(
+        _ items: [OrderItem],
+        from: OrderItemStatus,
+        to: OrderItemStatus,
+        publish: Bool = true
+    ) async -> StatusChangeOutcome {
+        let lines = items.filter { $0.status == from }
+        let tables = lines.map { line in
+            lastSnapshot?.lines[line.id]?.table
+                ?? mergedOrders().first { $0.id == line.order_id }.map(QueueSnapshot.defaultTableLabel)
+                ?? String(format: "order_table_number".localized, line.order_id)
+        }
+        guard supabaseManager.isAuthenticated,
+              let branchId = supabaseManager.currentRestaurantId,
+              displayedBranchId == branchId,
+              !lines.isEmpty,
+              lines.allSatisfy({ $0.restaurant_id == branchId }) else {
+            let outcome = StatusChangeOutcome.notSent(from: from, to: to, tables: tables, requested: items.count)
+            if publish { lastGroupOutcome = outcome }
+            return outcome
+        }
+
+        let generation = subscriptionGeneration
+        let lineIds = lines.map(\.id)
+        let acceptedIds = await Self.writeStatusIfUnchanged(
+            client: supabaseManager.client, lineIds: lineIds, branchId: branchId, from: from, to: to
+        )
+
+        // A branch switch during the writes makes this outcome meaningless
+        // for the screen now showing; drop it.
+        guard generation == subscriptionGeneration else {
+            return StatusChangeOutcome.notSent(from: from, to: to, tables: tables, requested: items.count)
+        }
+
+        let confirmed = await fetchActiveOrders(reason: .write)
+        guard generation == subscriptionGeneration else {
+            return StatusChangeOutcome.notSent(from: from, to: to, tables: tables, requested: items.count)
+        }
+        let outcome = StatusChangeOutcome.resolve(
+            lineIds: lineIds, from: from, to: to, tables: tables,
+            acceptedIds: acceptedIds, snapshot: confirmed ? lastSnapshot : nil
+        )
+
+        if confirmed {
+            applyItemStatusToHistory(lines: lines, acceptedIds: acceptedIds, to: to)
+            if from == .new && to == .preparing {
+                let now = Date()
+                for line in lines where acceptedIds.contains(line.id) {
+                    guard let created = QueueTime.parse(line.created_at) else { continue }
+                    let ms = deliveryLog.recordAcknowledgement(createdAt: created, at: now)
+                    deliveryLogger.info("ack_ms=\(ms, privacy: .public)")
                 }
             }
+        }
+        if publish { lastGroupOutcome = outcome }
+        return outcome
+    }
 
-            if let orderId = orderId(forItemId: orderItemId, fallback: updatedItem.order_id) {
-                try await syncOrderStatusFromItems(orderId: orderId)
+    /// One conditional write per line: `status` changes only where it still
+    /// equals `from` in this branch. Returns the lines the database changed;
+    /// a line another screen moved returns no row and is left alone.
+    static func writeStatusIfUnchanged(
+        client: SupabaseClient,
+        lineIds: [String],
+        branchId: String,
+        from: OrderItemStatus,
+        to: OrderItemStatus
+    ) async -> Set<String> {
+        let payload = ItemStatusPayload(status: to.rawValue, updated_at: ISO8601DateFormatter().string(from: Date()))
+        let fromRaw = from.rawValue
+        return await withTaskGroup(of: String?.self) { group in
+            for lineId in lineIds {
+                group.addTask {
+                    do {
+                        let rows: [UpdatedItemRow] = try await client
+                            .from("order_items")
+                            .update(payload)
+                            .eq("id", value: lineId)
+                            .eq("restaurant_id", value: branchId)
+                            .eq("status", value: fromRaw)
+                            .select("id")
+                            .execute()
+                            .value
+                        return rows.isEmpty ? nil : lineId
+                    } catch {
+                        return nil
+                    }
+                }
             }
-            
-            print("Updated order item status to \(newStatus.rawValue)")
-            
-        } catch {
-            print("Error updating order item status: \(error)")
-            throw OrderManagerError.orderItemUpdateFailed("error_update_item_status".localized)
+            var accepted = Set<String>()
+            for await id in group {
+                if let id { accepted.insert(id) }
+            }
+            return accepted
+        }
+    }
+
+    @MainActor
+    func dismissGroupOutcome() {
+        lastGroupOutcome = nil
+    }
+
+    private func applyItemStatusToHistory(lines: [OrderItem], acceptedIds: Set<String>, to: OrderItemStatus) {
+        for line in lines where acceptedIds.contains(line.id) {
+            guard let orderIndex = allOrders.firstIndex(where: { $0.id == line.order_id }),
+                  let itemIndex = allOrders[orderIndex].order_items?.firstIndex(where: { $0.id == line.id }) else { continue }
+            allOrders[orderIndex].order_items?[itemIndex].status = to
         }
     }
 
@@ -1394,8 +1624,16 @@ class OrderManager: ObservableObject {
         await cleanupRealtimeSubscription()
         guard supabaseManager.isAuthenticated, realtimeChannel == nil,
               let restaurantId = supabaseManager.currentRestaurantId else { return }
+        openRealtimeChannel(restaurantId: restaurantId)
+    }
+
+    @MainActor
+    private func openRealtimeChannel(restaurantId: String) {
         let generation = subscriptionGeneration
-        let channel = supabaseManager.client.realtimeV2.channel("orders-\(restaurantId)")
+        lastJoinAttemptAt = Date()
+        // A rejoin uses a new topic so it never meets the previous channel's join.
+        let topic = rejoinCount == 0 ? "orders-\(restaurantId)" : "orders-\(restaurantId)-\(rejoinCount)"
+        let channel = supabaseManager.client.realtimeV2.channel(topic)
         realtimeChannel = channel
         let changes = channel.postgresChange(
             AnyAction.self, schema: "public", table: "order_refresh_signals",
@@ -1405,9 +1643,13 @@ class OrderManager: ObservableObject {
         statusTask = Task { @MainActor [weak self] in
             for await status in statuses {
                 guard let self, !Task.isCancelled, self.subscriptionGeneration == generation else { return }
+                let wasConnected = self.isRealtimeConnected
+                self.deliveryLogger.info("realtime_status=\(String(describing: status), privacy: .public)")
                 self.isRealtimeConnected = status == .subscribed
                 if status == .subscribed {
-                    await self.fetchActiveOrders()
+                    await self.fetchActiveOrders(reason: .reconnect)
+                } else if wasConnected, self.lastSnapshot != nil {
+                    self.recoveryPending = true
                 }
             }
         }
@@ -1423,6 +1665,37 @@ class OrderManager: ObservableObject {
             guard !Task.isCancelled else { return }
             await channel.subscribe()
         }
+    }
+
+    /// When Realtime returns after an outage, the client's own rejoin and a
+    /// join still pending can collide: the server keeps one, closes the other,
+    /// and the channel is left unsubscribed, with later joins on that topic
+    /// unanswered. Once the socket is back, the periodic check leaves that
+    /// channel and joins a fresh one. The branch scope generation is kept, so
+    /// reads and writes in flight are not affected.
+    @MainActor
+    private func rejoinRealtimeIfDisconnected() async {
+        guard !isRealtimeConnected, supabaseManager.isAuthenticated,
+              let channel = realtimeChannel,
+              let restaurantId = supabaseManager.currentRestaurantId,
+              restaurantId == displayedBranchId,
+              channel.status == .unsubscribed,
+              supabaseManager.client.realtimeV2.status == .connected else { return }
+        if let lastJoinAttemptAt, Date().timeIntervalSince(lastJoinAttemptAt) < OrderManager.rejoinAfter { return }
+        deliveryLogger.info("realtime_rejoin")
+        let generation = subscriptionGeneration
+        joinTask?.cancel()
+        signalTask?.cancel()
+        statusTask?.cancel()
+        realtimeChannel = nil
+        // Leave explicitly: the client keeps an unsubscribed channel registered
+        // and would otherwise join it again on its next reconnect.
+        await channel.unsubscribe()
+        await supabaseManager.client.realtimeV2.removeChannel(channel)
+        guard generation == subscriptionGeneration, realtimeChannel == nil,
+              supabaseManager.currentRestaurantId == restaurantId else { return }
+        rejoinCount += 1
+        openRealtimeChannel(restaurantId: restaurantId)
     }
 
     @MainActor
@@ -1442,7 +1715,7 @@ class OrderManager: ObservableObject {
         let generation = subscriptionGeneration
         let previousOrders = orders
         print("📋 Order change detected: previous=\(previousOrders.count), fetching fresh data...")
-        await fetchActiveOrders()
+        guard await fetchActiveOrders(reason: .realtime) else { return }
         guard !Task.isCancelled, generation == subscriptionGeneration else { return }
         print("📋 After fetch: current=\(orders.count)")
         
@@ -1523,7 +1796,7 @@ class OrderManager: ObservableObject {
     @MainActor
     func reconnectRealtime() async {
         await setupRealtimeSubscription()
-        await fetchActiveOrders()
+        await fetchActiveOrders(reason: .reconnect)
     }
 
     private func triggerFeedback() {

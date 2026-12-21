@@ -408,9 +408,9 @@
 "kitchen_action_reorder" = "Sắp xếp lại";
 
 // Kitchen Action Labels
-"kitchen_action_start_preparing" = "bắt đầu chuẩn bị";
-"kitchen_action_mark_ready" = "đánh dấu sẵn sàng";
-"kitchen_action_mark_served" = "đánh dấu đã phục vụ";
+"kitchen_action_start_preparing" = "Bắt đầu chuẩn bị";
+"kitchen_action_mark_ready" = "Đánh dấu sẵn sàng";
+"kitchen_action_mark_served" = "Đánh dấu đã phục vụ";
 "kitchen_action_completed" = "đã hoàn tất";
 "kitchen_action_cancel_order" = "hủy đơn hàng";
 
@@ -1252,3 +1252,37 @@
 "settings_sign_out_confirm_title" = "Đăng xuất";
 "settings_sign_out_confirm_message" = "Bạn có chắc chắn muốn đăng xuất không?";
 "settings_app_version_label" = "Phiên bản";
+
+/* Order queue freshness and confirmed outcomes (UX3 native) */
+"queue_checking" = "Đang kiểm tra đơn…";
+"queue_confirmed_at" = "Đã xác nhận đơn lúc %@";
+"queue_live_detail" = "Đang cập nhật trực tiếp. Kiểm tra lại mỗi 30 giây.";
+"queue_polling_detail" = "Cập nhật trực tiếp đang tạm dừng. Kiểm tra mỗi 30 giây.";
+"queue_stale_title" = "Không thể xác nhận danh sách đơn";
+"queue_stale_detail" = "Đang hiển thị dữ liệu đã xác nhận lúc %@. Có thể thiếu đơn mới.";
+"queue_never_confirmed" = "Chưa tải được danh sách đơn.";
+"queue_check_now" = "Kiểm tra ngay";
+"queue_missed_title" = "Thay đổi từ %@";
+"queue_missed_none" = "Không có thay đổi. Danh sách đơn đã mới nhất.";
+"queue_missed_added" = "%1$d món mới: %2$@";
+"queue_missed_canceled" = "%1$d món đã hủy: %2$@";
+"queue_missed_closed" = "%1$d phiếu đã đóng: %2$@";
+"queue_dismiss" = "Đóng";
+"queue_outcome_saved" = "%1$@ · đã xác nhận %2$d";
+"queue_outcome_ahead" = "%d món đã ở bước sau";
+"queue_outcome_already_ahead" = "Không cần đổi: %1$d món đã qua bước %2$@ trên màn hình khác";
+"queue_outcome_tables" = "Bàn: %@";
+"queue_outcome_partial" = "%1$d/%2$d món đã chuyển sang %3$@";
+"queue_outcome_still_needs" = "Vẫn %1$@: %2$@";
+"queue_outcome_elsewhere" = "%d món đã được đổi trên màn hình khác";
+"queue_outcome_unconfirmed" = "Chưa xác nhận được thay đổi. Hãy kiểm tra đơn trước khi báo cho bàn.";
+"queue_outcome_not_sent" = "Chưa gửi gì. Hãy kiểm tra chi nhánh và đăng nhập rồi thử lại.";
+"queue_item_changed_elsewhere" = "Món này đã được đổi trên màn hình khác. Danh sách đang hiển thị trạng thái hiện tại.";
+"queue_unavailable_title" = "Không tải được danh sách đơn";
+"queue_unavailable_detail" = "Chưa hiển thị đơn nào vì không đọc được danh sách. Hãy kiểm tra kết nối rồi thử lại.";
+"queue_list_separator" = ", ";
+"kitchen_quantity_short" = "SL";
+"kitchen_action_confirming" = "Đang xác nhận…";
+"kitchen_action_tables_format" = "%1$@ · %2$d bàn";
+"kitchen_action_accessibility" = "%1$@: %2$@, bàn %3$@";
+"kitchen_tables_accessibility" = "Bàn %@";

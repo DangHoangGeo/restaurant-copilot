@@ -579,14 +579,14 @@ struct EnhancedOrderItemView: View {
     private func updateItemStatus() async {
         let nextStatus = getNextStatus()
         do {
-            try await orderManager.updateOrderItemStatus(orderItemId: item.id, newStatus: nextStatus)
-            onPrintResult("Updated \(item.menu_item?.displayName ?? "item") to \(nextStatus.displayName)")
+            try await orderManager.updateOrderItemStatus(orderItemId: item.id, newStatus: nextStatus, expected: item.status)
+            onPrintResult("order_item_detail_status_updated".localized(with: nextStatus.displayName))
             
             // Success haptic feedback
             let feedback = UINotificationFeedbackGenerator()
             feedback.notificationOccurred(.success)
         } catch {
-            onPrintResult("Failed to update status: \(error.localizedDescription)")
+            onPrintResult((error as? LocalizedError)?.errorDescription ?? "error_update_item_status".localized)
             
             // Error haptic feedback
             let feedback = UINotificationFeedbackGenerator()

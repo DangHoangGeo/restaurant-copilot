@@ -6,6 +6,7 @@ struct KitchenItemsListView: View {
     let orderCount: Int
     let viewMode: KitchenViewMode
     let isCompactLayout: Bool
+    var pendingIds: Set<String> = []
     let onItemStatusTap: (GroupedItem) -> Void
     let onItemDetailTap: (GroupedItem) -> Void
     @EnvironmentObject private var localizationManager: LocalizationManager
@@ -20,6 +21,7 @@ struct KitchenItemsListView: View {
             } else if isCompactLayout {
                 KitchenMobileGridView(
                     items: allItems,
+                    pendingIds: pendingIds,
                     onItemStatusTap: onItemStatusTap,
                     onItemDetailTap: onItemDetailTap
                 )
@@ -28,12 +30,14 @@ struct KitchenItemsListView: View {
                 case .statusColumns:
                     StatusColumnsView(
                         items: allItems,
+                        pendingIds: pendingIds,
                         onItemStatusTap: onItemStatusTap,
                         onItemDetailTap: onItemDetailTap
                     )
                 case .categoryGrid:
                     CategoryGridView(
                         categoryGroups: filteredCategoryGroups,
+                        pendingIds: pendingIds,
                         onItemStatusTap: onItemStatusTap,
                         onItemDetailTap: onItemDetailTap
                     )

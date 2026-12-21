@@ -359,12 +359,12 @@ private extension OrderItemDetailView {
         }
 
         do {
-            try await orderManager.updateOrderItemStatus(orderItemId: item.id, newStatus: newStatus)
+            try await orderManager.updateOrderItemStatus(orderItemId: item.id, newStatus: newStatus, expected: item.status)
             onPrintResult("order_item_detail_status_updated".localized(with: newStatus.displayName))
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             onComplete()
         } catch {
-            onPrintResult("error_update_item_status".localized)
+            onPrintResult((error as? LocalizedError)?.errorDescription ?? "error_update_item_status".localized)
             UINotificationFeedbackGenerator().notificationOccurred(.error)
         }
     }

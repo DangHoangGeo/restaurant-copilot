@@ -408,9 +408,9 @@
 "kitchen_action_reorder" = "Reorder";
 
 // Kitchen Action Labels
-"kitchen_action_start_preparing" = "start preparing";
-"kitchen_action_mark_ready" = "mark ready";
-"kitchen_action_mark_served" = "mark served";
+"kitchen_action_start_preparing" = "Start preparing";
+"kitchen_action_mark_ready" = "Mark ready";
+"kitchen_action_mark_served" = "Mark served";
 "kitchen_action_completed" = "completed";
 "kitchen_action_cancel_order" = "cancel order";
 
@@ -1319,3 +1319,37 @@
 "settings_sign_out_confirm_title" = "Sign Out";
 "settings_sign_out_confirm_message" = "Are you sure you want to sign out?";
 "settings_app_version_label" = "Version";
+
+/* Order queue freshness and confirmed outcomes (UX3 native) */
+"queue_checking" = "Checking the queue…";
+"queue_confirmed_at" = "Queue confirmed at %@";
+"queue_live_detail" = "Live updates on. Checked again every 30 s.";
+"queue_polling_detail" = "Live updates paused. Checked every 30 s.";
+"queue_stale_title" = "Can't confirm the queue";
+"queue_stale_detail" = "Showing what was confirmed at %@. New tickets may be missing.";
+"queue_never_confirmed" = "The queue hasn't loaded yet.";
+"queue_check_now" = "Check now";
+"queue_missed_title" = "Changes since %@";
+"queue_missed_none" = "Nothing changed. The queue is up to date.";
+"queue_missed_added" = "%1$d new: %2$@";
+"queue_missed_canceled" = "%1$d canceled: %2$@";
+"queue_missed_closed" = "%1$d tickets closed: %2$@";
+"queue_dismiss" = "Dismiss";
+"queue_outcome_saved" = "%1$@ · %2$d confirmed";
+"queue_outcome_ahead" = "%d already further along";
+"queue_outcome_already_ahead" = "Nothing to change: %1$d already past %2$@ on another screen";
+"queue_outcome_tables" = "Tables: %@";
+"queue_outcome_partial" = "%1$d of %2$d now %3$@";
+"queue_outcome_still_needs" = "Still %1$@: %2$@";
+"queue_outcome_elsewhere" = "%d changed on another screen";
+"queue_outcome_unconfirmed" = "Couldn't confirm the change. Check the queue before telling the table.";
+"queue_outcome_not_sent" = "Nothing was sent. Check the branch and sign-in, then try again.";
+"queue_item_changed_elsewhere" = "Another screen already changed this dish. The queue now shows its current status.";
+"queue_unavailable_title" = "Can't load the queue";
+"queue_unavailable_detail" = "No tickets are shown because the queue couldn't be read. Check the connection, then try again.";
+"queue_list_separator" = ", ";
+"kitchen_quantity_short" = "QTY";
+"kitchen_action_confirming" = "Confirming…";
+"kitchen_action_tables_format" = "%1$@ · %2$d tables";
+"kitchen_action_accessibility" = "%1$@: %2$@, tables %3$@";
+"kitchen_tables_accessibility" = "Tables %@";

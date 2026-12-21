@@ -18,7 +18,10 @@ struct KitchenBoardView: View {
     @State private var showingItemDetails = false
     @State private var showingPrintAlert = false
     @State private var printMessage = ""
-    @State private var refreshTimer: Timer?
+    @State private var pendingGroupIds: Set<String> = []
+    /// False until the cards reflect the current orders, so the board never
+    /// flashes "all caught up" while open tickets are still being grouped.
+    @State private var groupingMatchesOrders = false
     @State private var viewMode: KitchenViewMode = .statusColumns
     @AppStorage("kitchen_station_focus") private var selectedStationFocusRaw = KitchenStationFocus.all.rawValue
     
@@ -69,8 +72,22 @@ struct KitchenBoardView: View {
                     }
                 )
                 
+                QueueFreshnessBar(orderManager: orderManager)
+
+                if let changes = orderManager.missedChanges {
+                    QueueMissedChangesCard(changes: changes) {
+                        orderManager.dismissMissedChanges()
+                    }
+                    .padding(.horizontal, Spacing.md)
+                    .padding(.top, Spacing.sm)
+                }
+
                 // Main kitchen items list - always visible
-                if orderManager.isLoading && groupedByCategory.isEmpty {
+                if orderManager.lastConfirmedReadAt == nil && orderManager.lastReadFailed {
+                    QueueUnavailableView {
+                        Task { await orderManager.fetchActiveOrders(reason: .manual) }
+                    }
+                } else if groupedByCategory.isEmpty && (orderManager.lastConfirmedReadAt == nil || !groupingMatchesOrders) {
                     VStack(spacing: 16) {
                         ProgressView()
                             .scaleEffect(1.2)
@@ -87,6 +104,7 @@ struct KitchenBoardView: View {
                             orderCount: orderManager.orders.count,
                             viewMode: viewMode,
                             isCompactLayout: isPhoneLayout,
+                            pendingIds: pendingGroupIds,
                             onItemStatusTap: { item in
                                 advanceItemStatus(item)
                             },
@@ -108,34 +126,24 @@ struct KitchenBoardView: View {
                     }
                 }
                 
-                // Error Message
-                if let errorMessage = orderManager.errorMessage {
-                    HStack {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundColor(.appWarning)
-                        Text(errorMessage)
-                            .font(.captionRegular)
-                            .foregroundColor(.appTextSecondary)
-                        Spacer()
-                        Button("kitchen_retry".localized) {
-                            Task {
-                                await orderManager.fetchActiveOrders()
-                                computeCategoryGrouping()
-                            }
-                        }
-                        .font(.captionRegular)
-                        .foregroundColor(.appInfo)
-                    }
-                    .padding()
-                    .background(Color.appSurface)
-                    .overlay(
-                        Rectangle()
-                            .fill(Color.appBorderLight)
-                            .frame(height: 1),
-                        alignment: .top
+            }
+            // An inset, not an overlay, so the last card scrolls clear of the banner.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if let outcome = orderManager.lastGroupOutcome {
+                    QueueOutcomeBanner(
+                        outcome: outcome,
+                        onCheck: {
+                            Task { await orderManager.fetchActiveOrders(reason: .manual) }
+                        },
+                        onDismiss: { orderManager.dismissGroupOutcome() }
                     )
+                    .padding(.horizontal, Spacing.md)
+                    .padding(.bottom, Spacing.md)
+                    .frame(maxWidth: 720)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+            .animation(.easeInOut(duration: Motion.medium), value: orderManager.lastGroupOutcome)
             
             // Detail overlay - shown as dialog
             if showingItemDetails, let selectedItem = selectedGroupedItem {
@@ -165,16 +173,21 @@ struct KitchenBoardView: View {
         .task {
             await orderManager.fetchActiveOrders()
             computeCategoryGrouping()
-            startRefreshTimer()
+        }
+        .task(id: orderManager.lastGroupOutcome) {
+            // A fully confirmed result fades after a while; anything that
+            // still needs attention stays until dismissed.
+            guard let outcome = orderManager.lastGroupOutcome, outcome.kind == .confirmed else { return }
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            if orderManager.lastGroupOutcome == outcome {
+                orderManager.dismissGroupOutcome()
+            }
         }
         .onChange(of: orderManager.orders) { _, _ in
             computeCategoryGrouping()
         }
         .onChange(of: selectedStationFocusRaw) { _, _ in
             computeCategoryGrouping()
-        }
-        .onDisappear {
-            stopRefreshTimer()
         }
         .alert("kitchen_print_status".localized, isPresented: $showingPrintAlert) {
             Button("ok".localized) { }
@@ -250,60 +263,31 @@ struct KitchenBoardView: View {
             )
             await MainActor.run {
                 groupedByCategory = grouped
+                groupingMatchesOrders = orders == orderManager.orders
             }
         }
     }
     
+    /// Moves every line in the group one step. Lines another screen already
+    /// moved are skipped by the write itself; the banner reports only what a
+    /// confirming read shows.
     private func advanceItemStatus(_ groupedItem: GroupedItem) {
-        Task {
-            do {
-                let newStatus: OrderItemStatus
-                
-                switch groupedItem.status {
-                    case .draft:
-                        newStatus = .new
-                    case .new:
-                        newStatus = .preparing
-                    case .preparing:
-                        newStatus = .ready
-                    case .ready:
-                        newStatus = .served
-                    case .served:
-                        newStatus = .canceled
-                    case .canceled:
-                        return // Already completed
-                }
-                
-                // Update all order items in this group
-                for orderItem in groupedItem.orderItems {
-                    try await orderManager.updateOrderItemStatus(
-                        orderItemId: orderItem.id,
-                        newStatus: newStatus
-                    )
-                }
-                
-                // Refresh the data
-                await orderManager.fetchActiveOrders()
-                computeCategoryGrouping()
-                
-            } catch {
-                print("Failed to update item status: \(error)")
-            }
+        guard let next = groupedItem.status.kitchenNextStatus,
+              !pendingGroupIds.contains(groupedItem.id) else { return }
+        pendingGroupIds.insert(groupedItem.id)
+        Task { @MainActor in
+            let outcome = await orderManager.changeItemStatus(
+                groupedItem.orderItems,
+                from: groupedItem.status,
+                to: next
+            )
+            pendingGroupIds.remove(groupedItem.id)
+            computeCategoryGrouping()
+            #if os(iOS)
+            let feedback = UINotificationFeedbackGenerator()
+            feedback.notificationOccurred(outcome.kind == .confirmed ? .success : .warning)
+            #endif
         }
-    }
-    
-    private func startRefreshTimer() {
-        refreshTimer = Timer.scheduledTimer(withTimeInterval: KitchenBoardConfig.autoRefreshInterval, repeats: true) { _ in 
-            Task {
-                await orderManager.fetchActiveOrders()
-                computeCategoryGrouping()
-            }
-        }
-    }
-    
-    private func stopRefreshTimer() {
-        refreshTimer?.invalidate()
-        refreshTimer = nil
     }
     
     // MARK: - Printing Methods
