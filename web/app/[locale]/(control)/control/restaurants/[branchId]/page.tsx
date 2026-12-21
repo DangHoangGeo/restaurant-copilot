@@ -1,3 +1,4 @@
+import { controlAccess } from "@/lib/server/control/workspace";
 import { notFound } from "next/navigation";
 import { resolveFounderControlContext } from "@/lib/server/control/access";
 import { buildAuthorizationService } from "@/lib/server/authorization/service";
@@ -57,6 +58,7 @@ export default async function ControlBranchDetailPage({
     notFound();
   }
 
+  const canOperate = controlAccess(ctx).restaurants;
   const authz = buildAuthorizationService(ctx);
   const canExportFinance = Boolean(authz?.can("finance_exports"));
   const canViewFinanceIncome = Boolean(
@@ -105,7 +107,7 @@ export default async function ControlBranchDetailPage({
       ? "finance"
       : rawTab === "team" && canViewTeam
         ? "team"
-        : rawTab === "setup"
+        : rawTab === "setup" && canOperate
           ? "setup"
           : "overview";
 
@@ -140,6 +142,7 @@ export default async function ControlBranchDetailPage({
 
   return (
     <ControlBranchDetailClient
+      canOperate={canOperate}
       branch={branch}
       overview={overview}
       teamPayroll={teamPayroll}

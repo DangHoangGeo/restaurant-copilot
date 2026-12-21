@@ -7,8 +7,10 @@ import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import type { ComponentType, ReactNode } from "react";
 import {
-  Building2,
-  CircleDollarSign,
+  Store,
+  Ellipsis,
+  PanelsTopLeft,
+  Wallet,
   Globe2,
   Home,
   LogOut,
@@ -29,6 +31,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import styles from "./owner.module.css";
 import { cn } from "@/lib/utils";
 
 interface ControlShellProps {
@@ -59,7 +62,7 @@ const CONTROL_NAV_ITEMS: ControlNavItem[] = [
   },
   {
     href: "/control/restaurants",
-    icon: Building2,
+    icon: Store,
     labelKey: "nav.restaurants",
     requiredAccess: "restaurants",
   },
@@ -77,7 +80,7 @@ const CONTROL_NAV_ITEMS: ControlNavItem[] = [
   },
   {
     href: "/control/finance",
-    icon: CircleDollarSign,
+    icon: Wallet,
     labelKey: "nav.finance",
     requiredAccess: "finance",
   },
@@ -85,6 +88,12 @@ const CONTROL_NAV_ITEMS: ControlNavItem[] = [
     href: "/control/settings",
     icon: Settings,
     labelKey: "nav.settings",
+    requiredAccess: "settings",
+  },
+  {
+    href: "/control/homepage",
+    icon: PanelsTopLeft,
+    labelKey: "workspace.homepage",
     requiredAccess: "settings",
   },
 ];
@@ -106,8 +115,13 @@ export function ControlShell({
     ({ requiredAccess }) => !requiredAccess || accessControls[requiredAccess],
   );
   const mobileNavItems = navItems.filter(
-    (item) => item.href !== "/control/settings",
+    (item) =>
+      item.requiredAccess !== "people" && item.requiredAccess !== "settings",
   );
+  const moreItems = [
+    ...navItems.filter((item) => !mobileNavItems.includes(item)),
+    { href: "/control/profile", icon: User, labelKey: "profile" },
+  ];
 
   const isNavItemActive = (href: string) =>
     href === "/control/overview"
@@ -150,19 +164,19 @@ export function ControlShell({
           variant="outline"
           size="icon"
           className={cn(
-            "h-10 w-10 shrink-0 rounded-md border-[#f1dcc4]/12 bg-[#fff7e9]/8 text-[#dbc7ad] hover:bg-[#fff7e9]/12 hover:text-[#fff7e9]",
+            "h-11 w-11 shrink-0 rounded-md border-[#f1dcc4]/12 bg-[#fff7e9]/8 text-[#dbc7ad] hover:bg-[#fff7e9]/12 hover:text-[#fff7e9]",
             className,
           )}
         >
-          <User className="h-4 w-4" />
-          <span className="sr-only">
+          <User className="h-5 w-5" />
+          <span className={className ? "truncate" : "sr-only"}>
             {tDashboard("user_menu.my_account_label")}
           </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-64 rounded-lg border-[#f1dcc4]/12 bg-[#120d08]/95 text-[#efe0ca] shadow-2xl shadow-black/35 backdrop-blur-xl"
+        className="w-64 [&_[role=menuitem]]:min-h-11 rounded-lg border-[#f1dcc4]/12 bg-[#120d08]/95 text-[#efe0ca] shadow-2xl shadow-black/35 backdrop-blur-xl"
       >
         <DropdownMenuLabel>
           <span className="block truncate text-sm">{organizationName}</span>
@@ -224,149 +238,95 @@ export function ControlShell({
     </DropdownMenu>
   );
 
+  const inMore = moreItems.some((item) => isNavItemActive(item.href));
+  const navLabel = t("preferences.navigationLabel");
   return (
-    <div className="admin-route-surface min-h-screen bg-[#080705] text-[#fff7e9]">
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_16%_0%,rgba(200,119,62,0.2),transparent_32%),radial-gradient(circle_at_86%_4%,rgba(151,190,115,0.13),transparent_30%),linear-gradient(180deg,#080705_0%,#15100b_46%,#080705_100%)]" />
-
-      <header className="sticky top-0 z-40 border-b border-[#f1dcc4]/10 bg-[#080705]/88 backdrop-blur-xl lg:hidden">
-        <div className="flex h-16 items-center gap-3 px-4">
-          <Link href={`/${locale}/control/overview`} className="shrink-0">
-            <Image
-              src="/brand/coorder-wordmark.svg"
-              alt="CoOrder"
-              width={132}
-              height={30}
-              priority
-            />
-          </Link>
-          <div className="ml-auto">{renderAccountMenu()}</div>
-        </div>
+    <div lang={locale} className={cn("admin-route-surface", styles.shell)}>
+      <header className={styles.header}>
+        <Link href={`/${locale}/control/overview`}>
+          <Image
+            src="/brand/coorder-mark.svg"
+            alt="CoOrder"
+            width={36}
+            height={36}
+            priority
+          />
+        </Link>
+        <strong>{organizationName}</strong>
+        {renderAccountMenu()}
       </header>
-
-      <div className="relative lg:grid lg:min-h-screen lg:grid-cols-[264px_minmax(0,1fr)]">
-        <aside className="sticky top-0 hidden h-screen border-r border-[#f1dcc4]/10 bg-[#080705]/76 px-4 py-5 backdrop-blur-xl lg:flex lg:flex-col">
-          <Link href={`/${locale}/control/overview`} className="mb-6 block">
-            <Image
-              src="/brand/coorder-wordmark.svg"
-              alt="CoOrder"
-              width={142}
-              height={32}
-              priority
-            />
-          </Link>
-
-          <div className="mb-5 rounded-lg bg-[#fff7e9]/7 px-3 py-3">
-            <div className="flex items-center gap-2 text-sm font-medium text-[#fff7e9]">
-              <Building2 className="h-4 w-4 shrink-0 text-[#e9a35e]" />
-              <span className="truncate">{organizationName}</span>
-            </div>
-            <p className="mt-1 truncate text-xs text-[#b89078]">{userEmail}</p>
-          </div>
-
-          <nav
-            className="space-y-1"
-            aria-label={t("preferences.navigationLabel")}
+      <aside className={styles.rail}>
+        <Link href={`/${locale}/control/overview`}>
+          <Image
+            src="/brand/coorder-wordmark.svg"
+            alt="CoOrder"
+            width={148}
+            height={36}
+            priority
+          />
+        </Link>
+        <strong>{organizationName}</strong>
+        <nav aria-label={navLabel}>
+          {navItems.map(({ href, icon: Icon, labelKey }) => (
+            <Link
+              key={href}
+              href={`/${locale}${href}`}
+              aria-current={isNavItemActive(href) ? "page" : undefined}
+            >
+              <Icon className="size-5" />
+              {t(labelKey)}
+            </Link>
+          ))}
+        </nav>
+        {renderAccountMenu("mt-auto w-full")}
+      </aside>
+      <main className={styles.main}>{children}</main>
+      <nav className={cn("fixed", styles.dock)} aria-label={navLabel}>
+        {mobileNavItems.map(({ href, icon: Icon, labelKey }) => (
+          <Link
+            key={href}
+            href={`/${locale}${href}`}
+            aria-current={isNavItemActive(href) ? "page" : undefined}
           >
-            {navItems.map((item) => (
-              <SidebarNavLink
-                key={item.href}
-                href={`/${locale}${item.href}`}
-                active={isNavItemActive(item.href)}
-                icon={item.icon}
-                label={t(item.labelKey)}
-              />
-            ))}
-          </nav>
-
-          <div className="mt-auto pt-5">{renderAccountMenu("w-full")}</div>
-        </aside>
-
-        <main className="w-full px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-8">
-          <div className="mb-4 flex items-center gap-2 rounded-lg bg-[#fff7e9]/8 px-3 py-2 text-sm text-[#dbc7ad] shadow-sm shadow-black/10 backdrop-blur-xl md:hidden">
-            <Building2 className="h-4 w-4 shrink-0 text-[#e9a35e]" />
-            <span className="truncate">{organizationName}</span>
-          </div>
-          {children}
-        </main>
-      </div>
-
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-[#f1dcc4]/10 bg-[#080705]/92 backdrop-blur-xl lg:hidden">
-        <ul
-          className="grid"
-          style={{
-            gridTemplateColumns: `repeat(${Math.max(mobileNavItems.length, 1)}, minmax(0, 1fr))`,
-          }}
-        >
-          {mobileNavItems.map((item) => {
-            const active = isNavItemActive(item.href);
-            return (
-              <li key={item.href}>
+            <Icon className="size-5" />
+            {t(labelKey === "nav.finance" ? "workspace.money" : labelKey)}
+          </Link>
+        ))}
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className={styles.more}
+            aria-current={inMore ? "page" : undefined}
+          >
+            <Ellipsis size={22} />
+            {t("nav.more")}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            side="top"
+            sideOffset={8}
+            collisionPadding={12}
+            className="w-56 rounded-xl border-white/15 bg-[#26231f] text-[#fff7e9]"
+          >
+            {moreItems.map(({ href, icon: Icon, labelKey }) => (
+              <DropdownMenuItem
+                asChild
+                key={href}
+                className="min-h-11 focus:bg-white/10 focus:text-[#fff7e9]"
+              >
                 <Link
-                  href={`/${locale}${item.href}`}
-                  className={cn(
-                    "flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-2 text-xs font-medium",
-                    active
-                      ? "text-[#fff7e9]"
-                      : "text-[#c9b7a0] hover:text-[#fff7e9]",
-                  )}
-                  aria-current={active ? "page" : undefined}
+                  href={`/${locale}${href}`}
+                  aria-current={isNavItemActive(href) ? "page" : undefined}
                 >
-                  <MobileNavIcon active={active} icon={item.icon} />
-                  <span className="text-center leading-tight">
-                    {t(item.labelKey)}
-                  </span>
+                  <Icon className="mr-2 size-5" />
+                  {labelKey === "profile"
+                    ? tDashboard("user_menu.profile_link")
+                    : t(labelKey)}
                 </Link>
-              </li>
-            );
-          })}
-        </ul>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </nav>
-    </div>
-  );
-}
-
-function SidebarNavLink({
-  href,
-  active,
-  icon: Icon,
-  label,
-}: {
-  href: string;
-  active: boolean;
-  icon: ComponentType<{ className?: string }>;
-  label: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        "flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors",
-        active
-          ? "bg-[#c8773e] text-white shadow-[0_14px_34px_-22px_rgba(200,119,62,0.9)]"
-          : "text-[#dbc7ad] hover:bg-[#fff7e9]/9 hover:text-[#fff7e9]",
-      )}
-    >
-      <Icon className="h-4 w-4" />
-      {label}
-    </Link>
-  );
-}
-
-function MobileNavIcon({
-  active,
-  icon: Icon,
-}: {
-  active: boolean;
-  icon: ComponentType<{ className?: string }>;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex h-8 w-8 items-center justify-center rounded-md",
-        active ? "bg-[#c8773e] text-white" : "bg-[#fff7e9]/8 text-[#e9a35e]",
-      )}
-    >
-      <Icon className="h-4 w-4" />
     </div>
   );
 }

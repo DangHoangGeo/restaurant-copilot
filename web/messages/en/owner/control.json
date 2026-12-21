@@ -7,6 +7,24 @@
     "label": "Active branch tools",
     "hint": "Branch-specific tools will open for the selected branch while organization-wide pages stay at company scope."
   },
+  "workspace": {
+    "todayRevenue": "Today’s sales",
+    "money": "Finance",
+    "homepage": "Public page",
+    "operate": "Run branch",
+    "switchError": "Couldn’t open {name}. Check your access and try again.",
+    "loadError": "Couldn’t load branch data. Check your connection and try again.",
+    "retry": "Try again",
+    "loading": "Loading branches…",
+    "setup": "Setup needed",
+    "live": "Live · this month",
+    "companyCosts": "Branch and shared costs",
+    "branchCosts": "Branch costs",
+    "source": "Completed orders · {currency}",
+    "emptyTrend": "No completed orders or expenses in the last six months.",
+    "scope": "{count, plural, one {# branch} other {# branches}}",
+    "orders": "{count, plural, one {# open order} other {# open orders}}"
+  },
   "nav": {
     "groups": {
       "setup": "Set up",
@@ -134,8 +152,8 @@
       "hours": "Hours",
       "branch": "Branch",
       "openStaff": "Open and staff",
-      "monthRevenue": "Month revenue",
-      "monthCosts": "Month costs",
+      "monthRevenue": "Monthly sales",
+      "monthCosts": "Monthly costs",
       "grossProfit": "Gross profit",
       "approvedPay": "Approved pay",
       "projectedPay": "Projected pay",
