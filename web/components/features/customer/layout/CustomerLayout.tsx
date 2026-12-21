@@ -10,7 +10,7 @@ import type { RestaurantSettings } from "@/shared/types/customer";
 import { CustomerFooter } from "./CustomerFooter";
 import { FloatingCart } from "../FloatingCart";
 import type { PlaceOrderResult } from "../FloatingCart";
-import { Skeleton } from "@/components/ui/skeletons/skeleton";
+import { GuestPaperState, QrMark } from "../GuestPaperState";
 import { buildCustomerPath } from "@/lib/customer-branch";
 import { splitUnavailableCartItems } from "../unavailable-cart-items";
 import { newSubmissionId, sendOrderRound } from "../order-submission";
@@ -29,6 +29,7 @@ interface CustomerLayoutProps {
 function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
   const t = useTranslations("customer.home.session_management");
   const tGuest = useTranslations("customer.menu.guest");
+  const tSession = useTranslations("customer.session");
   const router = useRouter();
   const pathname = usePathname();
   const queryClient = useQueryClient();
@@ -55,6 +56,9 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
     customerTheme.primary,
   );
   const isMenuRoute = /\/menu(\/|$)/.test(pathname ?? "");
+  // Menu and history are one printed experience; the dark site footer
+  // belongs to the restaurant's other public pages.
+  const isPaperRoute = isMenuRoute || /\/history(\/|$)/.test(pathname ?? "");
 
   const openHistory = useCallback(
     (extra?: Record<string, string>) => {
@@ -159,47 +163,23 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
   // Show loading skeleton if restaurant settings not loaded yet
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <Skeleton className="h-10 w-10 rounded-md" />
-              <div>
-                <Skeleton className="h-6 w-40" />
-                <Skeleton className="h-4 w-24 mt-1" />
-              </div>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Skeleton className="h-9 w-9 rounded-full" />
-              <Skeleton className="h-9 w-9 rounded-full" />
-              <Skeleton className="h-9 w-20" />
-            </div>
-          </div>
-        </div>
-        <div className="container mx-auto px-4 py-8">
-          <Skeleton className="h-8 w-48 mb-4" />
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {[...Array(8)].map((_, i) => (
-              <Skeleton key={i} className="h-48 rounded-lg" />
-            ))}
-          </div>
-        </div>
-      </div>
+      <GuestPaperState
+        locale={locale}
+        brandColor={restaurantSettings?.primaryColor}
+        busy
+        title={tSession("loading")}
+      />
     );
   }
 
   if (error || !restaurantSettings) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900">
-        <div className="text-center p-8">
-          <h2 className="text-2xl font-bold text-red-600 mb-2">
-            {t("restaurant_not_found")}
-          </h2>
-          <p className="text-slate-600 dark:text-slate-400">
-            {error || t("restaurant_not_found_message")}
-          </p>
-        </div>
-      </div>
+      <GuestPaperState
+        locale={locale}
+        mark={<QrMark />}
+        title={t("restaurant_not_found")}
+        message={t("restaurant_not_found_message")}
+      />
     );
   }
 
@@ -220,7 +200,7 @@ function CustomerLayoutContent({ children, locale }: CustomerLayoutProps) {
     >
       <main className="flex-1">{children}</main>
 
-      {isMenuRoute ? null : (
+      {isPaperRoute ? null : (
         <CustomerFooter restaurantSettings={restaurantSettings} />
       )}
 

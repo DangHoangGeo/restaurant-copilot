@@ -109,6 +109,7 @@
     "restored_title": "Your last send was not confirmed",
     "restored_message": "Check order history first. Sending again from this cart will not order twice.",
     "dock_check": "Check",
-    "need_table": "Scan the QR code on your table to send this order."
+    "need_table": "Scan the QR code on your table to send this order.",
+    "added_flash": "Added to cart"
   }
 }

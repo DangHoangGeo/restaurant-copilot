@@ -10,7 +10,7 @@ Our first customers are Vietnamese-speaking restaurant owners in Japan. During a
 
 ## Start here
 
-1. Inspect the working tree and recent commits. Preserve unrelated work. If the UX2 guest ordering changes are still uncommitted, leave them alone and ask before building on them. Follow `AGENTS.md`, `DESIGN.md` and the required foundation reading. Read `docs/foundation/17_first_pilot_agent_board.md`, the UX1 and UX2 evidence and the UX3 acceptance criteria in `docs/foundation/18_pilot_experience_review.md`, and the B5 and B6 rows. This is branch operations work.
+1. Inspect the working tree and recent commits. Preserve unrelated work. If the UX2.1 guest refinement is still uncommitted, leave it alone and ask before building on it. Follow `AGENTS.md`, `DESIGN.md` and the required foundation reading. Read `docs/foundation/17_first_pilot_agent_board.md`, the UX1 and UX2 evidence and the UX3 acceptance criteria in `docs/foundation/18_pilot_experience_review.md`, and the B5 and B6 rows. This is branch operations work.
 2. Capture a baseline of branch web Orders with synthetic branches A and B in one company and C in another, 12 open tickets, a long modifier and a note. Use the guest pages from UX2 to create real tickets through the local order path.
 3. Trace the branch dispatch page, `orders-client-content.tsx` and `OrdersFilters` through the branch-scoped reads and status writes. Verify where the server authorizes the staff member and branch. Give the short pre-edit summary required by AGENTS.md.
 

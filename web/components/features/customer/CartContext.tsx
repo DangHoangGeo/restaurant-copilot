@@ -60,6 +60,8 @@ export interface CartContextType {
   setPendingSubmissionId: (submissionId: string | null) => void;
   /** True when this tab reloaded while a send was still unconfirmed. */
   restoredUnconfirmedSend: boolean;
+  /** Increases each time the guest adds a dish, never on restore or edits. */
+  addCount: number;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -169,6 +171,7 @@ export function CartProvider({
 
   const getPendingSubmissionId = useCallback(() => pendingRef.current, []);
 
+  const [addCount, setAddCount] = useState(0);
   const addToCart = useCallback(
     (
       item: MenuItem,
@@ -195,6 +198,7 @@ export function CartProvider({
         }
         return [...prev, line];
       });
+      setAddCount((n) => n + 1);
     },
     [],
   );
@@ -271,6 +275,7 @@ export function CartProvider({
       getPendingSubmissionId,
       setPendingSubmissionId,
       restoredUnconfirmedSend,
+      addCount,
     };
   }, [
     cart,
@@ -282,6 +287,7 @@ export function CartProvider({
     getPendingSubmissionId,
     setPendingSubmissionId,
     restoredUnconfirmedSend,
+    addCount,
   ]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -42,7 +42,7 @@ Keep the warmth of a small dining room. Give the guest a menu, the owner a clear
 
 ## Execution queue for agents
 
-UX1 and UX2 passed local checks. UX3 through UX5 remain open. Take one through verification before continuing. Use the [engineering standard](15_product_and_engineering_standard.md) and [restaurant runbook](16_first_pilot_execution_plan.md). Record the revision, screenshots, results and next action here. Update the pilot board only for affected evidence.
+UX1 and UX2 passed local checks; UX2.1 refined the guest screens around them. UX3 through UX5 remain open. Take one through verification before continuing. Use the [engineering standard](15_product_and_engineering_standard.md) and [restaurant runbook](16_first_pilot_execution_plan.md). Record the revision, screenshots, results and next action here. Update the pilot board only for affected evidence.
 
 ### UX1 · Owner can find the right branch on the first screen
 
@@ -78,7 +78,7 @@ Use [SmartMenu](../../web/components/features/customer/menu/SmartMenu.tsx), [dis
 
 #### UX2 local result · 21 December 2026
 
-Working tree on `77eca16`, not yet committed. Compare the [Japanese](ux-review/guest-ux2-before-ja.jpg) and [Vietnamese](ux-review/guest-ux2-before-vi.jpg) baseline with the [menu](ux-review/guest-ux2-menu-ja.jpg), [dish](ux-review/guest-ux2-dish-ja.jpg), [review](ux-review/guest-ux2-review-vi.jpg), [lost reply](ux-review/guest-ux2-lost-reply-ja.jpg), [refused dish](ux-review/guest-ux2-refused-en.jpg), [failed image](ux-review/guest-ux2-failed-image-vi.jpg), [menu without art](ux-review/guest-ux2-no-art-en.jpg) and [desktop](ux-review/guest-ux2-desktop-ja.jpg) captures of the production build. The menu is a printed sheet on warm paper. The restaurant supplies its colour, name, tagline and optional hero artwork from its own gallery. Without art the same rows and rules carry the page. Dish rows show the guest's language with the house name beneath, at most two lines of description, size and topping cues and right-aligned yen. One sheet holds sizes, toppings, quantity and an optional note. “カートに追加” stays local and says nothing has been sent. Review shows each line with size, toppings, note, unit and line amount, the branch and table, and the subtotal above one “注文を送信”. After acceptance the history page confirms only “注文を受け付けました”, with each dish's kitchen status below.
+Committed as `0f6d861` on `ux2-guest-ordering`. Compare the [Japanese](ux-review/guest-ux2-before-ja.jpg) and [Vietnamese](ux-review/guest-ux2-before-vi.jpg) baseline with the [menu](ux-review/guest-ux2-menu-ja.jpg), [dish](ux-review/guest-ux2-dish-ja.jpg), [review](ux-review/guest-ux2-review-vi.jpg), [lost reply](ux-review/guest-ux2-lost-reply-ja.jpg), [refused dish](ux-review/guest-ux2-refused-en.jpg), [failed image](ux-review/guest-ux2-failed-image-vi.jpg), [menu without art](ux-review/guest-ux2-no-art-en.jpg) and [desktop](ux-review/guest-ux2-desktop-ja.jpg) captures of the production build. The menu is a printed sheet on warm paper. The restaurant supplies its colour, name, tagline and optional hero artwork from its own gallery. Without art the same rows and rules carry the page. Dish rows show the guest's language with the house name beneath, at most two lines of description, size and topping cues and right-aligned yen. One sheet holds sizes, toppings, quantity and an optional note. “カートに追加” stays local and says nothing has been sent. Review shows each line with size, toppings, note, unit and line amount, the branch and table, and the subtotal above one “注文を送信”. After acceptance the history page confirms only “注文を受け付けました”, with each dish's kitchen status below.
 
 | Local check | Observed result |
 | --- | --- |
@@ -93,6 +93,26 @@ Working tree on `77eca16`, not yet committed. Compare the [Japanese](ux-review/g
 Not verified here: physical phones and safe areas, VoiceOver and TalkBack, real browser zoom (emulated by viewport), reduced motion (CSS only), hosted environments and real guests. The menu read that skips the cache took 8.6 s locally, likely the placeholder cache configuration; time it on staging. The restored cart lives in the tab's session storage for 12 hours and one seating. Another tab or device starts empty and should check history.
 
 Watch duplicate or missing kitchen lines, refused sends that leave dishes listed, wrong table or branch on review and history, and guests who cannot finish after a lost reply. Stop on any mismatch. Roll back by reverting the guest presentation files listed in the diff. Older pages ignore the stored cart key. Accepted orders, submissions and retry identity are unchanged.
+
+#### UX2.1 refinement · 21 December 2026
+
+Working tree on `0f6d861`, not yet committed. UX2 left the seating dialogs, loading and refusal pages, order history and the invite dialog on generic components, so the guest's first and last screens did not match the printed menu. They now share its paper, type and palette. Compare the [seating sheet](ux-review/guest-ux21-seating-ja.jpg), [dock after an add](ux-review/guest-ux21-added-ja.jpg), [options in Vietnamese](ux-review/guest-ux21-options-vi.jpg), [refused join code](ux-review/guest-ux21-join-refused-vi.jpg), [guest check](ux-review/guest-ux21-check-ja.jpg), [two rounds from two guests](ux-review/guest-ux21-rounds-vi.jpg) and [desktop check](ux-review/guest-ux21-check-desktop-vi.jpg). Session codes are masked in the captures; the code step and invite QR were not saved.
+
+- **Seating.** The QR opens a bottom sheet with the restaurant's place card, a large guest stepper and “注文を始める”. The table code follows as a ticket stub with “コードをコピー”. Joining shows the same place card, a code field that submits with Enter, and the refusal inline. Both sheets offer “メニューのみ閲覧” instead of a bare close.
+- **Dish sheet and dock.** Option legends now sit below their rule. Each add flashes “✓ カートに追加しました” on the dock for 1.8 s with a small lift (none under reduced motion). The dock keeps its accessible name; restoring a cart after reload never flashes. Phone sheets show a grabber.
+- **Guest check.** History is a paper slip: table and party size, the code for tablemates, one section per send (“1回目のご注文 · 15:01”), each dish with its kitchen state (受付済み, 調理中, まもなくお届け, お届け済み, 取り消し) and the running total. Cancelled lines are struck through and excluded. When every line is cancelled the total is ¥0, where the old page fell back to the order total. Only “注文を受け付けました” is claimed after a send.
+- **Status refresh fixed.** The 30-second refresh read the first, empty reply and never ran, so kitchen status changed only on reload. It now polls while the table is open and visible, refreshes on return to the tab, offers “更新” with the time of the last confirmed read, and keeps the confirmed view with a notice when a refresh fails. Late replies are ignored.
+- **Invite.** The share dialog built `https://{subdomain}.coorder.ai/menu?sessionId=…` and showed hardcoded English. It now uses the current origin and branch path, is localized, and warns that anyone with the QR or link can send dishes for the table. It is offered only while the table is open.
+- **States.** Loading, invalid QR, missing restaurant and redirect pages use the paper page with one next action. The dark site footer no longer follows the guest onto history.
+
+| Local check | Observed result |
+| --- | --- |
+| Two guests at Ueno T3 | Guest 1 in Japanese: 2 guests, beef phở + egg ¥1,000 and iced coffee ¥450, one send, check shows ¥1,450. Guest 2 in a fresh tab in Vietnamese: wrong code refused, correct code joined, large phở gà + quẩy ¥1,270, one send. Database: one T3 seating, 3 lines, 2 distinct sends, ¥2,720, matching both checks. |
+| Kitchen status | Setting the phở line to `preparing` in the database showed “調理中” after “更新” without reload. Component tests cover polling while open, stopping after close and keeping the view on a failed refresh. |
+| Layout | No horizontal overflow at 375 and 320 px. Every visible guest-check button is at least 44 px. The code row stacks its label at [320 px](ux-review/guest-ux21-check-320-vi.jpg). Desktop centres the slip at 680 px under the full-width masthead. |
+| Verification | TypeScript, lint and 302 tests in 55 suites passed, including new tests for rounds and totals, history polling and the dock acknowledgement. Production build passed. No API, schema, authorization or native change. |
+
+Not verified here: physical phones, VoiceOver and TalkBack, real zoom, printing the completed receipt and a closed or cancelled table on the new check. The invite link still carries the seating ID, as before; whether tablemates should need the code too is a product decision.
 
 ### UX3 · Staff can see and recover the queue
 

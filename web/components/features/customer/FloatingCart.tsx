@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useLocale, useTranslations } from "next-intl";
 import { formatPrice, getLocalizedText } from "@/lib/customerUtils";
@@ -93,6 +93,7 @@ export function FloatingCart({
     removeFromCart,
     replaceCartLine,
     restoredUnconfirmedSend,
+    addCount,
   } = useCart();
 
   const [open, setOpen] = useState(false);
@@ -107,6 +108,18 @@ export function FloatingCart({
   const [editError, setEditError] = useState(false);
 
   const fp = (amount: number) => formatPrice(amount, currency, locale);
+
+  // A short, visible acknowledgement on the dock after each add. It says
+  // "added to cart" only; nothing has been sent.
+  const [justAdded, setJustAdded] = useState(false);
+  const seenAdds = useRef(addCount);
+  useEffect(() => {
+    if (addCount === seenAdds.current) return;
+    seenAdds.current = addCount;
+    setJustAdded(true);
+    const timer = window.setTimeout(() => setJustAdded(false), 1800);
+    return () => window.clearTimeout(timer);
+  }, [addCount]);
 
   if (count === 0 && !restoredUnconfirmedSend && !open) return null;
 
@@ -261,9 +274,24 @@ export function FloatingCart({
               type="button"
               id="cart-dock-button"
               className={styles.dockButton}
+              data-bump={justAdded || undefined}
             >
               <span className={styles.primaryLabel}>
-                {t("open_count", { count })}
+                {justAdded ? (
+                  <>
+                    <span className={styles.dockAdded} aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                      </svg>
+                      {t("added_flash")}
+                    </span>
+                    <span className={styles.visuallyHidden}>
+                      {t("open_count", { count })}
+                    </span>
+                  </>
+                ) : (
+                  t("open_count", { count })
+                )}
                 {restoredUnconfirmedSend ? (
                   <span className={styles.dockFlag}>{t("dock_check")}</span>
                 ) : null}
@@ -287,6 +315,7 @@ export function FloatingCart({
             if (sendingRef.current) event.preventDefault();
           }}
         >
+          <span className={styles.grabber} aria-hidden="true" />
           <div className={styles.sheetHead}>
             <div>
               <Dialog.Title className={styles.sheetTitle}>{t("title")}</Dialog.Title>

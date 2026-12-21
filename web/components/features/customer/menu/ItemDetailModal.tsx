@@ -155,6 +155,7 @@ export function ItemDetailModal({
             }
           }}
         >
+          <span className={styles.grabber} aria-hidden="true" />
           <form onSubmit={submit} className="contents">
             <div className={styles.sheetHead}>
               <Dialog.Title className={styles.sheetTitle}>{name}</Dialog.Title>

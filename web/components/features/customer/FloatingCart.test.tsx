@@ -188,7 +188,27 @@ describe("cart review", () => {
     mount(async () => ({ accepted: true }));
     const dock = screen.getByRole("button", { name: /review\.open_count/ });
     expect(dock).toHaveTextContent("dock_check");
+    // Restoring a cart is not an add: no acknowledgement on the dock.
+    expect(dock).not.toHaveTextContent("added_flash");
     fireEvent.click(dock);
     expect(screen.getByRole("status")).toHaveTextContent("restored_title");
+  });
+
+  it("acknowledges each add on the dock for a moment, keeping its name", () => {
+    jest.useFakeTimers();
+    try {
+      mount(async () => ({ accepted: true }));
+      act(() => cart.addToCart(pho));
+      const dock = screen.getByRole("button", { name: /review\.open_count/ });
+      expect(dock).toHaveTextContent("review.added_flash");
+      expect(dock).toHaveAttribute("data-bump", "true");
+      act(() => {
+        jest.advanceTimersByTime(1900);
+      });
+      expect(dock).not.toHaveTextContent("added_flash");
+      expect(dock).not.toHaveAttribute("data-bump");
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

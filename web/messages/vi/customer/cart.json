@@ -109,6 +109,7 @@
     "restored_title": "Lần gửi trước chưa được xác nhận",
     "restored_message": "Hãy xem lịch sử đơn trước. Gửi lại từ giỏ này sẽ không bị đặt trùng.",
     "dock_check": "Cần kiểm tra",
-    "need_table": "Hãy quét mã QR trên bàn để gửi đơn này."
+    "need_table": "Hãy quét mã QR trên bàn để gửi đơn này.",
+    "added_flash": "Đã thêm vào giỏ"
   }
 }

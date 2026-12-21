@@ -55,5 +55,11 @@
   "earlier_order_received_title": "Đơn trước của bạn đã được nhận",
   "earlier_order_received_message": "Vui lòng xem Lịch sử đặt hàng, rồi chỉ gửi những món còn thiếu. Giỏ hàng vẫn được giữ.",
   "order_unconfirmed_title": "Chưa xác nhận được đơn của bạn",
-  "order_unconfirmed_message": "Giỏ hàng vẫn được giữ. Vui lòng xem Lịch sử đặt hàng hoặc gửi lại. Gửi lại sẽ không bị đặt trùng."
+  "order_unconfirmed_message": "Giỏ hàng vẫn được giữ. Vui lòng xem Lịch sử đặt hàng hoặc gửi lại. Gửi lại sẽ không bị đặt trùng.",
+  "welcome_place": "Chào mừng đến {name}",
+  "guest_question": "Bàn mình có mấy người?",
+  "guest_hint": "Giúp quán chuẩn bị chu đáo hơn.",
+  "guests_unit": "{count, plural, other {người}}",
+  "join_open_description": "Bàn này đã bắt đầu gọi món. Tham gia để món của bạn được gửi về cùng bàn.",
+  "joining": "Đang tham gia…"
 }

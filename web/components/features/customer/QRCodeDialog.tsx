@@ -1,79 +1,92 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { QRCodeDisplay } from '@/components/ui/qr-code-display';
-import { Copy, Check } from 'lucide-react';
+import { useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import QRCode from "react-qr-code";
+import { useLocale, useTranslations } from "next-intl";
+import styles from "./menu/guest-menu.module.css";
 
 interface QRCodeDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  sessionId: string;
-  restaurantSubdomain: string;
+  /** Full address of this branch's menu for the current seating. */
+  shareUrl: string;
 }
 
-export function QRCodeDialog({ isOpen, onClose, sessionId, restaurantSubdomain }: QRCodeDialogProps) {
+/**
+ * Lets a guest bring tablemates into the same seating. The link carries the
+ * seating, so the sheet says plainly who should see it.
+ */
+export function QRCodeDialog({ isOpen, onClose, shareUrl }: QRCodeDialogProps) {
+  const locale = useLocale();
+  const t = useTranslations("customer.orderHistory");
+  const tMenu = useTranslations("customer.menu.dish");
   const [copied, setCopied] = useState(false);
-  const t = useTranslations('customer.home');
+  const [copyFailed, setCopyFailed] = useState(false);
 
-  // Construct the menu URL with sessionId
-  const menuUrl = `https://${restaurantSubdomain}.coorder.ai/menu?sessionId=${sessionId}`;
-
-  const copyToClipboard = async () => {
+  const copyLink = async () => {
+    setCopyFailed(false);
     try {
-      await navigator.clipboard.writeText(menuUrl);
+      await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy URL:', err);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopyFailed(true);
     }
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('qr_dialog.title')}</DialogTitle>
-        </DialogHeader>
-        
-        <div className="flex flex-col items-center space-y-4">
-          <p className="text-sm text-gray-600 dark:text-gray-400 text-center">
-            {t('qr_dialog.description')}
-          </p>
-          
-          <div className="bg-white p-4 rounded-lg">
-            <QRCodeDisplay value={menuUrl} size={200} />
+    <Dialog.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className={styles.overlay} />
+        <Dialog.Content
+          className={styles.sheet}
+          lang={locale}
+          aria-describedby="share-seating-desc"
+        >
+          <span className={styles.grabber} aria-hidden="true" />
+          <div className={styles.sheetHead}>
+            <Dialog.Title className={styles.sheetTitle}>
+              {t("share_qr_title")}
+            </Dialog.Title>
+            <Dialog.Close className={styles.closeButton} aria-label={tMenu("close")}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </Dialog.Close>
           </div>
-          
-          <div className="w-full space-y-2">
-            
-            <Button
-              variant="outline"
-              onClick={copyToClipboard}
-              className="w-full flex items-center gap-2"
+          <div className={styles.sheetBody}>
+            <p className={styles.shareIntro} id="share-seating-desc">
+              {t("share_qr_description")}
+            </p>
+            <div className={styles.qrFrame}>
+              <QRCode
+                value={shareUrl || " "}
+                size={208}
+                fgColor="#2a1e16"
+                bgColor="#ffffff"
+                aria-hidden="true"
+              />
+            </div>
+            <p className={styles.shareWarning}>{t("share_warning")}</p>
+            {copyFailed ? (
+              <p className={styles.formError} role="alert">
+                {t("copy_failed")}
+              </p>
+            ) : null}
+          </div>
+          <div className={styles.sheetFoot}>
+            <button
+              type="button"
+              className={styles.secondary}
+              onClick={() => void copyLink()}
+              aria-live="polite"
             >
-              {copied ? (
-                <>
-                  <Check className="h-4 w-4 text-green-600" />
-                  {/* Assuming 'copied' is a common key or create it in home.json */}
-                  Copied
-                </>
-              ) : (
-                <>
-                  <Copy className="h-4 w-4" />
-                  {/* Assuming 'copy' is a common key or create it in home.json */}
-                  Copy Link
-                </>
-              )}
-            </Button>
-            <Button variant="ghost" onClick={onClose} className="w-full">
-              {t('close')}
-            </Button>
+              {copied ? t("link_copied") : t("copy_link")}
+            </button>
           </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
