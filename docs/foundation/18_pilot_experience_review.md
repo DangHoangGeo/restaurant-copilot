@@ -1,6 +1,6 @@
 # CoOrder experience review and next run
 
-21 December 2026 · Local review of main at `6c3ffea` after B5 · Design proposal only
+21 December 2026 · Local review of main at `6c3ffea` after B5 · UX1 implemented locally · UX2 next
 
 **[Try the illustrated ordering prototype](ux-review/menu.html)** · [Phone preview](ux-review/phone.png)
 
@@ -10,7 +10,7 @@ Try beef phở with egg, edit the quantity to two, add iced coffee and switch la
 
 [Open the five comparisons locally](ux-review/index.html) in a browser. Start with **Guest menu** and tap フォー, then add an egg. In **Owner home** switch on sample sales. In **Kitchen** simulate a missed refresh. Screenshots use a disposable restaurant. Proposed screens are illustrative, including the table context, sample sales and sync time. No action reaches a server.
 
-**Start the next design run with UX1.** Give a Vietnamese-speaking owner a clear path from today's numbers to the right branch. Give the shift lead the same clear branch identity. The guest's dish and the cook's ticket should agree on quantity, options and destination. Keep the engineering queue at [B6](17_first_pilot_agent_board.md). Pair kitchen design with its recovery work. This review closes no pilot gate.
+**Start the next design run with [UX2](ux-review/NEXT_AGENT.md).** The owner now has a direct path from today's numbers to branch operations. Give the shift lead the same clear branch identity. The guest's dish and the cook's ticket should agree on quantity, options and destination. Keep the engineering queue at [B6](17_first_pilot_agent_board.md). Pair kitchen design with its recovery work. This review closes no pilot gate.
 
 ## What I would change first
 
@@ -42,7 +42,7 @@ Keep the warmth of a small dining room. Give the guest a menu, the owner a clear
 
 ## Execution queue for agents
 
-All implementation rows are open. Take one through verification before continuing. Use the [engineering standard](15_product_and_engineering_standard.md) and [restaurant runbook](16_first_pilot_execution_plan.md). Record the revision, screenshots, results and next action here. Update the pilot board only for affected evidence.
+UX1 passed local checks. UX2 through UX5 remain open. Take one through verification before continuing. Use the [engineering standard](15_product_and_engineering_standard.md) and [restaurant runbook](16_first_pilot_execution_plan.md). Record the revision, screenshots, results and next action here. Update the pilot board only for affected evidence.
 
 ### UX1 · Owner can find the right branch on the first screen
 
@@ -52,6 +52,21 @@ All implementation rows are open. Take one through verification before continuin
 2. Make organization and account a single header across phone and tablet. Restore reachable Settings on phones. Keep critical destinations visible and the active destination announced. Replace the introductory block with today's date, scope and source. Bring branch rows ahead of plots. Use the same narrow row in the branch list. Preserve the comparison table at wide widths and expose secondary fields in detail.
 3. Branch name opens founder detail. A separately labelled “Vận hành chi nhánh” uses [the existing switch](../../web/components/features/admin/control/branch-scoped-link-button.tsx), checks the response and enters the validated branch route. On failure name the destination, keep current scope and offer retry. Back restores position. A single location needs no picker.
 4. Verify the two-row target above in Vietnamese, Japanese and English. Test one, two and ten branches, long names, loading, zero, missing data, failed fetch, stale tab, denied switch and revocation. Keep full amounts available. No horizontal swipe needed to identify the branch, count or action. Compare totals and destination IDs against the source. Test the rail at 1440 px and header between 768 and 1023 px.
+
+#### UX1 local result · 21 December 2026
+
+Revision `82bbe1e` follows the [original review and prototypes](ux-review/index.html) at `7bf1201`. Compare the [before](ux-review/owner.png) with [phone](ux-review/owner-ux1.png) and [desktop](ux-review/owner-ux1-desktop.png) captures of the production build. The lantern print and storefront mark are decorative. The owner sees completed sales, open orders and the authorized branches before monthly figures and charts. Opening a name stays in control. Entering operations validates the response and opens the selected branch in the same tab.
+
+| Local check | Observed result |
+| --- | --- |
+| Vietnamese, Japanese and English at 375 × 812 | The two overview action buttons ended at y = 452 and 590 above navigation at 747. Branch list actions ended at 307 and 445. The two overview links previously ended at 2,128 and 2,193. |
+| Three languages at 320 × 700 | Overview buttons ended at 446 and 584 above navigation at 635. No horizontal page overflow. Checked the header at 768 and 1023 and comparison rail at 1440. |
+| Synthetic branch scope and navigation | Tested zero, one, two and ten branches. Long mixed-script names wrapped. Back restored y = 1,169 from branch detail. A missing employee display name initially crashed detail. The fix showed a dash and detail opened successfully. More exposed settings and Escape restored focus. |
+| Switching and recovery | A dropped request kept the current cookie. After revoking Kanda in a stale tab, its switch returned 403. Ueno retry matched the destination URL, cookie and branch name. Removing membership redirected away from control. A scoped accountant saw no operations action. Loading appeared during a delayed read. An unavailable expense source showed retry and recovered after restoration. |
+| Totals | Three open orders gave ¥0 completed sales. A completed ¥12,345,678 order and ¥9,876 shared expense gave ¥12,335,802 estimated profit. The selected-shop view excluded shared costs. The server filters the overview payload by grants and uses the organization’s date. |
+| Verification | Disposable local Chrome and Supabase, production build, TypeScript, lint and 265 tests in 49 suites passed. External requests were blocked and local Vercel telemetry was unavailable. No migration, API, guest or native change. |
+
+Before release, observe the extra People tap with an owner and check physical safe areas, screen reader, actual browser zoom and large production histories. These local checks cover control presentation and the existing switch. B2 still owns deployed authorization evidence. Monitor wrong branch destinations, load failures and unexplained totals. Stop on a mismatch, preserve tickets and scope restrictions, and restore the last verified presentation while reconciling the source.
 
 ### UX2 · Guest can order a customized dish confidently
 

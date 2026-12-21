@@ -6,7 +6,7 @@
 
 **Start B6 local work** ([B5 report](first_pilot_repeats.md), [B4 report](first_pilot_menu.md) and [B3 report](first_pilot_signup.md) await hosted checks) while B2 awaits [installed-device and environment checks](first_pilot_access.md) and A1–A3 and [B1 recovery evidence](first_pilot_recovery.md) are collected. A4 requires a partner and pilot lead.
 
-**Design handoff · 2026-12-21.** Codex reviewed local web and Swift screens after B5. For a UI/UX run, begin with [UX1 · owner home and branch selection](18_pilot_experience_review.md). Coordinate kitchen changes with B6. The review and preview leave all pilot gates unchanged.
+**Design handoff · 2026-12-21.** UX1 owner web passed [local checks](18_pilot_experience_review.md) at `82bbe1e`. Both branch actions fit above phone navigation in all three languages. Next design run uses the [UX2 guest ordering prompt](ux-review/NEXT_AGENT.md) and repeats B4 and B5. Coordinate kitchen changes with B6. Pilot gates are unchanged.
 
 ## How to run a session
 
