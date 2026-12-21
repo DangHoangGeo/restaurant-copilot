@@ -15,7 +15,7 @@ The current production foundation focus is:
 - money and reporting
 - AI-assisted owner operations
 
-Customer ordering remains a protected stable surface and is not the current redesign target.
+Customer ordering remains a protected surface. The [experience review](18_pilot_experience_review.md) proposes targeted guest and operator improvements with B4 and B5 regression checks.
 
 ## Reading Order
 
@@ -67,6 +67,8 @@ Read these when relevant:
   Owner and shift lead guide to checks A1–C5, the first service and the seven-service review.
 - [First pilot agent board](17_first_pilot_agent_board.md)
   Start here for AI execution. Resume the next open task, verify it and update the handoff.
+- [Pilot experience review and next run](18_pilot_experience_review.md)
+  Start here for design work. Compare five current screens with proposed guest, owner and staff workflows.
 
 For historical branch triage, see the [December 2026 branch review](branch_review_20261217.md).
 

@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bếp Nhà · Ueno</title>
+<style>
+:root{--paper:#fff9ec;--green:#073e39;--red:#b53a16;--muted:#53665b;--line:#173f3435}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--green);font:16px/1.5 system-ui,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums}
+body:has(dialog[open]){overflow:hidden}
+h1,h2,h3,p{margin:0}
+button,select,textarea{font:inherit;color:inherit;cursor:pointer;background:transparent;border:0;padding:0}
+button,select{min-height:44px;min-width:44px}
+button:active{opacity:.74}
+:focus-visible{outline:3px solid #277d94;outline-offset:2px}
+svg{display:block;width:23px;height:23px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.flex,header,nav,.row,.buy,.qty,.between{display:flex;align-items:center;gap:12px}
+.between,header,.buy,.row{justify-content:space-between}
+header{background:var(--paper);padding:14px max(4vw,calc((100vw - 1320px)/2));border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.seal{background:var(--red);color:var(--paper);padding:5px;border-radius:11px 11px 4px 4px;outline:1px solid var(--red);outline-offset:2px;transform:rotate(-4deg)}
+.seal svg{width:27px;height:32px}
+h1,.display{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.05em;line-height:1.13}
+h1{font-size:34px}
+small,.dim{font-size:14px;color:var(--muted)}
+#place{display:block;font-size:13px;font-weight:550}
+select{font-size:14px;font-weight:600}
+#bag{position:relative;display:grid;place-items:center}
+#n{position:absolute;right:-3px;top:0;font-size:12px;background:var(--red);color:white;border-radius:20px;line-height:20px;min-width:20px;padding:0 4px}
+main{max-width:1440px;padding:clamp(24px,4vw,60px);margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:5vw;align-items:start}
+aside{position:sticky;top:126px}
+.landscape{width:100%;display:block;aspect-ratio:1.74;object-fit:cover}
+.edge{background:repeating-radial-gradient(circle at 50% 0%,transparent 0 2px,var(--green) 2px 3px,transparent 3px 5px);background-size:20px 11px;height:10px}
+.lettering{padding-top:30px}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
+.display{text-wrap:balance;white-space:pre-line;font-size:clamp(40px,5vw,74px);margin:12px 0 16px;line-height:1.09}
+:lang(ja) .display,:lang(ja) h2,:lang(ja) h3{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.02em}
+:lang(ja) .display{font-size:clamp(36px,3.6vw,52px);line-height:1.4}
+.title{display:flex;align-items:center;gap:14px}
+h2{font:600 33px/1.4 Georgia,serif}
+.title:after{content:"";flex:1;border-block:1px solid var(--green);height:4px}
+.flower{width:26px;height:26px;color:var(--red)}
+nav{gap:clamp(12px,2vw,28px);margin:12px 0 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav button{font-size:15px;font-weight:580;border-bottom:3px solid transparent}
+nav [aria-pressed=true]{color:var(--red);border-color:currentColor}
+.row{width:100%;padding:12px 0;gap:16px;text-align:left;border-bottom:1px dashed #16433955}
+.row:hover .plus,.row:focus-visible .plus{background:var(--green);color:var(--paper)}
+.dish{background:url(dishes.webp) no-repeat 0 0 / 200% 200%;mix-blend-mode:multiply;aspect-ratio:1;width:clamp(100px,9vw,128px);display:block;flex:none}
+.d1{background-position:100% 0}.d2{background-position:0 100%}.d3{background-position:100% 100%}
+.name{flex:1;min-width:0;overflow-wrap:anywhere}
+.name b{font-size:19px;font-weight:655;line-height:1.38}
+.name small{display:block;margin:2px 0 7px}
+.price{font-size:17px;font-weight:630}
+.plus{display:grid;place-items:center;width:44px;height:44px;flex:none;color:var(--green);border-radius:50%;border:1px solid var(--green);font-size:24px}
+#disclaimer{margin:20px 0;font-size:13px;line-height:1.6;color:var(--muted)}
+.buy{font-weight:650;color:white;background:var(--green);border-radius:9px;width:100%;min-height:56px;padding:12px 18px;gap:12px}
+.buy:hover{background:#19574d}
+#dock{position:sticky;bottom:0;background:var(--paper);padding:12px 0 max(12px,env(safe-area-inset-bottom))}
+dialog{scroll-padding-block:76px 98px;color:inherit;background:var(--paper);border:none;padding:0;width:min(100%,480px);max-width:none;max-height:92dvh;border-radius:20px;overscroll-behavior:contain}
+dialog::backdrop{background:#0d2522a3}
+.sheetHead{position:sticky;top:0;padding:12px 20px;background:var(--paper);border-bottom:1px solid var(--line);z-index:1}
+.sheetHead h2{font:650 18px/1.35 system-ui}
+.close{font-size:25px}
+.inner{padding:0 22px}
+#large{width:min(51vw,210px);margin:auto}
+h3{font-size:24px;line-height:1.4}
+#description{font-size:15px;margin:12px 0 18px}
+.rule{padding:14px 0;border-top:1px solid var(--line)}
+label{cursor:pointer;min-height:48px}
+input{width:22px;height:22px;margin:0;accent-color:var(--green)}
+details summary{cursor:pointer;padding:12px 0;min-height:48px}
+textarea{scroll-margin-block:10px;cursor:text;background:#fffefa;width:100%;padding:8px;border:1px solid var(--line);border-radius:5px}
+.qty{border:1px solid var(--line);border-radius:8px;font-weight:600}
+.qty button{font-size:22px}
+button:disabled{opacity:.35;cursor:default}
+.actions{padding:14px 20px max(18px,env(safe-area-inset-bottom));position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--line)}
+#lines{padding-block:8px}
+.orderline{border-bottom:1px dashed var(--line);padding:14px 0;overflow-wrap:anywhere}
+.orderline small{display:block;font-size:14px}
+.orderline button{font-weight:600;text-decoration:underline;text-underline-offset:4px;font-size:14px}
+.remove{color:var(--red)}
+#notice{font-size:14px;padding:14px 0}
+[hidden]{display:none!important}
+@media(max-width:900px){
+ main{display:block;padding:0 0 16px;max-width:640px}
+ aside{position:static}
+ .lettering{display:none}
+ header{padding:9px 16px 9px 19px}
+ h1{font-size:27px}
+ .seal svg{width:20px;height:26px}
+ header,.flex{gap:9px}
+ .landscape{aspect-ratio:2.25;max-height:240px}
+ .edge{height:7px}
+ article{padding:18px 18px 0}
+ h2{font-size:25px}
+ nav{margin-top:5px;gap:6px;justify-content:space-between}
+ nav button{font-size:14px}
+ .row{gap:12px;padding:10px 0}
+ .dish{width:clamp(84px,25vw,114px)}
+ .name b{font-size:17px}
+ .name small{font-size:14px;margin-bottom:4px}
+ .price{font-size:16px}
+ dialog{margin:auto auto 0;border-radius:20px 20px 0 0}
+}
+@media(max-height:720px){#large{width:min(26vw,120px)}}
+@media(max-width:355px){
+ article{padding-inline:12px}
+ .row{gap:8px}
+ .dish{width:71px}
+ .name b{font-size:16px}
+ header{padding-inline:12px}
+ nav button,select{font-size:13px}
+ .seal{display:none}
+}
+</style>
+<body>
+<header>
+<div class="flex">
+<div class="seal" aria-hidden="true"><svg viewBox="0 0 30 34"><path d="M2 18h26q-3 12-13 12T2 18M9 32h12M9 14C12 10 4 10 9 5M15 14C20 8 10 8 16 2M21 14C25 10 17 10 22 6"/></svg></div>
+<div><h1 lang="vi">Bếp Nhà</h1><span id="place"></span></div>
+</div>
+<div class="flex">
+<select id="lang"><option value="ja">日本語</option><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
+<button id="bag"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8H20L21 21H3ZM8 9V6A4 4 0 0 1 16 6V9"/></svg><b id="n" hidden></b></button>
+</div>
+</header>
+<main>
+<aside>
+<img src="ueno.webp" alt="" class="landscape" width="1774" style="height:auto">
+<div class="edge"></div>
+<div class="lettering">
+<p class="kicker">Bếp Nhà　/　Ueno</p>
+<p class="display" id="intro"></p>
+<p id="caption" class="dim"></p>
+</div>
+</aside>
+<article>
+<div class="title"><svg class="flower" viewBox="0 0 30 30" aria-hidden="true"><g fill="currentColor" stroke="none"><ellipse cx="15" cy="15" rx="4" ry="15"/><ellipse cx="15" cy="15" rx="15" ry="4"/><ellipse cx="15" cy="15" rx="4" ry="15" transform="rotate(45 15 15)"/><ellipse cx="15" cy="15" rx="4" ry="15" transform="rotate(-45 15 15)"/><circle cx="15" cy="15" r="3" fill="#fff9ec"/></g></svg><h2 id="title"></h2></div>
+<nav id="categories"></nav>
+<div id="list"></div>
+<p id="disclaimer"></p>
+<div id="dock" hidden><button id="view" class="buy"><span></span><strong></strong></button></div>
+</article>
+</main>
+<dialog id="detail" aria-labelledby="detailTitle">
+<div class="sheetHead between"><h2 id="detailTitle"></h2><button class="close">×</button></div>
+<div class="inner">
+<div class="dish" id="large"></div>
+<div class="between"><h3 id="dishName"></h3><strong id="base"></strong></div>
+<p id="description" class="dim"></p>
+<label class="between rule" id="extra"><span class="flex"><input type="checkbox" id="egg"><span id="eggText"></span></span><b>＋¥100</b></label>
+<div class="between rule"><b id="quantity"></b><div class="qty"><button id="minus">−</button><output id="qty"></output><button id="plus">＋</button></div></div>
+<details class="rule"><summary id="notes"></summary><textarea id="note" maxlength="120" rows="2" aria-labelledby="notes"></textarea></details>
+</div>
+<div class="actions"><button class="buy" id="add"><span></span><strong aria-live="polite"></strong></button></div>
+</dialog>
+<dialog id="review" aria-labelledby="reviewTitle">
+<div class="sheetHead between"><div><h2 id="reviewTitle"></h2><small id="cartTable"></small></div><button class="close">×</button></div>
+<div class="inner">
+<div id="lines"></div>
+<div class="between"><b id="subtotal"></b><h3 id="total"></h3></div>
+<p id="notice" role="status"></p>
+</div>
+<div class="actions"><button id="back" class="buy"></button></div>
+</dialog>
+<script>
+const $=id=>document.getElementById(id)
+const strings={
+ ja:['上野店　·　テーブル T1','上野で味わう、\nベトナムの食卓。','一杯のフォーから、食後の一杯まで。','お品書き','すべて','麺','一品料理','ドリンク','言語','カート','お好みで選ぶ','卵を追加','数量','お店へのメモ（任意）','カートに追加','内容を更新','カートを見る','小計','変更','削除','メニューに戻る','カートは空です。','デモ用メニューです。注文は送信されません。','閉じる','減らす','増やす','追加済み'],
+ vi:['Ueno · Bàn T1','Hương vị bếp nhà giữa lòng Ueno.','Từ tô phở nóng đến ly cà phê sữa đá.','Thực đơn','Tất cả','Món nước','Món nhẹ','Đồ uống','Ngôn ngữ','Giỏ hàng','Chọn món','Thêm trứng','Số lượng','Ghi chú cho quán (tùy chọn)','Thêm vào giỏ','Cập nhật','Xem giỏ hàng','Tạm tính','Sửa','Xóa','Quay lại thực đơn','Giỏ hàng trống.','Thực đơn mẫu. Đơn sẽ không được gửi đến quán.','Đóng','Giảm','Tăng','Đã thêm'],
+ en:['Ueno · Table T1','A taste of Vietnam in Ueno.','From the first bowl of phở to the last sip of iced coffee.','Menu','All','Noodles','Sides','Drinks','Language','Cart','Choose options','Add egg','Quantity','Note to the kitchen (optional)','Add to cart','Save changes','View cart','Subtotal','Edit','Remove','Back to menu','Your cart is empty.','Sample menu. No order will be sent.','Close','Decrease','Increase','In cart']
+}
+const food=[
+ [1,900,'Phở bò','牛肉のフォー','Beef phở','牛肉と香草をのせた米麺。ライムを添えて。','Phở bò ăn kèm rau thơm và chanh.','Rice noodles with beef, herbs and lime.'],
+ [1,950,'Phở gà','鶏肉のフォー','Chicken phở','ほぐした鶏肉、もやし、香草をのせた米麺。','Phở gà xé với giá và rau thơm.','Rice noodles with shredded chicken, bean sprouts and herbs.'],
+ [2,650,'Gỏi cuốn','海老の生春巻き','Fresh shrimp rolls','海老と野菜をライスペーパーで包んだ生春巻き。','Tôm và rau tươi cuốn bánh tráng.','Shrimp and fresh greens wrapped in rice paper.'],
+ [3,450,'Cà phê sữa đá','ベトナム練乳コーヒー','Vietnamese iced coffee','濃いコーヒーに練乳と氷を合わせて。','Cà phê đậm vị với sữa đặc và đá.','Strong coffee over ice with condensed milk.']
+]
+let locale='ja', category=0, qty=1, dish=0, editing=-1, cart=[]
+const t=i=>strings[locale][i]
+const yen=v=>new Intl.NumberFormat(locale,{style:'currency',currency:'JPY',maximumFractionDigits:0}).format(v)
+const nameOf=i=>food[i][{ja:3,vi:2,en:4}[locale]]
+const total=line=>line.qty*(food[line.dish][1]+(line.egg?100:0))
+const sum=()=>cart.reduce((acc,line)=>acc+total(line),0)
+const count=()=>cart.reduce((acc,line)=>acc+line.qty,0)
+function el(tag,text,cls){
+ const element=document.createElement(tag)
+ element.textContent=text
+ if(cls)element.className=cls
+ return element
+}
+function render(){
+ document.documentElement.lang=locale
+ for(const [id,index] of Object.entries({place:0,intro:1,caption:2,title:3,disclaimer:22,detailTitle:10,eggText:11,quantity:12,notes:13,subtotal:17,reviewTitle:9,back:20}))$(id).textContent=t(index)
+ for(const [id,index] of Object.entries({lang:8,bag:9,minus:24,plus:25,categories:3}))$(id).setAttribute('aria-label',t(index))
+ document.querySelectorAll('.close').forEach(b=>b.setAttribute('aria-label',t(23)))
+ $('extra').lastElementChild.textContent='＋'+yen(100)
+ $('categories').replaceChildren()
+ for(let i=0;i<4;i++){
+  const button=el('button',t(i+4))
+  button.setAttribute('aria-pressed',i===category)
+  button.onclick=()=>{category=i;render();$('categories').children[i].focus({preventScroll:true})}
+  $('categories').append(button)
+ }
+ $('list').replaceChildren()
+ food.forEach(([section,price,vi],i)=>{
+  if(category&&category!==section)return
+  const row=el('button','','row')
+  const info=el('span','','name')
+  info.append(el('b',nameOf(i)))
+  if(locale!=='vi'){const original=el('small',vi);original.lang='vi';info.append(original)}
+  else info.append(el('small',t(section+4)))
+  info.append(el('span',yen(price),'price'))
+  const ordered=cart.filter(l=>l.dish===i).reduce((a,l)=>a+l.qty,0)
+  if(ordered)info.append(el('small',t(26)+' × '+ordered))
+  const icon=el('span','＋','plus')
+  icon.setAttribute('aria-hidden','true')
+  row.append(el('span','','dish d'+i),info,icon)
+  row.id='item'+i
+  row.onclick=()=>options(i)
+  $('list').append(row)
+ })
+ $('dock').hidden=$('n').hidden=!cart.length
+ $('n').textContent=count()
+ $('bag').setAttribute('aria-label',t(9)+' · '+count())
+ $('view').firstElementChild.textContent=t(16)+' ('+count()+')'
+ $('view').lastElementChild.textContent=yen(sum())
+}
+function update(){
+ $('qty').textContent=qty
+ $('minus').disabled=qty<=1
+ $('plus').disabled=qty>=20
+ $('add').lastElementChild.textContent=yen(total({dish,qty,egg:$('egg').checked}))
+}
+function options(i,index=-1){
+ editing=index
+ dish=i
+ const line=cart[index]
+ qty=line?.qty??1
+ $('extra').hidden=food[i][0]!==1
+ $('egg').checked=line?.egg??false
+ $('note').value=line?.note??''
+ document.querySelector('details').open=!!line?.note
+ $('large').className='dish d'+i
+ $('dishName').textContent=nameOf(i)
+ $('base').textContent=yen(food[i][1])
+ $('description').textContent=food[i][{ja:5,vi:6,en:7}[locale]]
+ $('add').firstElementChild.textContent=t(line?15:14)
+ update()
+ $('detail').showModal()
+ $('detail').scrollTop=0
+}
+function review(){
+ $('cartTable').textContent=t(0)
+ $('lines').replaceChildren()
+ cart.forEach((line,i)=>{
+  const wrap=el('div','','orderline')
+  const row=el('div','','between')
+  row.append(el('b',line.qty+' × '+nameOf(line.dish)),el('b',yen(total(line))))
+  wrap.append(row)
+  if(line.egg)wrap.append(el('small',t(11)+' × '+line.qty))
+  if(line.note)wrap.append(el('small',line.note))
+  const edit=el('button',t(18)),remove=el('button',t(19),'remove')
+  edit.onclick=()=>options(line.dish,i)
+  remove.onclick=()=>{
+   cart.splice(i,1);render();review()
+   const next=$('lines').children[Math.min(i,cart.length-1)]
+   ;(next?.querySelector('button')??$('back')).focus()
+  }
+  const controls=el('div','','flex')
+  controls.append(edit,remove)
+  wrap.append(controls)
+  $('lines').append(wrap)
+ })
+ $('total').textContent=yen(sum())
+ $('notice').textContent=(cart.length?'':t(21)+' ')+t(22)
+ if(!$('review').open)$('review').showModal()
+}
+$('add').onclick=()=>{
+ const line={dish,qty,egg:$('egg').checked,note:$('note').value.trim()}
+ if(editing>=0)cart[editing]=line
+ else cart.push(line)
+ $('detail').close()
+ render()
+ if(editing>=0){review();$('lines').children[editing].querySelector('button').focus()}
+ else $('item'+dish).focus({preventScroll:true})
+}
+$('lang').onchange=()=>{locale=$('lang').value;render()}
+$('note').onfocus=()=>requestAnimationFrame(()=>$('note').scrollIntoView({block:'nearest'}))
+$('egg').onchange=update
+$('minus').onclick=()=>{qty--;update()}
+$('plus').onclick=()=>{qty++;update()}
+$('view').onclick=$('bag').onclick=review
+$('back').onclick=()=>$('review').close()
+document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close())
+$('lang').value=locale
+render()
+</script>
+</body>
+</html>

@@ -6,6 +6,8 @@
 
 **Start B6 local work** ([B5 report](first_pilot_repeats.md), [B4 report](first_pilot_menu.md) and [B3 report](first_pilot_signup.md) await hosted checks) while B2 awaits [installed-device and environment checks](first_pilot_access.md) and A1–A3 and [B1 recovery evidence](first_pilot_recovery.md) are collected. A4 requires a partner and pilot lead.
 
+**Design handoff · 2026-12-21.** Codex reviewed local web and Swift screens after B5. For a UI/UX run, begin with [UX1 · owner home and branch selection](18_pilot_experience_review.md). Coordinate kitchen changes with B6. The review and preview leave all pilot gates unchanged.
+
 ## How to run a session
 
 A request such as “Execute the next first-pilot task” means take the first unfinished, unblocked unit below through implementation, verification and handoff. If given several tasks, repeat in order. A planning request leaves application code unchanged.

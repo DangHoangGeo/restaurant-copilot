@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CoOrder · A shift at Bếp Nhà</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e6e4de;color:#262723;font:15px/1.45 system-ui,sans-serif}
+main{width:min(100% - 24px,890px);margin:24px auto 44px}
+header,.row,nav,.tools,.tabs,.flex{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header img{width:38px}
+main>header small,.label{font:600 12px/1.4 system-ui;letter-spacing:.09em;text-transform:uppercase}
+h1,h2,h3,p,figure{margin:0}
+h1{font:normal clamp(28px,4vw,42px)/1.15 Georgia,serif;letter-spacing:-.035em}
+header{padding-bottom:18px;border-bottom:1px solid #c4c2ba}
+nav{justify-content:start;gap:5px;flex-wrap:wrap;margin:16px 0}
+button{color:inherit;border:0;background:none;font:inherit;cursor:pointer;min-height:44px;min-width:44px}
+button:focus-visible{outline:3px solid #128890;outline-offset:2px}
+nav button,.tools button{border-radius:7px;padding:0 15px;font-weight:550}
+nav button:hover,.tools button:hover{background:#fff8}
+nav button[aria-pressed=true]{background:#252621;color:#fff}
+.tools{min-height:54px;margin:8px 0 18px}
+.tools p{max-width:580px;color:#505147}
+.tools button{border:1px solid #9b9c90;font-size:14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,6vw,86px);max-width:828px;margin:auto}
+figcaption{font-weight:620;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+figcaption small{font-weight:460;color:#615f56}
+.shot,.canvas{display:block;width:100%;border-radius:19px;box-shadow:0 12px 32px #39311d1a,0 1px 2px #30290922}
+.canvas{container-type:inline-size}
+.phone{font-size:4cqw;line-height:1.4;min-height:216.54cqw;border-radius:inherit;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font-variant-numeric:tabular-nums;overflow:hidden;--bg:#151412;--fg:#fff7e9;--panel:#26231f;--muted:#c9bfb1;--line:#ffffff24;--accent:#f5b477;--on:#311d10;--ok:#aed196}
+.phone header{border:0;padding:4cqw 5cqw;border-bottom:1px solid var(--line);font-weight:600;min-height:16cqw}
+.phone header img{width:8cqw}
+.phone .row{gap:2.2cqw}
+.phone .pad{padding:5cqw}
+.phone h2{font-size:7.3cqw;line-height:1.18;letter-spacing:-.035em;font-weight:640}
+.phone h3{font-size:4.6cqw;font-weight:640;letter-spacing:-.02em}
+.phone small,.muted{font-size:3.55cqw;color:var(--muted);font-weight:450}
+.phone small{display:block;margin-top:1cqw}
+.phone .rule{padding:4.3cqw 0;border-bottom:1px solid var(--line)}
+.phone .amount{font-size:11cqw;font-weight:560;line-height:1.2;letter-spacing:-.045em;margin:1.2cqw 0}
+.accent{color:var(--accent)}
+.ok{color:var(--ok)}
+.panel{background:var(--panel);padding:4.5cqw;border-radius:3.2cqw}
+.primary,.outline,.field{display:flex;align-items:center;justify-content:center;padding:3cqw 4cqw;border-radius:2.4cqw;font-weight:610;min-height:48px}
+.primary{background:var(--accent);color:var(--on)}
+.outline,.field{border:1px solid var(--line);font-weight:520}
+.field{justify-content:space-between;margin-top:1.6cqw;background:var(--panel);font-size:4.3cqw}
+#after .phone:has(footer)>.pad:nth-last-child(2):not(:first-of-type)+footer{margin-top:0}
+.phone section+section{margin-top:6cqw}
+.phone footer{margin-top:auto;display:flex;justify-content:space-around;gap:1cqw;border-top:1px solid var(--line);padding:3.5cqw 2cqw 4.5cqw;color:var(--muted);font-size:3.2cqw}
+footer span{display:grid;justify-items:center;gap:1.5cqw}
+svg{display:block}
+.icon{height:5.6cqw;width:5.6cqw;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.light{--bg:#f3f2ec;--fg:#1a2c27;--panel:#fffefa;--line:#23302c30;--muted:#56635e;--accent:#135b4a;--on:white;--ok:#146452}
+.phone.light{min-height:217.5cqw}
+.phone.guest{--bg:#fffaf1;--fg:#34251c;--panel:#f5ecdc;--line:#51240735;--muted:#745e4f;--accent:#99391f;--on:white;font-family:system-ui,"Hiragino Sans",sans-serif}
+.guest .dish{font:600 8cqw/1.25 "Hiragino Mincho ProN",serif}
+.guest .bowl{background:#f3e6d3;color:#9b3c23;display:grid;place-items:center;height:44cqw;position:relative}
+.bowl svg{height:37cqw}
+.guest label{cursor:pointer}
+input{height:5cqw;width:5cqw;accent-color:var(--accent);margin:0}
+.guest button.primary{width:100%;justify-content:space-between}
+.guest .qty{border:1px solid var(--line);border-radius:3cqw}
+.qty button{font-size:6cqw;line-height:1}
+.qty button:disabled{opacity:.35;cursor:default}
+.line{height:1cqw;flex:1;border-radius:1cqw;background:var(--line)}
+.line:first-child{background:var(--accent)}
+.ticket{border:1px solid var(--line);border-radius:3cqw;background:var(--panel);padding:4.5cqw;margin:3cqw 0}
+.status{font-size:3.6cqw;color:var(--ok);font-weight:600}
+.alert{background:#fff0d5;color:#76400e;border-left:3px solid #99501b;padding:3cqw;margin-bottom:4cqw}
+.note{max-width:828px;margin:22px auto;color:#5d5e57;font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:730px){
+main{max-width:420px;margin-top:12px}
+main>header small{display:none}
+nav button{padding:0 10px;font-size:14px}
+.pair{grid-template-columns:1fr}
+figure:last-child{grid-row:1}
+.tools{align-items:start;flex-direction:column}
+}
+</style>
+<main>
+<header><div class="row"><img alt="CoOrder" src="../../../web/public/brand/coorder-mark.svg"><h1>A shift at Bếp Nhà</h1></div><small>Design review · Pilot 01</small></header>
+<nav aria-label="Choose a workflow">
+<a href="menu.html" style="color:#075047;font-weight:650;min-height:44px;padding:11px 12px">Try the illustrated menu ↗</a>
+<button data-view="guest">Guest menu</button><button data-view="setup">Setup</button>
+<button data-view="owner">Owner home</button><button data-view="orders">Branch orders</button>
+<button data-view="kitchen">Kitchen</button>
+</nav>
+<div class="tools"><p id="brief"></p><button id="toggle" hidden></button></div>
+<div class="pair">
+<figure><figcaption>Current <small id="surface"></small></figcaption><img class="shot" id="before" lang="vi"></figure>
+<figure><figcaption>Proposed <small id="caption"></small></figcaption><div class="canvas" id="after"></div></figure>
+</div>
+<p class="note">Synthetic restaurant · Local screenshots on the left, design studies on the right. On narrow screens the proposal comes first. Use the review controls or tap the dish, topping, quantity and cart preview. Other controls illustrate the layout. Nothing is sent or saved.</p>
+</main>
+<template id="guest">
+<div class="phone guest" lang="ja">
+<header><div><h3 style="font-family:Georgia,serif;font-size:5.7cqw">Bếp Nhà</h3><small>上野店　·　テーブル T1</small></div><span class="outline">日本語 ﹀</span></header>
+<div class="pad" id="browse">
+<div class="row"><h2 class="dish">メニュー</h2><span class="muted">全 1 品</span></div>
+<div class="rule row" style="margin-top:5cqw"><strong>麺</strong><span class="muted">1 品</span></div>
+<button id="open" class="row rule" style="width:100%;text-align:left;gap:4cqw">
+<span id="thumb" class="bowl" style="height:21cqw;width:21cqw;border-radius:2.5cqw"></span>
+<span style="flex:1"><strong style="font-size:5cqw">フォー</strong><small>Phở</small><small>卵を追加できます</small></span><b>¥900　›</b>
+</button>
+<small style="margin-top:5cqw">商品を選んでトッピングと数量を指定します。</small>
+</div>
+<div class="pad" id="detail" hidden>
+<div class="row" style="margin-bottom:4cqw"><button id="back" style="font-weight:650">‹　メニュー</button><span class="muted">麺　/　1品</span></div>
+<div class="bowl" style="border-radius:3cqw">
+<svg viewBox="0 0 230 156" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="113" cy="74" r="67" fill="#ebd4b1" stroke="none"/>
+<path d="M29 78Q39 122 91 131L90 137Q112 144 139 137L138 131Q188 121 199 78" fill="#fff7e8"/>
+<path d="M36 94Q109 134 193 94M88 130Q111 135 140 130"/>
+<ellipse cx="114" cy="75" rx="85" ry="25" fill="#fff7e8"/>
+<path d="M39 86C49 53 174 51 190 86M53 90Q75 70 100 81T153 77Q170 70 181 89M66 93Q80 78 106 89T161 82M80 96Q88 89 104 96"/>
+<g fill="#fff7e8"><path d="M91 73Q114 64 124 49L205 6L208 10L128 56L124 75M116 70L131 53L218 23L219 27L134 60L131 78"/><path d="M112 76Q111 47 124 48Q135 50 130 84M118 76Q119 46 125 56L124 80"/></g>
+<path d="M79 50C91 37 68 34 81 20M94 45C107 34 85 26 98 12M63 55C76 43 58 41 66 31"/>
+</svg></div>
+<div class="row rule"><div><div class="dish">フォー</div><small>Phở</small></div><h2>¥900</h2></div>
+<div class="rule"><b>トッピング</b><label class="row" style="min-height:48px"><span class="row"><input type="checkbox" id="egg">卵</span>＋¥100</label></div>
+<div class="row rule"><b>数量</b><div class="row qty"><button aria-label="減らす" id="minus">−</button><strong id="count">1</strong><button aria-label="増やす" id="plus">＋</button></div></div>
+<div class="row rule muted">お店へのメモ（任意）<span>＋</span></div>
+</div>
+<div class="pad" id="add" style="margin-top:auto" hidden><button class="primary" id="cart"><span>カートに追加</span><span id="sum" aria-live="polite">¥900</span></button><small id="result" role="status" style="text-align:center;margin-top:3cqw">次の画面で注文内容を確認できます</small></div>
+</div>
+</template>
+<template id="setup">
+<div class="phone" lang="vi">
+<header><div class="row"><img src="../../../web/public/brand/coorder-mark.svg" alt="CoOrder">Bếp Nhà</div><span class="muted">Tiếng Việt ﹀</span></header>
+<div class="pad">
+<section><div class="row muted">Thiết lập ban đầu <span>1 / 3</span></div>
+<div class="row" style="margin:3cqw 0 7cqw"><i class="line"></i><i class="line"></i><i class="line"></i></div>
+<h2>Thông tin công ty</h2><p class="muted" style="margin-top:2cqw">Dùng chung cho các chi nhánh.</p></section>
+<section>Tên công ty<div class="field">Bếp Nhà</div></section>
+<section>Quốc gia<div class="field">Nhật Bản <span>⌄</span></div></section>
+<section class="row"><div style="flex:1">Múi giờ<div class="field">Tokyo <span>⌄</span></div></div><div style="flex:1">Tiền tệ<div class="field">JPY (¥) <span>⌄</span></div></div></section>
+<section><div class="rule row"><div><h3>Địa chỉ và liên hệ</h3><small>Địa chỉ, điện thoại, email</small></div>＋</div>
+<div class="rule row"><div><h3>Thương hiệu</h3><small>Có thể thêm sau</small></div>＋</div></section>
+</div>
+<div class="pad" style="margin-top:auto"><div class="primary">Tiếp tục đến chi nhánh　→</div></div>
+</div>
+</template>
+<template id="owner">
+<div class="phone" lang="vi">
+<header><div class="row"><img src="../../../web/public/brand/coorder-mark.svg" alt="CoOrder">Bếp Nhà</div><span class="muted">Công ty　·　2 chi nhánh</span></header>
+<div class="pad">
+<section><div class="row"><h2>Hôm nay</h2><span class="muted">21/12　·　JST</span></div>
+<div class="panel" style="margin-top:4cqw;background:linear-gradient(115deg,#352a20,#28241f)">
+<span>Doanh thu từ đơn đã hoàn tất</span><div class="amount">0 ¥</div>
+<span class="muted">Tạm tính　·　3 đơn đang mở</span></div></section>
+<section><div class="row"><h3>Chi nhánh</h3><span class="muted">Đơn đang mở</span></div>
+<div class="row rule"><b>Ueno</b><span class="accent">2 đơn　›</span></div>
+<div class="row rule"><b>Kanda</b><span class="accent">1 đơn　›</span></div></section>
+<section><div class="row"><h3>Tháng 12</h3><span class="muted">Tạm tính</span></div>
+<div class="row rule">Doanh thu <b>0 ¥</b></div>
+<div class="row rule"><div>Chi phí<small>Chi nhánh và chi phí chung</small></div><b>0 ¥</b></div>
+<div class="row rule">Đã khóa sổ <b>0 / 2 chi nhánh</b></div></section>
+<section class="muted">Chưa có đơn hoàn tất để so sánh doanh thu.</section>
+</div><footer></footer>
+</div>
+</template>
+<template id="orders">
+<div class="phone" lang="vi">
+<header><div class="row"><img src="../../../web/public/brand/coorder-mark.svg" alt="CoOrder">Bếp Nhà Ueno</div><span class="muted">Chi nhánh ﹀</span></header>
+<div class="pad">
+<section class="row"><h2>Đơn hàng</h2><span class="muted">Hôm nay ﹀</span></section>
+<section class="row"><div class="field muted" style="flex:1;margin:0">Tìm bàn hoặc mã đơn</div><span class="outline">Bộ lọc</span></section>
+<div class="row rule" style="justify-content:start;gap:5cqw"><b class="accent">Đang mở　2</b><span class="muted">Tất cả khu vực ﹀</span></div>
+<div class="rule"><div class="row"><h3>Bàn T1</h3><b>1.000 ¥</b></div>
+<div class="row"><small>12:19　·　1 × Phở</small><small class="ok">Đang phục vụ</small></div></div>
+<div class="rule"><div class="row"><h3>Bàn T2</h3><b>0 ¥</b></div>
+<div class="row"><small>12:19　·　Chưa có món</small><small>Mới</small></div></div>
+</div><div class="pad" style="margin-top:auto"><div class="primary">＋　Tạo đơn mới</div></div><footer></footer>
+</div>
+</template>
+<template id="kitchen">
+<div class="phone light" lang="vi">
+<header><div><h3>Bếp Nhà Ueno</h3><small>Đồng bộ lần cuối lúc 12:21</small></div><strong class="accent">↻　•••</strong></header>
+<div class="pad">
+<div class="alert" hidden>Chưa cập nhật được. Kiểm tra đơn với nhân viên trước khi làm tiếp.</div>
+<div class="row"><h2>Bếp</h2><div class="outline">Tất cả khu vực ﹀</div></div>
+<div class="row rule"><b>Mới　1</b><span class="muted">Đang làm　0</span><span class="muted">Bộ lọc</span></div>
+<div class="ticket">
+<div class="row"><h3>Bàn T1</h3><span class="muted">1 phút trước</span></div>
+<div class="rule" style="border:0;margin:2cqw 0 3cqw"><h2>1 × Phở</h2><p style="font-size:4.8cqw;margin-top:2cqw">Thêm trứng</p></div>
+<div class="primary">Bắt đầu làm</div></div>
+</div>
+<footer></footer></div>
+</template>
+<script>
+const $ = selector => document.querySelector(selector)
+const views = {
+ guest:['Japanese guest · Web','Menu · Seated at T1','One dish, no photo. The proposal assumes a guest seated at T1. Open the dish, add an egg and check the price before adding it to the cart.'],
+ setup:['Owner · Web','First required step','Replace four large steps with one progress line. Keep the company name in reach and make branding optional.'],
+ owner:['Owner · Web','Two branches · No sales yet','Keep open orders separate from sales. Bring both branches above the charts and give the owner a direct way to inspect each one.'],
+ orders:['Shift lead · Web','Two open orders','One create action, one search field and a collapsed filter. The first thing a shift lead can read is the work waiting at each table.'],
+ kitchen:['Kitchen · SwiftUI','One dish · T1','Keep the branch, quantity, modifier and next action together. Simulate a missed refresh to see how the kitchen should recover.']
+}
+const icons={
+ home:'M3 10 12 3 21 10V21H15V14H9V21H3Z',
+ shop:'M4 12V21H20V12M2 10 4 4H20L22 10Q20 15 15 10Q12 15 9 10Q4 15 2 10M9 21V16H15V21',
+ menu:'M3 4H10L12 6 14 4H21V20H14L12 22 10 20H3ZM12 6V21',
+ money:'M4 20V11H7V20ZM11 20V4H14V20ZM18 20V8H21V20Z',
+ more:'M3 12H5M11 12H13M19 12H21',
+ orders:'M5 3H19V21L16 19 12 21 8 19 5 21ZM9 8H15M9 13H15',
+ kitchen:'M6 15C0 14 1 6 7 6Q12 -1 17 6C23 6 24 14 18 15V21H6ZM6 17H18',
+ tables:'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z'
+}
+function show(key){
+ const [surface,title,brief]=views[key]
+ for(const button of document.querySelectorAll('nav button'))button.setAttribute('aria-pressed',button.dataset.view===key)
+ $('#surface').textContent=surface
+ $('#caption').textContent=title
+ $('#brief').textContent=brief
+ $('#before').src=key+'.png'
+ $('#before').alt=surface+' · '+key
+ $('#before').lang=key==='guest'?'ja':'vi'
+ $('#after').replaceChildren($('#'+key).content.cloneNode(true))
+ const bar=$('#after footer')
+ if(bar){
+  const tabs=key==='owner'?{home:'Hôm nay',shop:'Chi nhánh',menu:'Thực đơn',money:'Tài chính',more:'Thêm'}:
+  key==='orders'?{orders:'Đơn hàng',tables:'Bàn',menu:'Thực đơn',more:'Thêm'}:{orders:'Đơn hàng',kitchen:'Bếp',tables:'Bàn',more:'Cài đặt'}
+  for(const [icon,label] of Object.entries(tabs)){
+    const item=document.createElement('span')
+    if(icon===(key==='owner'?'home':key))item.className='accent'
+    item.innerHTML='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[icon]+'"/></svg>'+label
+    bar.append(item)
+  }
+ }
+ $('#toggle').hidden=!['guest','owner','kitchen'].includes(key)
+ if(key==='owner'){
+  let busy=false
+  $('#toggle').textContent='Show sample sales'
+  $('#toggle').onclick=()=>{
+   busy=!busy
+   $('#toggle').textContent=busy?'Show quiet day':'Show sample sales'
+   $('#caption').textContent=busy?'Illustrative sales · JPY':title
+   $('.amount').textContent=busy?'86.400 ¥':'0 ¥'
+   const monthly=$('#after section:nth-child(3)')
+   monthly.querySelector('div:nth-child(2) b').textContent=busy?'1.245.600 ¥':'0 ¥'
+   monthly.querySelector('div:nth-child(3) b').textContent=busy?'482.300 ¥':'0 ¥'
+   $('#after section:last-child').innerHTML=busy?'<div class="row"><h3>Doanh thu 7 ngày</h3>15–21/12</div><div class="row" style="align-items:end;gap:2cqw;margin-top:3cqw">'+[42,65,76,55,105,116,86.4].map((value,i)=>'<span style="flex:1;text-align:center"><span style="display:block;border-radius:3px 3px 0 0;background:'+(i===6?'#f5b477':'#806a53')+';height:'+value/8+'cqw"></span>'+(i+15)+'</span>').join('')+'</div>':'Chưa có đơn hoàn tất để so sánh doanh thu.'
+  }
+ }
+ if(key==='kitchen'){
+  $('#toggle').textContent='Miss a refresh'
+  $('#toggle').onclick=()=>{
+   const stale=$('.alert').hidden
+   $('.alert').hidden=!stale
+   $('.ticket .primary').textContent=stale?'Kiểm tra lại':'Bắt đầu làm'
+   $('#toggle').textContent=stale?'Restore connection':'Miss a refresh'
+  }
+ }
+ if(key==='guest'){
+  const icon=$('#detail svg').cloneNode(true)
+  icon.style.height='17cqw'
+  $('#thumb').append(icon)
+  function detail(open){
+   $('#toggle').textContent=open?'Back to menu':'Open dish'
+   $('#toggle').onclick=()=>detail(!open)
+   $('#browse').hidden=open
+   $('#detail').hidden=$('#add').hidden=!open
+   $('#caption').textContent=open?'Dish detail · T1':title
+  }
+  $('#open').onclick=()=>{detail(true);$('#back').focus()}
+  $('#back').onclick=()=>{detail(false);$('#open').focus()}
+  detail(false)
+  let qty=1
+  function update(){
+    $('#count').textContent=qty
+    $('#minus').disabled=qty===1
+    $('#sum').textContent='¥'+(qty*($('#egg').checked?1000:900)).toLocaleString('ja-JP')
+    $('#result').textContent='次の画面で注文内容を確認できます'
+  }
+  $('#egg').onchange=update
+  $('#minus').onclick=()=>{qty--;update()}
+  $('#plus').onclick=()=>{qty++;update()}
+  $('#cart').onclick=()=>{$('#result').textContent='カートのプレビュー　·　フォー'+($('#egg').checked?'（卵付き）':'')+' × '+qty+'　'+$('#sum').textContent+'　未送信'}
+  update()
+ }
+}
+for(const button of document.querySelectorAll('nav button'))button.onclick=()=>show(button.dataset.view)
+show('guest')
+</script>
+</html>
