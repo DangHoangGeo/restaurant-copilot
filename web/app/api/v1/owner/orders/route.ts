@@ -156,7 +156,9 @@ export async function POST(req: NextRequest) {
         p_restaurant_id: user.restaurantId,
         p_table_id: table_id,
         p_guest_count: guest_count,
-        p_items: JSON.stringify(order_items)
+        // Send the array itself: a JSON string reaches Postgres as a jsonb
+        // string, which create_order rejects as "not a JSON array".
+        p_items: order_items
       })
       .single();
 
