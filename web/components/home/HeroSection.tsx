@@ -21,7 +21,7 @@ import { useTranslations } from "next-intl";
 import type { PublicPlatformStats } from "@/lib/server/public-platform-stats";
 
 interface HeroSectionProps {
-  stats: PublicPlatformStats;
+  stats: PublicPlatformStats | null;
 }
 
 const formatCompactNumber = (value: number) =>
@@ -67,10 +67,12 @@ export const HeroSection = ({ stats }: HeroSectionProps) => {
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           className="max-w-2xl pt-6"
         >
-          <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-[#c9854f]/25 bg-[#130f0a]/70 px-3 py-2 text-xs font-medium text-[#eac7a1] shadow-[0_0_40px_rgba(201,133,79,0.13)] backdrop-blur">
-            <span className="h-2 w-2 rounded-full bg-[#78c47b]" />
-            {t("hero.live_badge")}
-          </div>
+          {stats && (
+            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-[#c9854f]/25 bg-[#130f0a]/70 px-3 py-2 text-xs font-medium text-[#eac7a1] shadow-[0_0_40px_rgba(201,133,79,0.13)] backdrop-blur">
+              <span className="h-2 w-2 rounded-full bg-[#78c47b]" />
+              {t("hero.live_badge")}
+            </div>
+          )}
 
           <h1
             id="landing-hero-title"
@@ -103,24 +105,26 @@ export const HeroSection = ({ stats }: HeroSectionProps) => {
             </Link>
           </div>
 
-          <div className="mt-9 grid max-w-md grid-cols-2 gap-3">
-            <div className="rounded-lg border border-[#f1dcc4]/14 bg-[#100d09]/70 p-4 backdrop-blur">
-              <div className="text-3xl font-semibold tabular-nums text-[#fff7e9]">
-                {formatCompactNumber(stats.restaurantCount)}
+          {stats && (
+            <div className="mt-9 grid max-w-md grid-cols-2 gap-3">
+              <div className="rounded-lg border border-[#f1dcc4]/14 bg-[#100d09]/70 p-4 backdrop-blur">
+                <div className="text-3xl font-semibold tabular-nums text-[#fff7e9]">
+                  {formatCompactNumber(stats.restaurantCount)}
+                </div>
+                <div className="mt-1 text-xs font-medium text-[#b8a58e]">
+                  {t("hero.stats.restaurants")}
+                </div>
               </div>
-              <div className="mt-1 text-xs font-medium text-[#b8a58e]">
-                {t("hero.stats.restaurants")}
+              <div className="rounded-lg border border-[#f1dcc4]/14 bg-[#100d09]/70 p-4 backdrop-blur">
+                <div className="text-3xl font-semibold tabular-nums text-[#fff7e9]">
+                  {formatCompactNumber(stats.ordersLast24Hours)}
+                </div>
+                <div className="mt-1 text-xs font-medium text-[#b8a58e]">
+                  {t("hero.stats.orders")}
+                </div>
               </div>
             </div>
-            <div className="rounded-lg border border-[#f1dcc4]/14 bg-[#100d09]/70 p-4 backdrop-blur">
-              <div className="text-3xl font-semibold tabular-nums text-[#fff7e9]">
-                {formatCompactNumber(stats.ordersLast24Hours)}
-              </div>
-              <div className="mt-1 text-xs font-medium text-[#b8a58e]">
-                {t("hero.stats.orders")}
-              </div>
-            </div>
-          </div>
+          )}
         </motion.div>
 
         <motion.div
@@ -137,56 +141,99 @@ export const HeroSection = ({ stats }: HeroSectionProps) => {
               </div>
               <div className="mt-7">
                 <p className="text-sm text-[#b9a995]">Good morning</p>
-                <h2 className="mt-1 text-2xl font-semibold text-[#fff7e9]">Service is moving</h2>
+                <h2 className="mt-1 text-2xl font-semibold text-[#fff7e9]">
+                  Service is moving
+                </h2>
               </div>
 
               <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
                 <div className="mb-4 flex items-center justify-between">
-                  <span className="text-sm font-semibold text-[#fff7e9]">Live orders</span>
-                  <span className="rounded-full bg-[#6aae6d]/18 px-2 py-1 text-xs text-[#9ee39f]">18</span>
+                  <span className="text-sm font-semibold text-[#fff7e9]">
+                    Live orders
+                  </span>
+                  <span className="rounded-full bg-[#6aae6d]/18 px-2 py-1 text-xs text-[#9ee39f]">
+                    18
+                  </span>
                 </div>
-                {["#1024 Dine-in", "#1025 Takeaway", "#1026 Delivery"].map((order, index) => (
-                  <div key={order} className="flex items-center justify-between border-t border-white/8 py-3 text-xs first:border-t-0 first:pt-0">
-                    <span className="flex items-center gap-2 text-[#e8dccb]">
-                      <span className={`h-2 w-2 rounded-full ${index === 0 ? "bg-[#d67e48]" : index === 1 ? "bg-[#93bf79]" : "bg-[#eab75d]"}`} />
-                      {order}
-                    </span>
-                    <span className="text-[#8f806e]">{2 + index * 3}m</span>
-                  </div>
-                ))}
+                {["#1024 Dine-in", "#1025 Takeaway", "#1026 Delivery"].map(
+                  (order, index) => (
+                    <div
+                      key={order}
+                      className="flex items-center justify-between border-t border-white/8 py-3 text-xs first:border-t-0 first:pt-0"
+                    >
+                      <span className="flex items-center gap-2 text-[#e8dccb]">
+                        <span
+                          className={`h-2 w-2 rounded-full ${index === 0 ? "bg-[#d67e48]" : index === 1 ? "bg-[#93bf79]" : "bg-[#eab75d]"}`}
+                        />
+                        {order}
+                      </span>
+                      <span className="text-[#8f806e]">{2 + index * 3}m</span>
+                    </div>
+                  ),
+                )}
               </div>
 
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <div className="rounded-2xl border border-white/10 bg-white/[0.045] p-4">
                   <UsersRound className="mb-5 h-4 w-4 text-[#a9cf82]" />
                   <p className="text-xs text-[#b9a995]">On shift</p>
-                  <p className="mt-1 text-xl font-semibold text-[#fff7e9]">23</p>
+                  <p className="mt-1 text-xl font-semibold text-[#fff7e9]">
+                    23
+                  </p>
                 </div>
                 <div className="rounded-2xl border border-white/10 bg-white/[0.045] p-4">
                   <BarChart3 className="mb-5 h-4 w-4 text-[#efaa62]" />
                   <p className="text-xs text-[#b9a995]">Sales</p>
-                  <p className="mt-1 text-xl font-semibold text-[#fff7e9]">$8.9k</p>
+                  <p className="mt-1 text-xl font-semibold text-[#fff7e9]">
+                    $8.9k
+                  </p>
                 </div>
               </div>
             </div>
           </div>
 
           {[
-            { label: "Kitchen", value: "On time", icon: ChefHat, className: "right-2 top-24" },
-            { label: "Delivery", value: "Ready", icon: Clock3, className: "right-0 top-64" },
-            { label: "Payout", value: "Sent", icon: WalletCards, className: "right-7 bottom-24" },
-            { label: "Downtown", value: "Open", icon: MapPin, className: "left-0 top-44" },
+            {
+              label: "Kitchen",
+              value: "On time",
+              icon: ChefHat,
+              className: "right-2 top-24",
+            },
+            {
+              label: "Delivery",
+              value: "Ready",
+              icon: Clock3,
+              className: "right-0 top-64",
+            },
+            {
+              label: "Payout",
+              value: "Sent",
+              icon: WalletCards,
+              className: "right-7 bottom-24",
+            },
+            {
+              label: "Downtown",
+              value: "Open",
+              icon: MapPin,
+              className: "left-0 top-44",
+            },
           ].map(({ label, value, icon: Icon, className }, index) => (
             <motion.div
               key={label}
               animate={reduceMotion ? undefined : { y: [0, -8, 0] }}
-              transition={{ duration: 4 + index * 0.4, repeat: Infinity, ease: "easeInOut" }}
+              transition={{
+                duration: 4 + index * 0.4,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
               className={`absolute hidden rounded-lg border border-[#e3c6a1]/18 bg-[#10100b]/82 px-4 py-3 shadow-[0_18px_48px_rgba(0,0,0,0.42)] backdrop-blur md:block ${className}`}
             >
               <div className="flex items-center gap-3">
                 <Icon className="h-5 w-5 text-[#a8d47b]" />
                 <div>
-                  <p className="text-sm font-semibold text-[#fff7e9]">{label}</p>
+                  <p className="text-sm font-semibold text-[#fff7e9]">
+                    {label}
+                  </p>
                   <p className="text-xs text-[#95d18a]">{value}</p>
                 </div>
               </div>
@@ -202,7 +249,9 @@ export const HeroSection = ({ stats }: HeroSectionProps) => {
             href={`/${locale}/signup`}
             className="group rounded-lg border border-[#f1dcc4]/12 bg-[#141009] p-4 transition duration-300 hover:-translate-y-1 hover:border-[#d59156]/50 hover:bg-[#1b140d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#efb16c]"
           >
-            <div className={`mb-8 flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br ${tone} text-[#141009]`}>
+            <div
+              className={`mb-8 flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br ${tone} text-[#141009]`}
+            >
               <Icon className="h-5 w-5" />
             </div>
             <div className="flex items-center justify-between text-sm font-semibold text-[#fff7e9]">
@@ -216,16 +265,22 @@ export const HeroSection = ({ stats }: HeroSectionProps) => {
       <div className="mx-auto mt-6 w-full max-w-7xl rounded-lg border border-[#f1dcc4]/12 bg-[#100d09]/85 p-4 backdrop-blur">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#fff7e9]">
-            <span className="rounded-md bg-[#78c47b]/18 px-2 py-1 text-xs text-[#93df94]">LIVE</span>
+            <span className="rounded-md bg-[#78c47b]/18 px-2 py-1 text-xs text-[#93df94]">
+              LIVE
+            </span>
             {t("hero.timeline.title")}
           </div>
           <div className="grid flex-1 grid-cols-2 gap-3 text-xs text-[#b9a995] sm:flex sm:items-center sm:justify-end">
-            {["received", "preparing", "ready", "delivering"].map((step, index) => (
-              <div key={step} className="flex items-center gap-2">
-                <span className={`h-2.5 w-2.5 rounded-full ${index === 2 ? "bg-[#d68a4e]" : "bg-[#655948]"}`} />
-                {t(`hero.timeline.${step}`)}
-              </div>
-            ))}
+            {["received", "preparing", "ready", "delivering"].map(
+              (step, index) => (
+                <div key={step} className="flex items-center gap-2">
+                  <span
+                    className={`h-2.5 w-2.5 rounded-full ${index === 2 ? "bg-[#d68a4e]" : "bg-[#655948]"}`}
+                  />
+                  {t(`hero.timeline.${step}`)}
+                </div>
+              ),
+            )}
           </div>
         </div>
       </div>

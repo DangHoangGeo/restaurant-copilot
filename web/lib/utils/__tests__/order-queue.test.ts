@@ -10,7 +10,6 @@ import {
   orderAmount,
   reachedStatus,
   ticketNextStep,
-  unchangedLines,
 } from "../order-queue";
 
 describe("order queue model", () => {
@@ -94,10 +93,5 @@ describe("order queue model", () => {
     const outcome = groupOutcome(fresh, new Map(requested));
     expect(outcome.confirmed.map((value) => value.id)).toEqual(["a", "c"]);
     expect(outcome.remaining.map((value) => value.id)).toEqual(["b"]);
-  });
-  it("writes only lines that still have the state they were shown with", () => {
-    const shown = [line("a"), line("b"), line("c")];
-    const now = queue([order("o1", [line("a", { status: "ready" }), line("b")])]);
-    expect(unchangedLines(now, shown).map((value) => value.id)).toEqual(["b"]);
   });
 });

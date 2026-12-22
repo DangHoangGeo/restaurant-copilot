@@ -343,10 +343,6 @@ struct OrderRowView: View {
                     .foregroundColor(.appTextPrimary)
 
                 Spacer()
-
-                Text("OPEN")
-                    .font(.monoLabel)
-                    .foregroundColor(.appTextSecondary)
             }
         }
         .appPanel(padding: Spacing.lg, cornerRadius: CornerRadius.lg, surfaceColor: Color.appSurface)
@@ -361,7 +357,7 @@ struct OrderRowView: View {
         let timeString = formattedTime(order.created_at)
         let totalString = AppCurrencyFormatter.format(order.total)
         
-        var label = "\(tableName), \(status), \(guestCount) guests"
+        var label = "\(tableName), \(status), \("orders_guest_count_format".localized(with: guestCount))"
         if let timeString {
             label += ", \(timeString)"
         }

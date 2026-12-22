@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // Fetch tables
+    // Never return qr_code: whoever holds it can open a seating at that table.
     const { data: tables, error: tablesError } = await supabaseAdmin
       .from("tables")
       .select(
@@ -51,8 +51,7 @@ export async function GET(req: NextRequest) {
         status,
         is_outdoor,
         is_accessible,
-        notes,
-        qr_code
+        notes
       `,
       )
       .eq("restaurant_id", restaurantId)
@@ -64,7 +63,6 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(
         {
           error: "Failed to load tables",
-          details: tablesError.message,
         },
         { status: 500 },
       );
@@ -75,11 +73,9 @@ export async function GET(req: NextRequest) {
     });
   } catch (error) {
     console.error("Unexpected error in customer tables API:", error);
-    const message = error instanceof Error ? error.message : "Unknown error";
     return NextResponse.json(
       {
         error: "Failed to load tables data",
-        details: message,
       },
       { status: 500 },
     );

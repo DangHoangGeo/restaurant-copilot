@@ -206,7 +206,7 @@
     "outcome_ahead": "{count, plural, one {# dish was} other {# dishes were}} already further along on another screen and left as is.",
     "outcome_partial": "{done} of {total} updated. Still needs work:",
     "outcome_unconfirmed": "Sent, but not confirmed yet. Refresh before pressing again.",
-    "outcome_not_sent": "Not sent: the queue couldn’t be refreshed first. Nothing changed.",
+    "outcome_not_sent": "Not sent. Nothing changed. Refresh, then press again.",
     "outcome_gone": "This ticket is no longer open. The current queue is shown.",
     "remaining_line": "{dish} — {state}",
     "details": "Details",

@@ -42,7 +42,7 @@ Keep the warmth of a small dining room. Give the guest a menu, the owner a clear
 
 ## Execution queue for agents
 
-UX1 and UX2 passed local checks; UX2.1 refined the guest screens around them. UX3 branch web passed local checks; UX3 native with B6, UX4 and UX5 remain open. Take one through verification before continuing. Use the [engineering standard](15_product_and_engineering_standard.md) and [restaurant runbook](16_first_pilot_execution_plan.md). Record the revision, screenshots, results and next action here. Update the pilot board only for affected evidence.
+UX1 and UX2 passed local checks; UX2.1 refined the guest screens around them. UX3 branch web and UX3 native passed local checks. UX4 passed local checks. UX5 has started with the menu. Take one through verification before continuing. Use the [engineering standard](15_product_and_engineering_standard.md) and [restaurant runbook](16_first_pilot_execution_plan.md). Record the revision, screenshots, results and next action here. Update the pilot board only for affected evidence.
 
 ### UX1 · Owner can find the right branch on the first screen
 
@@ -151,7 +151,7 @@ Not verified: physical phones and tablets, VoiceOver and TalkBack, 200% zoom and
 
 #### UX3 native and B6 local result · 21 December 2026
 
-Working tree on `44a30d3`, not yet committed. iPad app only. There are no web, schema or authorization changes. Checked on an iPad (A16) simulator running iOS 26.5, not on the intended test iPad.
+Committed as `9de3321`. iPad app only. There are no web, schema or authorization changes. Checked on an iPad (A16) simulator running iOS 26.5, not on the intended test iPad.
 
 **Baseline.** The iPad already read every open ticket for the branch regardless of date. It refetched on each Realtime signal, and Kitchen also polled on a timer. It never showed when it last read successfully, and after the first load a failed read surfaced only as an error bar. Status buttons wrote by line ID without checking the state shown, so a stale iPad could move a Ready dish back to Preparing. The app then derived the order status itself. Kitchen cards cut notes to three lines and toppings to three, hid tables after a fixed count and showed “QTY” in every language. Right after opening, Kitchen could flash “All caught up” while 57 dishes were open, because grouping ran after the read.
 
@@ -176,7 +176,24 @@ Working tree on `44a30d3`, not yet committed. iPad app only. There are no web, s
 
 Not verified: the intended test iPad, a real network, VoiceOver, Split View and Stage Manager, and printing. B7 owns printer recovery. Delivery is measured as iPad clock minus database commit time; on a real device, record clock skew or time both on the server. Gaps: older order cards and headers use fixed-size fonts and do not grow with Dynamic Type. The tab bar keeps the previous language until relaunch (existing). At accessibility sizes in landscape, the Orders sidebar shows about one card below the freshness line. Each write adds one queue read. Each new open ticket adds one realtime-triggered read on every iPad, so measure the read cost at pilot volume before tuning the 30 s check. Locally the fixture needed `public_subdomain` and `verified_at` for branch web. Roll back by reverting this change; it has no migration and writes only `order_items.status`, as before.
 
-**Web follow-ups.** Service cutoff: waits for A4. The iPad shows every open ticket and keeps no closed history, so it is unaffected. Item-status route: the iPad’s writes are now atomic, but web still reads, then writes, with no expected state, and the route still accepts `ordered`. File as the next web change: take `expectedStatus` and update only on a match, reject `ordered`, and return the rows changed. Inherited company menus in the staff create dialog: belongs with UX5 step 1, the branch menu read. 404 for staff without organization membership on `/branch/{id}/orders`: B2 access hardening. Keep `/branch/orders` working until it is resolved.
+**Web follow-ups.** Service cutoff: waits for A4. The iPad shows every open ticket and keeps no closed history, so it is unaffected. Item-status route: the iPad’s writes are now atomic, but web still reads, then writes, with no expected state, and the route still accepts `ordered`. Done in the [review of UX2 and UX3](#review-of-ux2-and-ux3--22-december-2026). Inherited company menus in the staff create dialog: belongs with UX5 step 1, the branch menu read. 404 for staff without organization membership on `/branch/{id}/orders`: B2 access hardening. Keep `/branch/orders` working until it is resolved.
+
+#### Review of UX2 and UX3 · 22 December 2026
+
+Working tree on `9de3321`, not committed. Found by reading each guest and staff order path from the caller to stored data.
+
+| Finding | Change |
+| --- | --- |
+| `create_order` charged every topping of a dish when staff chose none | [Forward migration](../../supabase/migrations/20261222000000_staff_order_toppings.sql) and canonical SQL. Checked on the local database: plain ¥900, two plain ¥1,800, with egg ¥1,000, unknown topping refused |
+| Staff order writes lacked role, origin and rate checks. A dish could move backwards and `ordered` was accepted | One [staff access check](../../web/lib/server/orders/staff-access.ts) and one [line status rule](../../web/lib/server/orders/line-status.ts). Writes take the state the screen showed |
+| The public tables route returned each table's `qr_code` | Removed from the reply |
+| Realtime logged payloads with guest notes | Logging removed |
+| Queue limit was shared by everyone on one address. A burst of signals could starve queue reads | Limited per account. Signals are grouped for 400 ms |
+| Every page, including the guest menu, received all 285 KB of messages | Each area gets [only its own](../../web/i18n/client-messages.ts). Vietnamese sign-in HTML fell from 303 KB to 45 KB, or 75 KB to 15 KB compressed |
+| The home page waited for live counts with no time limit, so it hung when the database did not answer, and a failed read showed “0 restaurants” | [Counts](../../web/lib/server/public-platform-stats.ts) stop after 1.5 s, are kept for five minutes and are hidden when unknown. With the database down the page opened in 1.5 s |
+| Building the web ran an owner dashboard route once and wrote its failure to the log table of the database in use. Without a database the build failed | The route now asks for the request first. The build finishes without a database |
+
+Three order handlers without callers were deleted: line notes, line delete and the legacy staff create. The first two always returned 500 and the third had no role check. Apply the migration before the web release. Rolling back the web leaves the corrected topping price in place.
 
 ### UX4 · Owner and staff can start without help
 
@@ -184,6 +201,40 @@ Not verified: the intended test iPad, a real network, VoiceOver, Split View and 
 - In a separate shared change address [root language and zoom](../../web/app/layout.tsx). The inspected /vi and /ja documents reported `lang=en`. Resolve the actual document locale, permit zoom and scope operational typography. Audit the [global admin overrides](../../web/app/globals.css) incrementally, including portals and both themes. Repeat public, auth, control and branch checks after any shared change.
 - In [onboarding](../../web/app/%5Blocale%5D/(control)/control/onboarding/control-onboarding-content.tsx), replace mandatory `applyAiDraft` and suggestion validation with a manual path. Keep safe existing values, offer manual category entry and a reviewed branch-name fallback for the required `hero_title_en` in the [schema](../../web/lib/server/organizations/schemas.ts). Preserve tax, currency, hours, contact, category and preview controls. Never auto-publish generated copy. Show unsaved versus confirmed progress.
 - Verify [B3](first_pilot_signup.md) completion once, back, call interruption, expired login, no AI, failed generation, failed branch load, denied actor and retry. Observe [C2](16_first_pilot_execution_plan.md) with an owner when authorized. Target 15 active minutes with prepared material. Record assistance, approval wait and menu preparation separately.
+
+#### UX4 local result · 22 December 2026
+
+Working tree on `9de3321`, not committed. All local checks below passed on the final build. An owner has not been observed and no physical device was used.
+
+- **Entry.** Sign-in, signup, recovery, invite and [approval](ux-review/auth-ux4-pending-ja.jpg) share one shell in both themes with full Vietnamese, Japanese and English text. The approval page shows the stored state, says that email may not arrive and offers a check by signing in again. The recovery link pointed at a page that did not exist; it now opens the password page. That address must be on the hosted Supabase redirect allow list. A CAPTCHA answer is no longer reused after a wrong password.
+- **Shared layout.** `lang` follows the route, pinch zoom works, and operational type is scoped to control and branch, including portals. Branch pages change from Georgia to the interface face.
+- **Setup.** Four steps work without AI, a category, a story or a logo. The headline falls back to the branch name and [review](ux-review/setup-ux4-review-ja.jpg) says so. Only the owner's changes are kept on the device, over the server's values, so a reload no longer replaces typed text. A line says when they were kept and that CoOrder receives them on Finish. The phone's Back button returns one step. AI drafts are labelled, used one language at a time, and stock text from a failed generation is treated as a failure. [Categories](ux-review/setup-ux4-guest-page-vi.jpg) can be typed in any script. Links that would only redirect back are hidden until setup is finished.
+- **iPad and iPhone.** Sign-in asks for email and password only. An account with one branch opens it and one with several [chooses](ux-review/auth-ux4-ipad-branch-vi.jpg). The separate welcome screen and the branch code field are gone. Errors are translated and say what to do. Launching [without a connection](ux-review/auth-ux4-ipad-offline-vi.jpg) keeps the sign-in and offers a retry; before, it dropped the person to sign-in. Signing out returns to sign-in at once whatever the connection; before, it could wait up to a minute for the server while still showing orders. The server is told in the background for five seconds. If that call is lost, the old session on the server stays valid until it expires.
+- **After sign-in.** Staff without a company role were sent to a page they may not open and got a 404; they now land on orders. The profile page could not load, and the current password could not be typed, so nobody could change a password. Both are fixed on control and branch.
+- **Control is always dark.** The light theme left finance and other cards unreadable, so its switch is gone from control. Branch keeps both themes.
+- **Queue wording.** “Start all 2 dishes” counted lines while the confirmation counted portions. Both count portions. Leftover English on the iPad queue is translated and its tab buttons have names and 44-point targets.
+
+| Check | Result |
+| --- | --- |
+| Web tests, TypeScript, lint | 446 tests in 77 suites and TypeScript passed. Lint is clean in changed files; two errors in untouched hooks remain |
+| Production build | Passed in the disposable copy, also without a database |
+| B3 runner | Passed on the final build: one pending organization, pending login refused, interrupted approval retried once, onboarding interrupted, resumed and repeated without changes, shared-address limits |
+| B5 runner | 12 of 12 on the final build (run `a216a149`) |
+| First setup | Signed up, approved and finished in a browser in Vietnamese at 375 px with no help. Stored data matched the review page. Scripted typing took 33 s, which is **not** a human time; the 15-minute target needs an observed owner |
+| Setup interruptions, automated | Completion, Back, page closed mid-typing, expired login, no AI, failed generation, failed branch load, refused save, lost answer and retry |
+| Denied actor | Managers and staff are sent to their branch. An accountant sees a translated “no permission” page. A chef or cashier sees one on web orders, where the existing rule allows only owner, manager and server |
+| Pages | 240 control and branch pages as founder, manager and staff over three languages, plus 36 public pages: right `lang`, no missing text. Sampled at 375 and 1440 px, both themes, and at 720 × 450 and 280 px for zoom |
+| Password | Changed through the live route: wrong current password refused, new one accepted, old one then refused |
+| Live web queue | A grouped move, a dish another screen had moved and a ticket closed meanwhile each reported what happened. The closed ticket was not touched |
+| Native | 65 unit tests with 1 skipped, and 5 of 5 against the local stack. iPad: staff with one branch open it directly; sign-out offline takes under a second and survives a relaunch. iPhone SE size at the largest text in Vietnamese and Japanese |
+
+**One missed signal.** In an earlier native run the first order sent while Realtime was still starting got no live signal, so commit-to-display was 12 s in the test. The next two runs took p95 170 and 197 ms. The app re-reads every 30 s, which bounds the wait. Watch for it on staging after a Realtime restart.
+
+Not covered: VoiceOver and other screen readers by ear, physical devices, hosted email and an observed owner.
+
+**Tax on the iPad.** The branch list function returns no tax rate, so the iPad always adds 10% at checkout whatever the branch setting. Settle this before the pilot takes a payment on the iPad. The iPad also has no second-factor step, unlike the web.
+
+Roll back each part on its own: auth, shared layout and messages, setup, and Swift. None changes the schema.
 
 ### UX5 · Close the loop and expand
 

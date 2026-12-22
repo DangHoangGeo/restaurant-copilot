@@ -1,4 +1,5 @@
 import { ProtectedLayout } from "@/components/ProtectedLayout";
+import { ScopedMessages } from "@/components/common/ScopedMessages";
 import { AdminLayoutClient } from "./admin-layout-client";
 import { getTranslations } from "next-intl/server";
 import { getUserFromRequest } from "@/lib/server/getUserFromRequest";
@@ -105,25 +106,27 @@ export default async function DashboardLayout({
       primaryColor: "#c8773e",
     } as const;
     return (
-      <ProtectedLayout initialUser={initialUser}>
-        <AdminLayoutClient
-          locale={locale}
-          restaurantSettings={MOCK_RESTAURANT_INFO_FALLBACK}
-          ownerControlHref={ownerControlHref}
-          branchPermissions={branchPermissions}
-        >
-          <div className="p-8 text-center">
-            <h1 className="text-xl font-semibold text-destructive">
-              {tCommon("configurationErrorTitle")}
-            </h1>
-            <p className="text-muted-foreground">
-              {tCommon("configurationErrorDescription", {
-                subdomain: user.subdomain,
-              })}
-            </p>
-          </div>
-        </AdminLayoutClient>
-      </ProtectedLayout>
+      <ScopedMessages scope="branch">
+        <ProtectedLayout initialUser={initialUser}>
+          <AdminLayoutClient
+            locale={locale}
+            restaurantSettings={MOCK_RESTAURANT_INFO_FALLBACK}
+            ownerControlHref={ownerControlHref}
+            branchPermissions={branchPermissions}
+          >
+            <div className="p-8 text-center">
+              <h1 className="text-xl font-semibold text-destructive">
+                {tCommon("configurationErrorTitle")}
+              </h1>
+              <p className="text-muted-foreground">
+                {tCommon("configurationErrorDescription", {
+                  subdomain: user.subdomain,
+                })}
+              </p>
+            </div>
+          </AdminLayoutClient>
+        </ProtectedLayout>
+      </ScopedMessages>
     );
   }
 
@@ -135,36 +138,40 @@ export default async function DashboardLayout({
       primaryColor: "#c8773e",
     } as const;
     return (
-      <ProtectedLayout initialUser={initialUser}>
-        <AdminLayoutClient
-          locale={locale}
-          restaurantSettings={GENERIC_ADMIN_SETTINGS}
-          ownerControlHref={ownerControlHref}
-          branchPermissions={branchPermissions}
-        >
-          <div className="p-8 text-center">
-            <h1 className="text-xl font-semibold text-destructive">
-              {tCommon("noRestaurantContextTitle")}
-            </h1>
-            <p className="text-muted-foreground">
-              {tCommon("noRestaurantContextDescription")}
-            </p>
-          </div>
-        </AdminLayoutClient>
-      </ProtectedLayout>
+      <ScopedMessages scope="branch">
+        <ProtectedLayout initialUser={initialUser}>
+          <AdminLayoutClient
+            locale={locale}
+            restaurantSettings={GENERIC_ADMIN_SETTINGS}
+            ownerControlHref={ownerControlHref}
+            branchPermissions={branchPermissions}
+          >
+            <div className="p-8 text-center">
+              <h1 className="text-xl font-semibold text-destructive">
+                {tCommon("noRestaurantContextTitle")}
+              </h1>
+              <p className="text-muted-foreground">
+                {tCommon("noRestaurantContextDescription")}
+              </p>
+            </div>
+          </AdminLayoutClient>
+        </ProtectedLayout>
+      </ScopedMessages>
     );
   }
 
   return (
-    <ProtectedLayout initialUser={initialUser}>
-      <AdminLayoutClient
-        locale={locale}
-        restaurantSettings={restaurantSettings!}
-        ownerControlHref={ownerControlHref}
-        branchPermissions={branchPermissions}
-      >
-        {children}
-      </AdminLayoutClient>
-    </ProtectedLayout>
+    <ScopedMessages scope="branch">
+      <ProtectedLayout initialUser={initialUser}>
+        <AdminLayoutClient
+          locale={locale}
+          restaurantSettings={restaurantSettings!}
+          ownerControlHref={ownerControlHref}
+          branchPermissions={branchPermissions}
+        >
+          {children}
+        </AdminLayoutClient>
+      </ProtectedLayout>
+    </ScopedMessages>
   );
 }

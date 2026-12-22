@@ -50,8 +50,6 @@
   "preferences": {
     "label": "表示設定",
     "navigationLabel": "コントロールナビゲーション",
-    "darkMode": "ダークモード",
-    "lightMode": "ライトモード",
     "languageSelected": "{language} を選択中"
   },
   "overview": {

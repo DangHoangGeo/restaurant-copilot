@@ -67,7 +67,7 @@ struct KitchenBoardView: View {
                     },
                     onSignOut: {
                         Task {
-                            try? await supabaseManager.signOut()
+                            await supabaseManager.signOut()
                         }
                     }
                 )

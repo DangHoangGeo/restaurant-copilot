@@ -9,6 +9,8 @@ import { diffQueues, type QueueEvent } from "@/lib/utils/order-queue";
 export const QUEUE_RECONCILE_MS = 30_000;
 /** Two missed reconciliations mark the screen stale even without an error. */
 export const QUEUE_STALE_MS = 75_000;
+/** Changes arriving together share one read. */
+export const QUEUE_NUDGE_MS = 400;
 const MAX_EVENTS = 8;
 
 export type QueueLoadState = "loading" | "ready" | "unavailable" | "scope_changed" | "denied";
@@ -182,15 +184,24 @@ export function useBranchOrderQueue({
     };
   }, [reconcile]);
 
-  // Realtime only schedules a reconciliation for this branch; it never sets freshness.
+  // Realtime only schedules a reconciliation for this branch; it never sets
+  // freshness. One read follows the first change of a burst and waits for a
+  // running read, so a steady rush can neither postpone nor abort it.
   const nudgeTimer = useRef<number | null>(null);
   const nudge = useCallback(() => {
-    if (nudgeTimer.current) window.clearTimeout(nudgeTimer.current);
-    nudgeTimer.current = window.setTimeout(() => void reconcile(), 400);
+    if (nudgeTimer.current !== null) return;
+    const timer = window.setTimeout(async () => {
+      await latest.current;
+      if (nudgeTimer.current !== timer) return;
+      nudgeTimer.current = null;
+      void reconcile();
+    }, QUEUE_NUDGE_MS);
+    nudgeTimer.current = timer;
   }, [reconcile]);
   useEffect(() => () => {
-    if (nudgeTimer.current) window.clearTimeout(nudgeTimer.current);
-  }, []);
+    if (nudgeTimer.current !== null) window.clearTimeout(nudgeTimer.current);
+    nudgeTimer.current = null;
+  }, [nudge]);
   const realtimeBranch = snapshot.queue?.branch.id ?? null;
   const filter = realtimeBranch ? `restaurant_id=eq.${realtimeBranch}` : undefined;
   useSupabaseRealtime({ table: "orders", filter, enabled: Boolean(filter), onInsert: nudge, onUpdate: nudge, onDelete: nudge });

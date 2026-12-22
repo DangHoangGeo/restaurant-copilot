@@ -20,6 +20,8 @@ let server: BranchOrderQueue;
 let readFails = false;
 let failingLines = new Set<string>();
 const writes: Array<{ id: string; status: QueueLineStatus }> = [];
+let writeRequests = 0;
+let writeReply = 200;
 let releaseRead: (() => void) | null = null;
 let holdNextRead = false;
 let failReadsAfterWrite = false;
@@ -34,6 +36,8 @@ beforeEach(() => {
   failReadsAfterWrite = false;
   failingLines = new Set();
   writes.length = 0;
+  writeRequests = 0;
+  writeReply = 200;
   server = queue([
     order("o3", [
       line("a", { menu_item: { ...line("a").menu_item!, name_vi: "Phở bò" } }),
@@ -44,19 +48,31 @@ beforeEach(() => {
   global.fetch = jest.fn((url: RequestInfo | URL, init?: RequestInit) => {
     const path = String(url);
     if (init?.method === "PATCH") {
-      const id = path.split("/order-items/")[1].split("/")[0];
-      const { status } = JSON.parse(String(init.body)) as { status: QueueLineStatus };
-      writes.push({ id, status });
+      expect(path).toBe("/api/v1/owner/orders/queue/lines");
+      writeRequests += 1;
       if (failReadsAfterWrite) readFails = true;
-      if (failingLines.has(id)) return json(500, { success: false });
+      if (writeReply !== 200) return json(writeReply, { success: false });
+      const body = JSON.parse(String(init.body)) as {
+        branch_id: string;
+        to: QueueLineStatus;
+        lines: Array<{ id: string; from: QueueLineStatus }>;
+      };
+      expect(body.branch_id).toBe(server.branch.id);
+      // Like the server: a line that left the stated step is skipped.
+      const moving = new Set(
+        body.lines
+          .filter(({ id, from }) => !failingLines.has(id) && server.open.some((t) => t.lines.some((l) => l.id === id && l.status === from)))
+          .map(({ id }) => id),
+      );
+      moving.forEach((id) => writes.push({ id, status: body.to }));
       server = {
         ...server,
         open: server.open.map((ticket) => ({
           ...ticket,
-          lines: ticket.lines.map((value) => (value.id === id ? { ...value, status } : value)),
+          lines: ticket.lines.map((value) => (moving.has(value.id) ? { ...value, status: body.to } : value)),
         })),
       };
-      return json(200, { success: true });
+      return json(200, { success: true, data: { moved: [...moving] } });
     }
     const respond = () => (readFails ? json(503, { success: false, error: "unavailable" }) : json(200, { success: true, data: server }));
     if (holdNextRead && writes.length > 0) {
@@ -86,7 +102,8 @@ describe("branch order queue page", () => {
     const ticket = await renderQueue();
     holdNextRead = true;
     fireEvent.click(within(ticket).getByRole("button", { name: `${Q}.group.new {"count":3,"table":"T-o3"}` }));
-    await waitFor(() => expect(writes).toHaveLength(3));
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(writeRequests).toBe(1);
     await waitFor(() => expect(releaseRead).not.toBeNull());
     expect(screen.queryByText(new RegExp(`${Q}.outcome_saved`))).not.toBeInTheDocument();
     expect(within(ticket).getAllByRole("button", { name: `${Q}.saving` }).length).toBeGreaterThan(0);
@@ -104,9 +121,10 @@ describe("branch order queue page", () => {
     expect(writes).toEqual([{ id: "a", status: "preparing" }]);
   });
 
-  it("writes nothing when the queue cannot be read first", async () => {
+  it("says nothing was sent when the server refuses and the queue cannot be read", async () => {
     const ticket = await renderQueue();
-    readFails = true;
+    writeReply = 403;
+    failReadsAfterWrite = true;
     fireEvent.click(within(ticket).getAllByRole("button", { name: `${Q}.action.new` })[0]);
     expect(await within(ticket).findByText(`${Q}.outcome_not_sent`)).toBeInTheDocument();
     expect(writes).toHaveLength(0);

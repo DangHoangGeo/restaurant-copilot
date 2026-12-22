@@ -50,8 +50,6 @@
   "preferences": {
     "label": "Preferences",
     "navigationLabel": "Control navigation",
-    "darkMode": "Dark mode",
-    "lightMode": "Light mode",
     "languageSelected": "{language} selected"
   },
   "overview": {

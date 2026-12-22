@@ -193,17 +193,6 @@ export function groupOutcome(queue: BranchOrderQueue, requested: Map<string, Que
   return { confirmed, remaining };
 }
 
-/**
- * Lines that still have the state they were shown with. The item-status
- * writer takes no expected state, so a screen writes only these: a line another
- * screen moved meanwhile is never pushed back to an earlier step.
- */
-export function unchangedLines(queue: BranchOrderQueue, shown: QueueLine[]): QueueLine[] {
-  const current = new Map<string, QueueLine>();
-  for (const order of queue.open) for (const line of order.lines) current.set(line.id, line);
-  return shown.filter((line) => current.get(line.id)?.status === line.status);
-}
-
 export function minutesSince(iso: string, now: number): number {
   return Math.max(0, Math.floor((now - Date.parse(iso)) / 60_000));
 }

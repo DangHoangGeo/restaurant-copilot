@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromRequest } from "@/lib/server/getUserFromRequest";
-import { checkAuthorization } from "@/lib/server/rolePermissions";
-import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
+import { requireStaffOrderAccess } from "@/lib/server/orders/staff-access";
 import { BranchQueueError, getBranchOrderQueue } from "@/lib/server/orders/branch-queue";
 import type { BranchOrderQueueError } from "@/shared/types/order-queue";
 
@@ -20,13 +18,12 @@ function failure(error: BranchOrderQueueError, status: number, extra?: Record<st
  * states which branch the screen is showing: a different active branch returns
  * 409 so a stale tab never shows one branch's queue under another's name.
  */
-export async function GET(req: NextRequest): Promise<NextResponse> {
-  const limited = await protectEndpoint(req, RATE_LIMIT_CONFIGS.QUERY, "orders-queue");
-  if (limited) return limited;
-
-  const user = await getUserFromRequest();
-  if (!user?.restaurantId) return failure("unauthorized", 401);
-  if (checkAuthorization(user, "orders", "SELECT")) return failure("forbidden", 403);
+export async function GET(req: NextRequest): Promise<Response> {
+  const access = await requireStaffOrderAccess(req, "orders", "SELECT", "orders-queue");
+  if (access.denied === "unauthorized") return failure("unauthorized", 401);
+  if (access.denied === "forbidden") return failure("forbidden", 403);
+  if (access.denied) return access.denied;
+  const user = access.actor;
 
   const params = req.nextUrl.searchParams;
   const expected = params.get("branchId");

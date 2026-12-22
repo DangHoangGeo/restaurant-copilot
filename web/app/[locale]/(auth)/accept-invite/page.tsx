@@ -1,17 +1,21 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
-import { AuthCard, FormField, PasswordInput } from "@/components/auth";
+import {
+  AuthCard,
+  AuthNotice,
+  FormField,
+  PasswordInput,
+  authStyles,
+} from "@/components/auth";
 
 // Token is passed as ?token=<hex> in the invite URL
 export default function AcceptInvitePage() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const locale = useLocale();
   const t = useTranslations("auth");
 
@@ -29,7 +33,8 @@ export default function AcceptInvitePage() {
   const [tokenValid, setTokenValid] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("");
-  const [error, setError] = useState("");
+  const [errorKey, setErrorKey] = useState<string | null>(null);
+  const [checkFailed, setCheckFailed] = useState(false);
   const [success, setSuccess] = useState(false);
 
   // Validate the token on mount and determine if the user needs to create an account
@@ -42,7 +47,9 @@ export default function AcceptInvitePage() {
     async function validateToken() {
       try {
         // We use a lightweight endpoint to validate the token and learn the email
-        const res = await fetch(`/api/v1/auth/accept-invite/validate?token=${encodeURIComponent(token)}`);
+        const res = await fetch(
+          `/api/v1/auth/accept-invite/validate?token=${encodeURIComponent(token)}`,
+        );
         if (res.ok) {
           const data = await res.json();
           setTokenValid(true);
@@ -51,9 +58,11 @@ export default function AcceptInvitePage() {
           setIsNewUser(data.is_new_user ?? true);
         } else {
           setTokenValid(false);
+          setCheckFailed(res.status === 429 || res.status >= 500);
         }
       } catch {
-        setTokenValid(false);
+        // Losing the connection says nothing about the invite.
+        setCheckFailed(true);
       } finally {
         setCheckingToken(false);
       }
@@ -64,19 +73,19 @@ export default function AcceptInvitePage() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError("");
+    setErrorKey(null);
 
     if (isNewUser) {
       if (!name.trim()) {
-        setError(t("nameRequired"));
+        setErrorKey("nameRequired");
         return;
       }
       if (password !== confirmPassword) {
-        setError(t("passwordMismatch"));
+        setErrorKey("passwordMismatch");
         return;
       }
       if (password.length < 8) {
-        setError(t("passwordTooShort"));
+        setErrorKey("passwordTooShort");
         return;
       }
     }
@@ -96,33 +105,46 @@ export default function AcceptInvitePage() {
         body: JSON.stringify(body),
       });
 
-      const data = await res.json();
-
       if (!res.ok) {
-        setError(data.error ?? t("anErrorOccurred"));
+        setErrorKey(
+          res.status === 400 ? "error.inviteRefused" : "error.unavailable",
+        );
         return;
       }
 
       setSuccess(true);
-
-      // Redirect to login so user can sign in with their new (or existing) account
-      setTimeout(() => {
-        router.push(`/${locale}/login`);
-      }, 2500);
     } catch {
-      setError(t("anErrorOccurred"));
+      setErrorKey("validation.networkError");
     } finally {
       setLoading(false);
     }
   };
 
+  const continueLink = (
+    <Link href={`/${locale}/login`} className={authStyles.primary}>
+      {t("signIn")}
+    </Link>
+  );
+
   if (checkingToken) {
     return (
       <AuthCard title={t("acceptInvite.title")}>
-        <div className="flex flex-col items-center gap-3 py-6">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <p className="text-sm text-muted-foreground">{t("acceptInvite.validating")}</p>
-        </div>
+        <AuthNotice tone="wait">{t("acceptInvite.validating")}</AuthNotice>
+      </AuthCard>
+    );
+  }
+
+  if (checkFailed) {
+    return (
+      <AuthCard title={t("acceptInvite.title")}>
+        <AuthNotice tone="error">{t("validation.networkError")}</AuthNotice>
+        <button
+          type="button"
+          className={authStyles.primary}
+          onClick={() => window.location.reload()}
+        >
+          {t("session.retry")}
+        </button>
       </AuthCard>
     );
   }
@@ -130,102 +152,85 @@ export default function AcceptInvitePage() {
   if (!token || !tokenValid) {
     return (
       <AuthCard title={t("acceptInvite.title")}>
-        <div className="flex flex-col items-center gap-4 py-6 text-center">
-          <AlertCircle className="h-10 w-10 text-destructive" />
-          <p className="text-sm font-medium text-destructive">{t("acceptInvite.invalidToken")}</p>
-          <p className="text-sm text-muted-foreground">{t("acceptInvite.invalidTokenDescription")}</p>
-          <Link href={`/${locale}/login`}>
-            <Button variant="outline" className="mt-2">{t("signIn")}</Button>
-          </Link>
-        </div>
+        <AuthNotice tone="error">
+          {t("acceptInvite.invalidToken")}{" "}
+          {t("acceptInvite.invalidTokenDescription")}
+        </AuthNotice>
+        {continueLink}
       </AuthCard>
     );
   }
 
   if (success) {
     return (
-      <AuthCard title={t("acceptInvite.title")}>
-        <div className="flex flex-col items-center gap-4 py-6 text-center">
-          <CheckCircle2 className="h-10 w-10 text-green-500" />
-          <p className="text-sm font-medium">{t("acceptInvite.successTitle")}</p>
-          <p className="text-sm text-muted-foreground">{t("acceptInvite.successDescription")}</p>
-        </div>
+      <AuthCard title={t("acceptInvite.successTitle")}>
+        <AuthNotice tone="ok">{t("acceptInvite.readyToSignIn")}</AuthNotice>
+        {continueLink}
       </AuthCard>
     );
   }
 
   return (
     <AuthCard title={t("acceptInvite.title")}>
-      <div className="mb-4 rounded-lg bg-muted px-4 py-3 text-sm text-muted-foreground">
-        <p>
-          {t("acceptInvite.invitedAs")} <strong>{inviteEmail}</strong>
-        </p>
-        {inviteRole && (
-          <p className="mt-1">
-            {t("acceptInvite.role")}: <strong>{inviteRole.replace(/_/g, " ")}</strong>
-          </p>
-        )}
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <div className="flex items-center gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
+      <dl className={authStyles.facts}>
+        <div>
+          <dt>{t("acceptInvite.invitedAs")}</dt>
+          <dd>{inviteEmail}</dd>
+        </div>
+        {inviteRole && t.has(`acceptInvite.roles.${inviteRole}`) && (
+          <div>
+            <dt>{t("acceptInvite.role")}</dt>
+            <dd>{t(`acceptInvite.roles.${inviteRole}`)}</dd>
           </div>
         )}
-
-        {isNewUser && (
+      </dl>
+      <form onSubmit={handleSubmit} className={authStyles.stack}>
+        {errorKey && <AuthNotice tone="error">{t(errorKey)}</AuthNotice>}
+        {isNewUser ? (
           <>
             <FormField
-              id="name"
               label={t("name")}
-              type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(event) => setName(event.target.value)}
               required
               autoComplete="name"
-              placeholder={t("namePlaceholder")}
             />
             <PasswordInput
-              id="password"
               label={t("passwordLabel")}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(event) => setPassword(event.target.value)}
               required
               autoComplete="new-password"
-              placeholder={t("passwordPlaceholder")}
+              showStrengthIndicator={false}
             />
             <PasswordInput
-              id="confirm-password"
               label={t("confirmPasswordLabel")}
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              onChange={(event) => setConfirmPassword(event.target.value)}
               required
               autoComplete="new-password"
-              placeholder={t("confirmPasswordPlaceholder")}
+              showStrengthIndicator={false}
+              showRequirements={false}
+              confirmPassword={password}
             />
           </>
-        )}
-
-        <Button type="submit" className="w-full" disabled={loading}>
-          {loading ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              {t("acceptInvite.accepting")}
-            </>
-          ) : isNewUser ? (
-            t("acceptInvite.createAndAccept")
-          ) : (
-            t("acceptInvite.accept")
-          )}
-        </Button>
-
-        {!isNewUser && (
-          <p className="text-center text-sm text-muted-foreground">
+        ) : (
+          <p className={authStyles.hint}>
             {t("acceptInvite.existingUserNote")}
           </p>
         )}
+        <button type="submit" className={authStyles.primary} disabled={loading}>
+          {loading && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          {t(
+            loading
+              ? "acceptInvite.accepting"
+              : isNewUser
+                ? "acceptInvite.createAndAccept"
+                : "acceptInvite.accept",
+          )}
+        </button>
       </form>
     </AuthCard>
   );

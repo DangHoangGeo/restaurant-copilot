@@ -5,11 +5,9 @@
   "passwordChanged": "Password changed successfully",
   "twoFactorEnabled": "Two-factor authentication enabled",
   "twoFactorDisabled": "Two-factor authentication disabled",
-  "errorLoading": "Error loading profile",
-  "failedToLoad": "Failed to load profile data",
+  "failedToLoad": "Your profile did not load. Check your connection and try again.",
   "enabled": "Enabled",
   "disabled": "Disabled",
-  "roleOwner": "Owner",
   "tabs": {
     "profile": "Profile",
     "security": "Security",
@@ -35,7 +33,10 @@
     "roles": {
       "owner": "Owner",
       "manager": "Manager",
-      "staff": "Staff"
+      "staff": "Staff",
+      "chef": "Kitchen",
+      "server": "Floor",
+      "cashier": "Cashier"
     },
     "updateSuccess": "Profile updated successfully"
   },
@@ -93,6 +94,18 @@
     "disableSuccess": "Two-factor authentication disabled successfully",
     "aboutTitle": "About Two-Factor Authentication",
     "aboutDescription": "Two-factor authentication (2FA) adds an extra layer of security to your account by requiring a verification code from your mobile device in addition to your password.",
-    "recommendedApps": "Recommended Authenticator Apps"
+    "recommendedApps": "Recommended Authenticator Apps",
+    "copyKey": "Copy key"
+  },
+  "errors": {
+    "generic": "That was not saved. Check your connection and try again.",
+    "nameRequired": "Enter a name of up to 100 characters.",
+    "emailInvalid": "Enter a valid email address.",
+    "currentPasswordRequired": "Enter your current password.",
+    "currentPasswordIncorrect": "That is not your current password.",
+    "passwordRules": "The new password needs 8 or more characters with a capital letter, a small letter and a number.",
+    "passwordMismatch": "The two passwords are different.",
+    "codeDigits": "Enter all 6 digits.",
+    "codeIncorrect": "That code is wrong or has expired. Enter the new code from your authenticator app."
   }
 }

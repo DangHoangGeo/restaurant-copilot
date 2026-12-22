@@ -1,8 +1,9 @@
 /** @jest-environment node */
 
 jest.mock("@/lib/server/rateLimit", () => ({
-  RATE_LIMIT_CONFIGS: { QUERY: { max: 100, window: "60s" } },
+  RATE_LIMIT_CONFIGS: { STAFF_ADDRESS: { max: 600, window: "60s" }, STAFF_ACTOR: { max: 120, window: "60s" } },
   protectEndpoint: jest.fn().mockResolvedValue(null),
+  rateLimitByKey: jest.fn().mockResolvedValue(null),
 }));
 jest.mock("@/lib/server/getUserFromRequest", () => ({ getUserFromRequest: jest.fn() }));
 jest.mock("@/lib/server/orders/branch-queue", () => {

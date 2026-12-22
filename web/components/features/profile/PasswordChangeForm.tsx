@@ -14,22 +14,27 @@ interface PasswordChangeFormProps {
   onPasswordChanged: () => void;
 }
 
-const passwordChangeSchema = z.object({
-  currentPassword: z.string().min(1, "Current password is required"),
-  newPassword: z.string()
-    .min(8, "Password must be at least 8 characters")
-    .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-    .regex(/[a-z]/, "Password must contain at least one lowercase letter")
-    .regex(/[0-9]/, "Password must contain at least one number"),
-  confirmPassword: z.string().min(1, "Please confirm your password"),
-}).refine((data) => data.newPassword === data.confirmPassword, {
-  message: "Passwords do not match",
-  path: ["confirmPassword"],
-});
+const passwordChangeSchema = z
+  .object({
+    currentPassword: z.string().min(1, "errors.currentPasswordRequired"),
+    newPassword: z
+      .string()
+      .min(8, "errors.passwordRules")
+      .regex(/[A-Z]/, "errors.passwordRules")
+      .regex(/[a-z]/, "errors.passwordRules")
+      .regex(/[0-9]/, "errors.passwordRules"),
+    confirmPassword: z.string().min(1, "errors.passwordMismatch"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "errors.passwordMismatch",
+    path: ["confirmPassword"],
+  });
 
 type PasswordChangeData = z.infer<typeof passwordChangeSchema>;
 
-export function PasswordChangeForm({ onPasswordChanged }: PasswordChangeFormProps) {
+export function PasswordChangeForm({
+  onPasswordChanged,
+}: PasswordChangeFormProps) {
   const t = useTranslations("owner.profile");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -40,6 +45,7 @@ export function PasswordChangeForm({ onPasswordChanged }: PasswordChangeFormProp
     formState: { errors },
     watch,
     reset,
+    setError,
   } = useForm<PasswordChangeData>({
     resolver: zodResolver(passwordChangeSchema),
     defaultValues: {
@@ -55,7 +61,7 @@ export function PasswordChangeForm({ onPasswordChanged }: PasswordChangeFormProp
   const onSubmit = async (data: PasswordChangeData) => {
     setIsSubmitting(true);
     setShowSuccess(false);
-    
+
     try {
       // Change password via API
       const response = await fetch("/api/v1/user/password", {
@@ -70,8 +76,17 @@ export function PasswordChangeForm({ onPasswordChanged }: PasswordChangeFormProp
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to change password");
+        const problem: { code?: string } = await response
+          .json()
+          .catch(() => ({}));
+        if (problem.code === "current_password_incorrect") {
+          setError("currentPassword", {
+            message: "errors.currentPasswordIncorrect",
+          });
+        } else {
+          toast.error(t("errors.generic"));
+        }
+        return;
       }
 
       // Success
@@ -79,10 +94,8 @@ export function PasswordChangeForm({ onPasswordChanged }: PasswordChangeFormProp
       setTimeout(() => setShowSuccess(false), 3000);
       reset();
       onPasswordChanged();
-      
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "An error occurred";
-      toast.error(errorMessage);
+    } catch {
+      toast.error(t("errors.generic"));
     } finally {
       setIsSubmitting(false);
     }
@@ -105,14 +118,15 @@ export function PasswordChangeForm({ onPasswordChanged }: PasswordChangeFormProp
           label={t("security.currentPassword")}
           placeholder={t("security.currentPasswordPlaceholder")}
           {...register("currentPassword")}
+          autoComplete="current-password"
           showStrengthIndicator={false}
           showRequirements={false}
           disabled={isSubmitting}
         />
         {errors.currentPassword && (
-          <p className="text-sm text-red-600 flex items-center gap-1">
+          <p className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1">
             <AlertCircle className="h-3 w-3" />
-            {errors.currentPassword.message}
+            {t(errors.currentPassword.message ?? "errors.generic")}
           </p>
         )}
       </div>
@@ -123,6 +137,7 @@ export function PasswordChangeForm({ onPasswordChanged }: PasswordChangeFormProp
           label={t("security.newPassword")}
           placeholder={t("security.newPasswordPlaceholder")}
           {...register("newPassword")}
+          autoComplete="new-password"
           value={newPassword}
           showStrengthIndicator={true}
           showRequirements={true}
@@ -130,9 +145,9 @@ export function PasswordChangeForm({ onPasswordChanged }: PasswordChangeFormProp
           disabled={isSubmitting}
         />
         {errors.newPassword && (
-          <p className="text-sm text-red-600 flex items-center gap-1">
+          <p className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1">
             <AlertCircle className="h-3 w-3" />
-            {errors.newPassword.message}
+            {t(errors.newPassword.message ?? "errors.generic")}
           </p>
         )}
       </div>
@@ -143,6 +158,7 @@ export function PasswordChangeForm({ onPasswordChanged }: PasswordChangeFormProp
           label={t("security.confirmPassword")}
           placeholder={t("security.confirmPasswordPlaceholder")}
           {...register("confirmPassword")}
+          autoComplete="new-password"
           value={confirmPassword}
           showStrengthIndicator={false}
           showRequirements={false}
@@ -150,19 +166,19 @@ export function PasswordChangeForm({ onPasswordChanged }: PasswordChangeFormProp
           disabled={isSubmitting}
         />
         {errors.confirmPassword && (
-          <p className="text-sm text-red-600 flex items-center gap-1">
+          <p className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1">
             <AlertCircle className="h-3 w-3" />
-            {errors.confirmPassword.message}
+            {t(errors.confirmPassword.message ?? "errors.generic")}
           </p>
         )}
       </div>
 
       {/* Security Tips */}
-      <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-        <h4 className="text-sm font-semibold text-blue-900 dark:text-blue-100 mb-2">
+      <div className="rounded-lg border p-4">
+        <h4 className="text-sm font-semibold mb-2">
           {t("security.passwordTips.title")}
         </h4>
-        <ul className="text-xs text-blue-800 dark:text-blue-200 space-y-1">
+        <ul className="text-xs text-muted-foreground space-y-1">
           <li>• {t("security.passwordTips.tip1")}</li>
           <li>• {t("security.passwordTips.tip2")}</li>
           <li>• {t("security.passwordTips.tip3")}</li>
@@ -172,8 +188,8 @@ export function PasswordChangeForm({ onPasswordChanged }: PasswordChangeFormProp
 
       {/* Submit Button */}
       <div className="flex justify-end pt-4">
-        <Button 
-          type="submit" 
+        <Button
+          type="submit"
           disabled={isSubmitting}
           className="flex items-center gap-2"
         >

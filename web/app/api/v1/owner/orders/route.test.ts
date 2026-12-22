@@ -1,8 +1,9 @@
 /** @jest-environment node */
 
 jest.mock("@/lib/server/rateLimit", () => ({
-  RATE_LIMIT_CONFIGS: { MUTATION: { max: 100, window: "60s" }, QUERY: { max: 100, window: "60s" } },
+  RATE_LIMIT_CONFIGS: { STAFF_ADDRESS: { max: 600, window: "60s" }, STAFF_ACTOR: { max: 120, window: "60s" } },
   protectEndpoint: jest.fn().mockResolvedValue(null),
+  rateLimitByKey: jest.fn().mockResolvedValue(null),
 }));
 jest.mock("@/lib/server/getUserFromRequest", () => ({ getUserFromRequest: jest.fn() }));
 jest.mock("@/lib/server/apiError", () => ({
@@ -44,5 +45,22 @@ describe("POST /api/v1/owner/orders", () => {
       p_guest_count: 2,
       p_items: items,
     });
+  });
+
+  it("refuses an organization role without order access before touching the database", async () => {
+    getUser.mockResolvedValue({
+      userId: "u1",
+      restaurantId: "ueno",
+      role: "owner",
+      organization: { organizationId: "org", role: "accountant_readonly", accessibleRestaurantIds: ["ueno"], permissionOverrides: {} },
+    } as unknown as AuthUser);
+    const response = await POST(
+      new NextRequest("https://pilot.example/api/v1/owner/orders", {
+        method: "POST",
+        body: JSON.stringify({ table_id: TABLE, order_items: [{ menu_item_id: DISH, quantity: 1 }] }),
+      }),
+    );
+    expect(response.status).toBe(403);
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

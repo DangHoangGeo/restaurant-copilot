@@ -1,76 +1,41 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { getUserFromRequest } from "@/lib/server/getUserFromRequest";
 import { z } from "zod";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { requireStaffOrderAccess } from "@/lib/server/orders/staff-access";
 
-const updateOrderStatusSchema = z.object({
-  status: z.enum(["new", "preparing", "ready", "completed", "canceled", "serving"]),
-});
+// `new` and `serving` follow from the dishes, so staff only end a ticket.
+const updateOrderStatusSchema = z.object({ status: z.enum(["completed", "canceled"]) });
 
+const failure = (error: string, status: number) => NextResponse.json({ success: false, error }, { status });
+
+/** Ends one open ticket. A ticket another screen already ended is refused. */
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: Promise<{ orderId: string }> }
-) {
-  try {
-    const user = await getUserFromRequest();
-    if (!user || !user.restaurantId) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
+  { params }: { params: Promise<{ orderId: string }> },
+): Promise<Response> {
+  const access = await requireStaffOrderAccess(req, "orders", "UPDATE", "order-status");
+  if (access.denied === "unauthorized") return failure("Unauthorized", 401);
+  if (access.denied === "forbidden") return failure("Forbidden", 403);
+  if (access.denied) return access.denied;
 
-    const { orderId } = await params;
-    const body = await req.json();
-    const validatedData = updateOrderStatusSchema.safeParse(body);
+  const orderId = z.string().uuid().safeParse((await params).orderId);
+  const parsed = updateOrderStatusSchema.safeParse(await req.json().catch(() => null));
+  if (!orderId.success || !parsed.success) return failure("Invalid status", 400);
 
-    if (!validatedData.success) {
-      return NextResponse.json(
-        { success: false, error: "Invalid status" },
-        { status: 400 }
-      );
-    }
+  const { data, error } = await supabaseAdmin
+    .from("orders")
+    .update({ status: parsed.data.status, updated_at: new Date().toISOString() })
+    .eq("id", orderId.data)
+    .eq("restaurant_id", access.actor.restaurantId)
+    .in("status", ["new", "serving"])
+    .select("id");
 
-    const { status } = validatedData.data;
-
-    // Verify the order belongs to the user's restaurant
-    const { data: order, error: fetchError } = await supabaseAdmin
-      .from("orders")
-      .select("id, restaurant_id")
-      .eq("id", orderId)
-      .eq("restaurant_id", user.restaurantId)
-      .single();
-
-    if (fetchError || !order) {
-      return NextResponse.json(
-        { success: false, error: "Order not found" },
-        { status: 404 }
-      );
-    }
-
-    // Update the order status
-    const { error: updateError } = await supabaseAdmin
-      .from("orders")
-      .update({ 
-        status,
-        updated_at: new Date().toISOString()
-      })
-      .eq("id", orderId);
-
-    if (updateError) {
-      console.error("Error updating order status:", updateError);
-      return NextResponse.json(
-        { success: false, error: "Failed to update order status" },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error("Error in order status update:", error);
-    return NextResponse.json(
-      { success: false, error: "Internal server error" },
-      { status: 500 }
-    );
+  if (error) {
+    // CO412: a dish arrived after this total was calculated.
+    if (error.code === "CO412") return failure("Order bill changed", 409);
+    console.error("Order status update failed", { code: error.code });
+    return failure("Failed to update order status", 503);
   }
+  if (!data?.length) return failure("Order already closed", 409);
+  return NextResponse.json({ success: true });
 }

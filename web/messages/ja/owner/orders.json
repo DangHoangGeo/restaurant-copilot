@@ -195,7 +195,7 @@
     "outcome_ahead": "{count}品は別の画面ですでに先へ進んでいたため、そのままにしました。",
     "outcome_partial": "{total}品中{done}品を更新しました。未更新:",
     "outcome_unconfirmed": "送信しましたが、まだ確認できていません。もう一度押す前に更新してください。",
-    "outcome_not_sent": "送信していません：先に一覧を更新できませんでした。変更はありません。",
+    "outcome_not_sent": "送信されませんでした。変更はありません。更新してからもう一度押してください。",
     "outcome_gone": "この注文はすでに終了しています。現在の一覧を表示しています。",
     "remaining_line": "{dish} — {state}",
     "details": "詳細",

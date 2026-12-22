@@ -10,6 +10,7 @@ import {
   PricingSection,
   FooterSection,
 } from "@/components/home";
+import { ScopedMessages } from "@/components/common/ScopedMessages";
 import { getSubdomainFromHost } from "@/lib/utils";
 import { NewHomePage } from "@/components/features/customer/homepage";
 import { getPublicHomepageData } from "@/lib/server/customer-homepage";
@@ -38,20 +39,26 @@ export default async function Page({ params }: PageProps) {
 
   if (subdomain) {
     const initialHomepageData = await fetchHomepageData({ host, subdomain });
-    return <NewHomePage locale={locale} initialData={initialHomepageData} />;
+    return (
+      <ScopedMessages scope="landing">
+        <NewHomePage locale={locale} initialData={initialHomepageData} />
+      </ScopedMessages>
+    );
   }
 
   const platformStats = await getPublicPlatformStats();
 
   return (
-    <ThemeProviderLanding>
-      <div className="min-h-screen bg-[#080705] font-sans text-[#f7efe2] antialiased">
-        <LandingPageHeader locale={locale} />
-        <HeroSection stats={platformStats} />
-        <FeaturesSection />
-        <PricingSection />
-        <FooterSection />
-      </div>
-    </ThemeProviderLanding>
+    <ScopedMessages scope="landing">
+      <ThemeProviderLanding>
+        <div className="min-h-screen bg-[#080705] font-sans text-[#f7efe2] antialiased">
+          <LandingPageHeader locale={locale} />
+          <HeroSection stats={platformStats} />
+          <FeaturesSection />
+          <PricingSection />
+          <FooterSection />
+        </div>
+      </ThemeProviderLanding>
+    </ScopedMessages>
   );
 }

@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!passwordVerified) {
-      return NextResponse.json({ error: "Invalid password" }, { status: 400 });
+      return NextResponse.json({ error: "Invalid password", code: "current_password_incorrect" }, { status: 400 });
     }
 
     // Get user's 2FA data
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!verified) {
-      return NextResponse.json({ error: "Invalid verification code" }, { status: 400 });
+      return NextResponse.json({ error: "Invalid verification code", code: "code_incorrect" }, { status: 400 });
     }
 
     // Disable 2FA

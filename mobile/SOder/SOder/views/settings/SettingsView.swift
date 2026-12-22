@@ -360,11 +360,7 @@ struct SettingsView: View {
 
     @MainActor
     private func performSignOut() async {
-        do {
-            try await supabaseManager.signOut()
-        } catch {
-            // signOut failure is rare; isAuthenticated change drives navigation automatically.
-        }
+        await supabaseManager.signOut()
     }
 }
 

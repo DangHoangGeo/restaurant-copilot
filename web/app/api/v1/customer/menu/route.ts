@@ -127,10 +127,8 @@ export async function GET(req: NextRequest) {
 
   } catch (error) {
     console.error("Unexpected error in customer menu API:", error);
-    const message = error instanceof Error ? error.message : "Unknown error";
     return NextResponse.json({
-      error: "Failed to load menu data",
-      details: message
+      error: "Failed to load menu data"
     }, { status: 500 });
   }
 }

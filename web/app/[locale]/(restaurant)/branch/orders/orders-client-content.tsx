@@ -19,7 +19,6 @@ import {
   type QueueFilters,
   type QueueLayout,
   type StationFilter,
-  unchangedLines,
 } from "@/lib/utils/order-queue";
 import { QueueChanges, QueueControls, QueueStatus } from "./components/QueueToolbar";
 import { QueueTicket, type TicketOutcome } from "./components/QueueTicket";
@@ -127,35 +126,30 @@ export function OrdersClientContent() {
   }, []);
 
   /**
-   * Moves lines through the existing item-status writer. A read first drops
-   * lines another screen already moved, so a stale view never moves a line
-   * back. Feedback comes only from the reconciled read that follows, so a
+   * Moves every line of one action in a single request that states the step
+   * each line was shown at, so the server skips a line another screen already
+   * moved. Feedback comes only from the reconciled read that follows, so a
    * dropped reply never shows success.
    */
   const advance = useCallback(
     async (order: QueueOrder, lines: QueueLine[], to: QueueLineStatus) => {
       const scopeBranch = queue?.branch.id;
+      if (!scopeBranch) return;
       const requested = new Map(lines.map((line) => [line.id, to] as const));
       setOutcome(order.id, null);
       setPending((current) => new Map([...current, ...requested]));
-      const before = await reconcile();
-      if (!before || before.branch.id !== scopeBranch) {
-        setPending((current) => {
-          const next = new Map(current);
-          requested.forEach((_, id) => next.delete(id));
-          return next;
+      let refused = false;
+      try {
+        const response = await patchJson("/api/v1/owner/orders/queue/lines", {
+          branch_id: scopeBranch,
+          to,
+          lines: lines.map((line) => ({ id: line.id, from: line.status })),
         });
-        setOutcome(order.id, { kind: "not_sent" });
-        return;
+        // A 4xx is a decision not to write. Anything else is settled by the read.
+        refused = response.status >= 400 && response.status < 500;
+      } catch {
+        refused = false;
       }
-      const writable = unchangedLines(before, lines);
-      await Promise.allSettled(
-        writable.map((line) =>
-          patchJson(`/api/v1/owner/orders/order-items/${line.id}/status`, { status: to }).then((response) => {
-            if (!response.ok) throw new Error(String(response.status));
-          }),
-        ),
-      );
       const fresh = await reconcile();
       setPending((current) => {
         const next = new Map(current);
@@ -163,7 +157,7 @@ export function OrdersClientContent() {
         return next;
       });
       if (!fresh || fresh.branch.id !== scopeBranch) {
-        setOutcome(order.id, { kind: "unconfirmed" });
+        setOutcome(order.id, { kind: refused ? "not_sent" : "unconfirmed" });
         return;
       }
       const { confirmed, remaining } = groupOutcome(fresh, requested);
@@ -179,7 +173,15 @@ export function OrdersClientContent() {
           ahead: confirmed.filter((line) => line.status !== to).reduce((sum, line) => sum + line.quantity, 0),
         });
       } else {
-        setOutcome(order.id, { kind: "partial", done: confirmed.length, total: requested.size, remaining });
+        const portions = (list: { quantity: number }[]) =>
+          list.reduce((sum, line) => sum + line.quantity, 0);
+        const done = portions(confirmed);
+        setOutcome(order.id, {
+          kind: "partial",
+          done,
+          total: done + portions(remaining),
+          remaining,
+        });
       }
     },
     [queue?.branch.id, reconcile, setOutcome],
@@ -199,7 +201,8 @@ export function OrdersClientContent() {
       if (fresh.open.some((ticket) => ticket.id === order.id)) return accepted ? { kind: "unconfirmed" } : { kind: "failed" };
       const closed = fresh.closed.find((ticket) => ticket.id === order.id);
       if (closed && closed.status !== status) return { kind: "saved", status: closed.status };
-      return accepted ? { kind: "saved", status } : { kind: "unconfirmed" };
+      // The read shows this ticket closed that way, whoever closed it.
+      return accepted || closed ? { kind: "saved", status } : { kind: "unconfirmed" };
     },
     [queue?.branch.id, reconcile],
   );

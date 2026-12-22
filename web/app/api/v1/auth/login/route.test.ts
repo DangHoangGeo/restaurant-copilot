@@ -84,3 +84,37 @@ test.each([null, "different"])("unapproved factor %s cannot start a challenge", 
   expect(createPendingTwoFactorSessionToken).not.toHaveBeenCalled();
   expect(createClient).not.toHaveBeenCalled();
 });
+
+describe("a company that is not open yet", () => {
+  const rows: Record<string, unknown> = {};
+  const query = (table: string) => {
+    const chain: Record<string, unknown> = {
+      then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: rows[table] ?? null }).then(resolve),
+    };
+    for (const method of ["select", "eq"]) chain[method] = () => chain;
+    for (const method of ["single", "maybeSingle"]) chain[method] = async () => ({ data: rows[table] ?? null });
+    return chain;
+  };
+  const restaurant = { subdomain: "pho", default_language: "ja", is_verified: false, is_active: false, suspended_at: null };
+
+  test.each([
+    [restaurant, "pending", "pending"],
+    [restaurant, "rejected", "rejected"],
+    [{ ...restaurant, suspended_at: "2026-12-01" }, "approved", "suspended"],
+  ])("%# reports the stored status in the language of the page", async (shop, approval_status, reason) => {
+    const { supabaseAdmin } = jest.requireMock("@/lib/supabaseAdmin");
+    const original = supabaseAdmin.from;
+    supabaseAdmin.from = query;
+    rows.users = [{ restaurant_id: "shop", role: "owner", two_factor_enabled: false }];
+    rows.restaurants = shop;
+    rows.organization_restaurants = { owner_organizations: { public_subdomain: "pho", approval_status } };
+    try {
+      const response = await login();
+      expect(response.status).toBe(403);
+      expect((await response.json()).redirectUrl).toMatch(new RegExp(`/vi/pending-approval\\?reason=${reason}$`));
+      expect(createClient).not.toHaveBeenCalled();
+    } finally {
+      supabaseAdmin.from = original;
+    }
+  });
+});

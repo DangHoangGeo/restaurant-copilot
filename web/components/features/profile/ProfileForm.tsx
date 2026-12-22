@@ -40,13 +40,20 @@ interface ProfileFormProps {
 }
 
 const profileSchema = z.object({
-  name: z.string().min(1, "Name is required").max(100, "Name too long"),
-  email: z.string().email("Invalid email address"),
+  name: z
+    .string()
+    .min(1, "errors.nameRequired")
+    .max(100, "errors.nameRequired"),
+  email: z.string().email("errors.emailInvalid"),
 });
 
 type ProfileFormData = z.infer<typeof profileSchema>;
 
-export function ProfileForm({ userProfile, restaurant, onUpdate }: ProfileFormProps) {
+export function ProfileForm({
+  userProfile,
+  restaurant,
+  onUpdate,
+}: ProfileFormProps) {
   const t = useTranslations("owner.profile");
   const tCommon = useTranslations("common");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -68,7 +75,7 @@ export function ProfileForm({ userProfile, restaurant, onUpdate }: ProfileFormPr
   const onSubmit = async (data: ProfileFormData) => {
     setIsSubmitting(true);
     setShowSuccess(false);
-    
+
     try {
       // Update user profile via API
       const response = await fetch("/api/v1/user/profile", {
@@ -82,8 +89,7 @@ export function ProfileForm({ userProfile, restaurant, onUpdate }: ProfileFormPr
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to update profile");
+        throw new Error("profile update refused");
       }
 
       // Update email if changed (using Supabase auth directly for email updates)
@@ -94,7 +100,7 @@ export function ProfileForm({ userProfile, restaurant, onUpdate }: ProfileFormPr
         });
 
         if (authError) {
-          throw new Error(authError.message);
+          throw new Error("email update refused");
         }
       }
 
@@ -106,13 +112,11 @@ export function ProfileForm({ userProfile, restaurant, onUpdate }: ProfileFormPr
 
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
-      
+
       // Reset form dirty state
       reset(data);
-      
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "An error occurred";
-      toast.error(errorMessage);
+    } catch {
+      toast.error(t("errors.generic"));
     } finally {
       setIsSubmitting(false);
     }
@@ -140,9 +144,9 @@ export function ProfileForm({ userProfile, restaurant, onUpdate }: ProfileFormPr
             disabled={isSubmitting}
           />
           {errors.name && (
-            <p className="text-sm text-red-600 flex items-center gap-1">
+            <p className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1">
               <AlertCircle className="h-3 w-3" />
-              {errors.name.message}
+              {t(errors.name.message ?? "errors.generic")}
             </p>
           )}
         </div>
@@ -158,9 +162,9 @@ export function ProfileForm({ userProfile, restaurant, onUpdate }: ProfileFormPr
             disabled={isSubmitting}
           />
           {errors.email && (
-            <p className="text-sm text-red-600 flex items-center gap-1">
+            <p className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1">
               <AlertCircle className="h-3 w-3" />
-              {errors.email.message}
+              {t(errors.email.message ?? "errors.generic")}
             </p>
           )}
           <p className="text-xs text-slate-500">
@@ -177,33 +181,37 @@ export function ProfileForm({ userProfile, restaurant, onUpdate }: ProfileFormPr
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
             <Label>{t("profileInfo.restaurantName")}</Label>
-            <Input value={restaurant.name} disabled className="bg-slate-50 dark:bg-slate-800" />
+            <Input
+              value={restaurant.name}
+              disabled
+              className="bg-slate-50 dark:bg-slate-800"
+            />
           </div>
           <div className="space-y-2">
             <Label>{t("profileInfo.subdomain")}</Label>
-            <Input 
-              value={`${restaurant.subdomain}.coorder.ai`} 
-              disabled 
-              className="bg-slate-50 dark:bg-slate-800" 
+            <Input
+              value={`${restaurant.subdomain}.coorder.ai`}
+              disabled
+              className="bg-slate-50 dark:bg-slate-800"
             />
           </div>
           {restaurant.email && (
             <div className="space-y-2">
               <Label>{t("profileInfo.restaurantEmail")}</Label>
-              <Input 
-                value={restaurant.email} 
-                disabled 
-                className="bg-slate-50 dark:bg-slate-800" 
+              <Input
+                value={restaurant.email}
+                disabled
+                className="bg-slate-50 dark:bg-slate-800"
               />
             </div>
           )}
           {restaurant.phone && (
             <div className="space-y-2">
               <Label>{t("profileInfo.restaurantPhone")}</Label>
-              <Input 
-                value={restaurant.phone} 
-                disabled 
-                className="bg-slate-50 dark:bg-slate-800" 
+              <Input
+                value={restaurant.phone}
+                disabled
+                className="bg-slate-50 dark:bg-slate-800"
               />
             </div>
           )}
@@ -211,10 +219,10 @@ export function ProfileForm({ userProfile, restaurant, onUpdate }: ProfileFormPr
         {restaurant.address && (
           <div className="space-y-2 mt-4">
             <Label>{t("profileInfo.restaurantAddress")}</Label>
-            <Textarea 
-              value={restaurant.address} 
-              disabled 
-              className="bg-slate-50 dark:bg-slate-800" 
+            <Textarea
+              value={restaurant.address}
+              disabled
+              className="bg-slate-50 dark:bg-slate-800"
             />
           </div>
         )}
@@ -228,18 +236,18 @@ export function ProfileForm({ userProfile, restaurant, onUpdate }: ProfileFormPr
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
             <Label>{t("profileInfo.role")}</Label>
-            <Input 
-              value={t(`profileInfo.roles.${userProfile.role}`)} 
-              disabled 
-              className="bg-slate-50 dark:bg-slate-800" 
+            <Input
+              value={t(`profileInfo.roles.${userProfile.role}`)}
+              disabled
+              className="bg-slate-50 dark:bg-slate-800"
             />
           </div>
           <div className="space-y-2">
             <Label>{t("profileInfo.memberSince")}</Label>
-            <Input 
-              value={new Date(userProfile.created_at).toLocaleDateString()} 
-              disabled 
-              className="bg-slate-50 dark:bg-slate-800" 
+            <Input
+              value={new Date(userProfile.created_at).toLocaleDateString()}
+              disabled
+              className="bg-slate-50 dark:bg-slate-800"
             />
           </div>
         </div>
@@ -247,8 +255,8 @@ export function ProfileForm({ userProfile, restaurant, onUpdate }: ProfileFormPr
 
       {/* Submit Button */}
       <div className="flex justify-end pt-4">
-        <Button 
-          type="submit" 
+        <Button
+          type="submit"
           disabled={isSubmitting || !isDirty}
           className="flex items-center gap-2"
         >

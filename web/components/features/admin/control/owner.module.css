@@ -146,6 +146,10 @@
     padding: 32px;
   }
 }
+/* Setup has its own bottom bar and no dock. */
+.mainSetup {
+  padding-bottom: 0;
+}
 .workspace {
   margin: auto;
   max-width: 1152px;

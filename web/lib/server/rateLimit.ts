@@ -50,6 +50,10 @@ export const RATE_LIMIT_CONFIGS = {
   // Staff sign in together at shift start from one network. Each account
   // keeps AUTH; the address ceiling still caps guessing across accounts.
   AUTH_ADDRESS: { max: 60, window: '15m' },
+  // A shift works the order queue from several screens on one network, so the
+  // address is only a ceiling and each signed-in person gets STAFF_ACTOR.
+  STAFF_ADDRESS: { max: 600, window: '60s' },
+  STAFF_ACTOR: { max: 120, window: '60s' },
 } as const;
 
 type MemoryRateLimitEntry = {

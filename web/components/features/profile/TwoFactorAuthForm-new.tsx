@@ -7,22 +7,43 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
-import { QrCode, Shield, ShieldCheck, ShieldX, Smartphone, AlertTriangle, Copy, Check } from "lucide-react";
+import {
+  QrCode,
+  Shield,
+  ShieldCheck,
+  ShieldX,
+  Smartphone,
+  AlertTriangle,
+  Copy,
+  Check,
+} from "lucide-react";
 import { toast } from "sonner";
 
 const setupTwoFactorSchema = z.object({
-  code: z.string().min(6, "Verification code must be 6 digits").max(6, "Verification code must be 6 digits"),
+  code: z
+    .string()
+    .min(6, "Verification code must be 6 digits")
+    .max(6, "Verification code must be 6 digits"),
 });
 
 const disableTwoFactorSchema = z.object({
   password: z.string().min(1, "Password is required"),
-  code: z.string().min(6, "Verification code must be 6 digits").max(6, "Verification code must be 6 digits"),
+  code: z
+    .string()
+    .min(6, "Verification code must be 6 digits")
+    .max(6, "Verification code must be 6 digits"),
 });
 
 type SetupTwoFactorFormData = z.infer<typeof setupTwoFactorSchema>;
@@ -33,7 +54,10 @@ interface TwoFactorAuthFormProps {
   onStatusChanged: (enabled: boolean) => void;
 }
 
-export function TwoFactorAuthForm({ currentStatus, onStatusChanged }: TwoFactorAuthFormProps) {
+export function TwoFactorAuthForm({
+  currentStatus,
+  onStatusChanged,
+}: TwoFactorAuthFormProps) {
   const t = useTranslations("owner.profile");
   const [isLoading, setIsLoading] = useState(false);
   const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
@@ -77,7 +101,8 @@ export function TwoFactorAuthForm({ currentStatus, onStatusChanged }: TwoFactorA
       setSecret(data.secret);
       setShowSetupForm(true);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "An error occurred";
+      const errorMessage =
+        error instanceof Error ? error.message : "An error occurred";
       toast.error(errorMessage);
     } finally {
       setIsLoading(false);
@@ -109,7 +134,8 @@ export function TwoFactorAuthForm({ currentStatus, onStatusChanged }: TwoFactorA
       setSecret(null);
       setupForm.reset();
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "An error occurred";
+      const errorMessage =
+        error instanceof Error ? error.message : "An error occurred";
       toast.error(errorMessage);
     } finally {
       setIsLoading(false);
@@ -140,7 +166,8 @@ export function TwoFactorAuthForm({ currentStatus, onStatusChanged }: TwoFactorA
       setShowDisableForm(false);
       disableForm.reset();
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "An error occurred";
+      const errorMessage =
+        error instanceof Error ? error.message : "An error occurred";
       toast.error(errorMessage);
     } finally {
       setIsLoading(false);
@@ -177,14 +204,14 @@ export function TwoFactorAuthForm({ currentStatus, onStatusChanged }: TwoFactorA
               <QrCode className="h-5 w-5" />
               {t("twoFactor.setupTitle")}
             </CardTitle>
-            <CardDescription>
-              {t("twoFactor.setupDescription")}
-            </CardDescription>
+            <CardDescription>{t("twoFactor.setupDescription")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Step 1: Scan QR Code */}
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold">{t("twoFactor.step1Title")}</h3>
+              <h3 className="text-sm font-semibold">
+                {t("twoFactor.step1Title")}
+              </h3>
               <div className="flex flex-col items-center space-y-4">
                 <div className="p-4 bg-white rounded-lg border">
                   <Image
@@ -205,7 +232,9 @@ export function TwoFactorAuthForm({ currentStatus, onStatusChanged }: TwoFactorA
 
             {/* Step 2: Manual Entry */}
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold">{t("twoFactor.step2Title")}</h3>
+              <h3 className="text-sm font-semibold">
+                {t("twoFactor.step2Title")}
+              </h3>
               <div className="space-y-2">
                 <Label>{t("twoFactor.manualKey")}</Label>
                 <div className="flex gap-2">
@@ -236,10 +265,17 @@ export function TwoFactorAuthForm({ currentStatus, onStatusChanged }: TwoFactorA
             <Separator />
 
             {/* Step 3: Verify */}
-            <form onSubmit={setupForm.handleSubmit(handleVerifySetup)} className="space-y-4">
-              <h3 className="text-sm font-semibold">{t("twoFactor.step3Title")}</h3>
+            <form
+              onSubmit={setupForm.handleSubmit(handleVerifySetup)}
+              className="space-y-4"
+            >
+              <h3 className="text-sm font-semibold">
+                {t("twoFactor.step3Title")}
+              </h3>
               <div className="space-y-2">
-                <Label htmlFor="setup-code">{t("twoFactor.verificationCode")}</Label>
+                <Label htmlFor="setup-code">
+                  {t("twoFactor.verificationCode")}
+                </Label>
                 <Input
                   id="setup-code"
                   {...setupForm.register("code")}
@@ -259,11 +295,7 @@ export function TwoFactorAuthForm({ currentStatus, onStatusChanged }: TwoFactorA
               </div>
 
               <div className="flex gap-2 pt-4">
-                <Button
-                  type="submit"
-                  disabled={isLoading}
-                  className="flex-1"
-                >
+                <Button type="submit" disabled={isLoading} className="flex-1">
                   {isLoading ? t("twoFactor.enabling") : t("twoFactor.enable")}
                 </Button>
                 <Button
@@ -300,9 +332,14 @@ export function TwoFactorAuthForm({ currentStatus, onStatusChanged }: TwoFactorA
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={disableForm.handleSubmit(handleDisableTwoFactor)} className="space-y-4">
+            <form
+              onSubmit={disableForm.handleSubmit(handleDisableTwoFactor)}
+              className="space-y-4"
+            >
               <div className="space-y-2">
-                <Label htmlFor="disable-password">{t("twoFactor.currentPassword")}</Label>
+                <Label htmlFor="disable-password">
+                  {t("twoFactor.currentPassword")}
+                </Label>
                 <Input
                   id="disable-password"
                   type="password"
@@ -318,7 +355,9 @@ export function TwoFactorAuthForm({ currentStatus, onStatusChanged }: TwoFactorA
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="disable-code">{t("twoFactor.verificationCode")}</Label>
+                <Label htmlFor="disable-code">
+                  {t("twoFactor.verificationCode")}
+                </Label>
                 <Input
                   id="disable-code"
                   {...disableForm.register("code")}
@@ -341,7 +380,9 @@ export function TwoFactorAuthForm({ currentStatus, onStatusChanged }: TwoFactorA
                   disabled={isLoading}
                   className="flex-1"
                 >
-                  {isLoading ? t("twoFactor.disabling") : t("twoFactor.disable")}
+                  {isLoading
+                    ? t("twoFactor.disabling")
+                    : t("twoFactor.disable")}
                 </Button>
                 <Button
                   type="button"
@@ -434,14 +475,18 @@ export function TwoFactorAuthForm({ currentStatus, onStatusChanged }: TwoFactorA
       {/* Information */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">{t("twoFactor.aboutTitle")}</CardTitle>
+          <CardTitle className="text-base">
+            {t("twoFactor.aboutTitle")}
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-sm text-slate-600 dark:text-slate-400">
             {t("twoFactor.aboutDescription")}
           </p>
           <div className="space-y-2">
-            <h4 className="text-sm font-semibold">{t("twoFactor.recommendedApps")}</h4>
+            <h4 className="text-sm font-semibold">
+              {t("twoFactor.recommendedApps")}
+            </h4>
             <ul className="text-sm text-slate-600 dark:text-slate-400 space-y-1">
               <li>• Google Authenticator</li>
               <li>• Microsoft Authenticator</li>

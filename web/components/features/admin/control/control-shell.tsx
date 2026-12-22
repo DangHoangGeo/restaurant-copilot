@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useTheme } from "next-themes";
 import type { ComponentType, ReactNode } from "react";
 import {
   Store,
@@ -14,10 +13,8 @@ import {
   Globe2,
   Home,
   LogOut,
-  Moon,
   Settings,
   ShieldCheck,
-  Sun,
   UtensilsCrossed,
   User,
 } from "lucide-react";
@@ -107,7 +104,6 @@ export function ControlShell({
 }: ControlShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { resolvedTheme, setTheme } = useTheme();
   const t = useTranslations("owner.control");
   const tDashboard = useTranslations("owner.dashboard");
 
@@ -155,7 +151,6 @@ export function ControlShell({
   const currentLocaleLabel =
     localeDetails.find((localeDetail) => localeDetail.code === locale)?.name ??
     locale.toUpperCase();
-  const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
 
   const renderAccountMenu = (className?: string) => (
     <DropdownMenu>
@@ -188,19 +183,6 @@ export function ControlShell({
         <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-[0.16em] text-[#b89078]">
           {t("preferences.label")}
         </DropdownMenuLabel>
-        <DropdownMenuItem
-          onClick={() => setTheme(nextTheme)}
-          className="cursor-pointer focus:bg-[#fff7e9]/10 focus:text-[#fff7e9]"
-        >
-          {resolvedTheme === "dark" ? (
-            <Sun className="mr-2 h-4 w-4" />
-          ) : (
-            <Moon className="mr-2 h-4 w-4" />
-          )}
-          {nextTheme === "dark"
-            ? t("preferences.darkMode")
-            : t("preferences.lightMode")}
-        </DropdownMenuItem>
         {localeDetails.map((localeDetail) => (
           <DropdownMenuItem
             key={localeDetail.code}
@@ -238,6 +220,9 @@ export function ControlShell({
     </DropdownMenu>
   );
 
+  // Until setup is finished every other page redirects back here, so links to
+  // them would only look broken. The account menu stays.
+  const inSetup = pathname.startsWith(`/${locale}/control/onboarding`);
   const inMore = moreItems.some((item) => isNavItemActive(item.href));
   const navLabel = t("preferences.navigationLabel");
   return (
@@ -266,67 +251,73 @@ export function ControlShell({
           />
         </Link>
         <strong>{organizationName}</strong>
-        <nav aria-label={navLabel}>
-          {navItems.map(({ href, icon: Icon, labelKey }) => (
+        {inSetup ? null : (
+          <nav aria-label={navLabel}>
+            {navItems.map(({ href, icon: Icon, labelKey }) => (
+              <Link
+                key={href}
+                href={`/${locale}${href}`}
+                aria-current={isNavItemActive(href) ? "page" : undefined}
+              >
+                <Icon className="size-5" />
+                {t(labelKey)}
+              </Link>
+            ))}
+          </nav>
+        )}
+        {renderAccountMenu("mt-auto w-full")}
+      </aside>
+      <main className={cn(styles.main, inSetup && styles.mainSetup)}>
+        {children}
+      </main>
+      {inSetup ? null : (
+        <nav className={cn("fixed", styles.dock)} aria-label={navLabel}>
+          {mobileNavItems.map(({ href, icon: Icon, labelKey }) => (
             <Link
               key={href}
               href={`/${locale}${href}`}
               aria-current={isNavItemActive(href) ? "page" : undefined}
             >
               <Icon className="size-5" />
-              {t(labelKey)}
+              {t(labelKey === "nav.finance" ? "workspace.money" : labelKey)}
             </Link>
           ))}
-        </nav>
-        {renderAccountMenu("mt-auto w-full")}
-      </aside>
-      <main className={styles.main}>{children}</main>
-      <nav className={cn("fixed", styles.dock)} aria-label={navLabel}>
-        {mobileNavItems.map(({ href, icon: Icon, labelKey }) => (
-          <Link
-            key={href}
-            href={`/${locale}${href}`}
-            aria-current={isNavItemActive(href) ? "page" : undefined}
-          >
-            <Icon className="size-5" />
-            {t(labelKey === "nav.finance" ? "workspace.money" : labelKey)}
-          </Link>
-        ))}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            className={styles.more}
-            aria-current={inMore ? "page" : undefined}
-          >
-            <Ellipsis size={22} />
-            {t("nav.more")}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="end"
-            side="top"
-            sideOffset={8}
-            collisionPadding={12}
-            className="w-56 rounded-xl border-white/15 bg-[#26231f] text-[#fff7e9]"
-          >
-            {moreItems.map(({ href, icon: Icon, labelKey }) => (
-              <DropdownMenuItem
-                asChild
-                key={href}
-                className="min-h-11 focus:bg-white/10 focus:text-[#fff7e9]"
-              >
-                <Link
-                  href={`/${locale}${href}`}
-                  aria-current={isNavItemActive(href) ? "page" : undefined}
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className={styles.more}
+              aria-current={inMore ? "page" : undefined}
+            >
+              <Ellipsis size={22} />
+              {t("nav.more")}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              side="top"
+              sideOffset={8}
+              collisionPadding={12}
+              className="w-56 rounded-xl border-white/15 bg-[#26231f] text-[#fff7e9]"
+            >
+              {moreItems.map(({ href, icon: Icon, labelKey }) => (
+                <DropdownMenuItem
+                  asChild
+                  key={href}
+                  className="min-h-11 focus:bg-white/10 focus:text-[#fff7e9]"
                 >
-                  <Icon className="mr-2 size-5" />
-                  {labelKey === "profile"
-                    ? tDashboard("user_menu.profile_link")
-                    : t(labelKey)}
-                </Link>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </nav>
+                  <Link
+                    href={`/${locale}${href}`}
+                    aria-current={isNavItemActive(href) ? "page" : undefined}
+                  >
+                    <Icon className="mr-2 size-5" />
+                    {labelKey === "profile"
+                      ? tDashboard("user_menu.profile_link")
+                      : t(labelKey)}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </nav>
+      )}
     </div>
   );
 }

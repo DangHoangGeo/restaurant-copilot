@@ -194,7 +194,7 @@ function QueueTicketView({
             aria-busy={busy}
             onClick={() => onAdvance(order, step.lines, step.to)}
           >
-            {busy ? t("saving") : t(`group.${step.from}`, { count: step.lines.length, table })}
+            {busy ? t("saving") : t(`group.${step.from}`, { count: step.lines.reduce((sum, line) => sum + line.quantity, 0), table })}
           </button>
         ) : null}
         <div className={styles.footRow}>

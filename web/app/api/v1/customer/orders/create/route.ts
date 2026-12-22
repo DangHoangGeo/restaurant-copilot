@@ -18,15 +18,16 @@ const orderSchema = z.object({
   // One ID per deliberate send, reused for every retry of that send. Builds
   // released before B5 omit it; each of their requests is a new send.
   submissionId: z.string().uuid().optional(),
+  // Well above what the menu screen allows; they only bound a hostile body.
   items: z.array(
     z.object({
       menuItemId: z.string().uuid(),
-      quantity: z.number().int().min(1),
-      notes: z.string().optional(),
+      quantity: z.number().int().min(1).max(999),
+      notes: z.string().max(500).optional(),
       menu_item_size_id: z.string().uuid().optional(),
-      topping_ids: z.array(z.string().uuid()).optional(),
+      topping_ids: z.array(z.string().uuid()).max(50).optional(),
     }),
-  ),
+  ).min(1).max(100),
 });
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

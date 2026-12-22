@@ -511,10 +511,10 @@ private extension OrderDetailView {
         let minutes = (elapsed % 3600) / 60
 
         if hours > 0 {
-            return "\(hours)h \(minutes)m elapsed"
+            return "orders_elapsed_hours_format".localized(with: hours, minutes)
         }
 
-        return "\(minutes)m elapsed"
+        return "orders_elapsed_minutes_format".localized(with: minutes)
     }
 
     func formatTime(_ dateString: String) -> String {

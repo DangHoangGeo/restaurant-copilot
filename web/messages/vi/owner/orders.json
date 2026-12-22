@@ -195,7 +195,7 @@
     "outcome_ahead": "{count} món đã được màn hình khác chuyển tiếp trước đó nên giữ nguyên.",
     "outcome_partial": "Đã cập nhật {done}/{total} món. Còn cần xử lý:",
     "outcome_unconfirmed": "Đã gửi nhưng chưa xác nhận được. Cập nhật lại trước khi bấm lần nữa.",
-    "outcome_not_sent": "Chưa gửi: không làm mới được danh sách trước khi gửi. Chưa có gì thay đổi.",
+    "outcome_not_sent": "Chưa gửi được. Chưa có gì thay đổi. Hãy làm mới rồi bấm lại.",
     "outcome_gone": "Đơn này không còn mở. Đang hiển thị hàng đợi hiện tại.",
     "remaining_line": "{dish} — {state}",
     "details": "Chi tiết",

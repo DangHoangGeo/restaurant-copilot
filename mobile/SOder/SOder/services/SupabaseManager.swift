@@ -25,7 +25,10 @@ class SupabaseManager: ObservableObject {
     @Published var isAuthenticated = false
     @Published var needsBranchSelection = false
     @Published var userRole: String?
+    /// Whether the sign-in saved on this device has been checked yet.
+    @Published private(set) var launchState: LaunchState = .checking
 
+    enum LaunchState { case checking, offline, done }
     
     // MARK: - In-Memory Cache
     private struct CacheItem<T> {
@@ -102,21 +105,21 @@ class SupabaseManager: ObservableObject {
     
     // MARK: - Authentication
     @MainActor
-    func signIn(branchCode: String, email: String, password: String) async throws {
+    func signIn(branchCode: String? = nil, email: String, password: String) async throws {
         let response = try await client.auth.signIn(email: email, password: password)
         currentUser = response.user
 
         let token = response.accessToken
         guard !token.isEmpty else {
             await handleAuthFailure()
-            throw AuthError.tokenError
+            throw BranchAccessError.tokenError
         }
 
         await parseJWTAndSetClaims(token: token)
 
         guard isAuthenticated else {
             await handleAuthFailure()
-            throw AuthError.tokenError
+            throw BranchAccessError.tokenError
         }
 
         do {
@@ -127,46 +130,48 @@ class SupabaseManager: ObservableObject {
         }
     }
     
+    /// Leaves the signed-in screens at once, whatever the connection is like.
+    ///
+    /// The library removes the saved session first and only then tells the server,
+    /// which can hang for a minute on poor Wi-Fi. That call finishes on its own, and
+    /// is dropped after five seconds so it cannot end a sign-in that comes later.
     @MainActor
-    func signOut() async throws {
-        try await client.auth.signOut()
-        applyActiveRestaurantContext(nil)
-        currentUser = nil
-        currentRestaurant = nil
-        accessibleBranches = []
-        isAuthenticated = false
-        needsBranchSelection = false
-        userRole = nil
-        clearCache()
-        clearSavedBranchId()
+    func signOut() async {
+        let auth = client.auth
+        let serverCall = Task { try? await auth.signOut() }
+        Task {
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            serverCall.cancel()
+        }
+        for _ in 0..<100 where auth.currentSession != nil {
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+        handleAuthFailure()
+        launchState = .done
     }
-    
+
+    /// Restores the sign-in saved on this device. A lost connection keeps it,
+    /// so staff can try again instead of typing their password.
     @MainActor
-    private func checkAuthStatus() async {
+    func checkAuthStatus() async {
+        guard client.auth.currentSession != nil else {
+            handleAuthFailure()
+            launchState = .done
+            return
+        }
+
         do {
             let session = try await client.auth.session
             currentUser = session.user
-
-            let token = session.accessToken
-            guard !token.isEmpty else {
-                await handleAuthFailure()
-                return
-            }
-
-            await parseJWTAndSetClaims(token: token)
-
-            guard isAuthenticated else {
-                await handleAuthFailure()
-                return
-            }
-
-            do {
-                try await loadBranchesAndSelectDefault(branchCode: nil)
-            } catch {
-                await handleAuthFailure()
-            }
+            await parseJWTAndSetClaims(token: session.accessToken)
+            guard isAuthenticated else { throw BranchAccessError.tokenError }
+            try await loadBranchesAndSelectDefault(branchCode: nil)
+            launchState = .done
+        } catch where SignInProblem.isConnectionProblem(error) {
+            launchState = .offline
         } catch {
-            await handleAuthFailure()
+            handleAuthFailure()
+            launchState = .done
         }
     }
 
@@ -205,14 +210,14 @@ class SupabaseManager: ObservableObject {
     /// If branchCode is nil, restores the last used branch or prompts for selection.
     @MainActor
     private func loadBranchesAndSelectDefault(branchCode: String?) async throws {
-        guard isAuthenticated else { throw AuthError.noRestaurantAssociated }
+        guard isAuthenticated else { throw BranchAccessError.noRestaurantAssociated }
 
         let branches: [Restaurant] = try await fetchAccessibleBranches()
         self.accessibleBranches = branches
 
         guard !branches.isEmpty else {
             self.currentRestaurant = nil
-            throw AuthError.noRestaurantAssociated
+            throw BranchAccessError.noRestaurantAssociated
         }
 
         let selection = Self.resolveBranchSelection(
@@ -272,7 +277,6 @@ class SupabaseManager: ObservableObject {
     // Helper function to consolidate auth failure cleanup
     @MainActor
     private func handleAuthFailure() {
-        print("Handling authentication failure: Clearing sensitive data.")
         applyActiveRestaurantContext(nil)
         currentUser = nil
         currentRestaurant = nil
@@ -594,7 +598,7 @@ class SupabaseManager: ObservableObject {
     /// - Throws: Error if fetch fails or user is not authenticated
     func fetchTables() async throws -> [Table] {
         guard let restaurantId = currentRestaurantId else {
-            throw AuthError.noRestaurantAssociated
+            throw BranchAccessError.noRestaurantAssociated
         }
 
         do {
@@ -759,28 +763,14 @@ private struct AccessibleBranchRecord: Codable {
     }
 }
 
-enum AuthError: LocalizedError {
+enum BranchAccessError: LocalizedError {
     case noRestaurantAssociated
     case tokenError
-    case missingRestaurantClaim
-    case invalidCredentials
-    case networkError
-    case unknownError
 
     var errorDescription: String? {
         switch self {
-        case .noRestaurantAssociated:
-            return "No branch associated with this user."
-        case .tokenError:
-            return "Invalid or missing authentication token."
-        case .missingRestaurantClaim:
-            return "Token is missing required branch information."
-        case .invalidCredentials:
-            return "Invalid email or password."
-        case .networkError:
-            return "A network error occurred. Please check your connection and try again."
-        case .unknownError:
-            return "An unknown authentication error occurred."
+        case .noRestaurantAssociated: return "auth_error_no_branch".localized
+        case .tokenError: return "auth_error_unknown".localized
         }
     }
 }

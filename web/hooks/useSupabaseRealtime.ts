@@ -55,8 +55,6 @@ export function useSupabaseRealtime({
           ...(filter && { filter })
         },
         (payload) => {
-          console.log('Realtime update received:', payload);
-          
           switch (payload.eventType) {
             case 'INSERT':
               onInsert?.(payload);
@@ -73,7 +71,6 @@ export function useSupabaseRealtime({
 
       // Subscribe and handle connection status
       subscription.subscribe((status) => {
-        console.log('Realtime subscription status:', status);
         if (status === 'SUBSCRIBED') {
           setIsConnected(true);
           setError(null);
@@ -88,7 +85,6 @@ export function useSupabaseRealtime({
 
       channelRef.current = channel;
     } catch (err) {
-      console.error('Error setting up realtime subscription:', err);
       setError(err instanceof Error ? err.message : 'Unknown error');
       setIsConnected(false);
     }

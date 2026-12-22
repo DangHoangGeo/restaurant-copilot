@@ -1,201 +1,142 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { Eye, EyeOff, Lock, CheckCircle, AlertCircle } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
+import { useId, useState, type ChangeEvent, type ComponentProps } from "react";
+import { Eye, EyeOff, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
+import styles from "./auth.module.css";
 
-interface PasswordInputProps extends Omit<React.ComponentProps<"input">, "type"> {
+interface PasswordInputProps extends Omit<ComponentProps<"input">, "type"> {
   label?: string;
+  error?: string;
   showStrengthIndicator?: boolean;
   showRequirements?: boolean;
   confirmPassword?: string;
   onPasswordChange?: (password: string) => void;
 }
 
-interface PasswordStrength {
-  score: number;
-  label: string;
-  color: string;
-  bgColor: string;
+// The same rules as `signupSchema`; nothing optional is listed as required.
+const RULES = [
+  { key: "minLength", met: (value: string) => value.length >= 8 },
+  { key: "uppercase", met: (value: string) => /[A-Z]/.test(value) },
+  { key: "lowercase", met: (value: string) => /[a-z]/.test(value) },
+  { key: "number", met: (value: string) => /[0-9]/.test(value) },
+] as const;
+
+const STRENGTH = ["weak", "weak", "medium", "strong", "veryStrong"] as const;
+
+function strengthOf(password: string): (typeof STRENGTH)[number] {
+  const score =
+    RULES.filter((rule) => rule.met(password)).length +
+    (/[^A-Za-z0-9]/.test(password) ? 1 : 0);
+  return STRENGTH[Math.max(score, 1) - 1];
 }
 
 export function PasswordInput({
   label,
+  error,
   showStrengthIndicator = true,
   showRequirements = true,
   confirmPassword,
   onPasswordChange,
   className,
-  value = "",
+  value,
   onChange,
+  id,
   ...props
 }: PasswordInputProps) {
-  const [showPassword, setShowPassword] = useState(false);
   const t = useTranslations("auth");
-  
-  const password = String(value);
+  const generated = useId();
+  const fieldId = id ?? generated;
+  const [visible, setVisible] = useState(false);
+  // A form library may register the field without passing its value back. The
+  // browser then keeps the text, and this copy only feeds the hints.
+  const [typed, setTyped] = useState("");
+  const password = String(value ?? typed);
+  const compared =
+    confirmPassword !== undefined && password !== "" && confirmPassword !== "";
+  const matches = password === confirmPassword;
 
-  const passwordStrength = useMemo((): PasswordStrength => {
-    let score = 0;
-    if (password.length >= 8) score++;
-    if (/[A-Z]/.test(password)) score++;
-    if (/[a-z]/.test(password)) score++;
-    if (/[0-9]/.test(password)) score++;
-    if (/[^A-Za-z0-9]/.test(password)) score++;
-
-    const strengthLabels = ["veryWeak", "weak", "medium", "strong", "veryStrong"];
-    const strengthColors = ["text-red-600", "text-orange-600", "text-yellow-600", "text-blue-600", "text-green-600"];
-    const strengthBgColors = ["bg-red-500", "bg-orange-500", "bg-yellow-500", "bg-blue-500", "bg-green-500"];
-
-    return {
-      score,
-      label: strengthLabels[score - 1] || "veryWeak",
-      color: strengthColors[score - 1] || "text-red-600",
-      bgColor: strengthBgColors[score - 1] || "bg-red-500"
-    };
-  }, [password]);
-
-  const requirements = useMemo(() => [
-    { 
-      key: "minLength", 
-      test: password.length >= 8, 
-      text: t("password.minLength") || "At least 8 characters long"
-    },
-    { 
-      key: "uppercase", 
-      test: /[A-Z]/.test(password), 
-      text: t("password.uppercase") || "Contains uppercase letter"
-    },
-    { 
-      key: "lowercase", 
-      test: /[a-z]/.test(password), 
-      text: t("password.lowercase") || "Contains lowercase letter"
-    },
-    { 
-      key: "number", 
-      test: /[0-9]/.test(password), 
-      text: t("password.number") || "Contains number"
-    },
-    { 
-      key: "special", 
-      test: /[^A-Za-z0-9]/.test(password), 
-      text: t("password.special") || "Contains special character"
-    }
-  ], [password, t]);
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newValue = e.target.value;
-    onChange?.(e);
-    onPasswordChange?.(newValue);
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setTyped(event.target.value);
+    onChange?.(event);
+    onPasswordChange?.(event.target.value);
   };
 
-  const isPasswordMatch = confirmPassword !== undefined && password && confirmPassword && password === confirmPassword;
-  const isPasswordMismatch = confirmPassword !== undefined && password && confirmPassword && password !== confirmPassword;
-
   return (
-    <div className="space-y-3">
-      {label && (
-        <Label htmlFor={props.id} className="text-sm font-medium text-slate-700 dark:text-slate-300">
-          {label}
-        </Label>
-      )}
-      
-      <div className="relative">
-        <Input
+    <div className={cn(styles.theme, styles.field)}>
+      {label && <label htmlFor={fieldId}>{label}</label>}
+      <div className={styles.control}>
+        <input
           {...props}
-          type={showPassword ? "text" : "password"}
-          value={value}
+          id={fieldId}
+          type={visible ? "text" : "password"}
+          {...(value === undefined ? {} : { value })}
           onChange={handleChange}
+          autoCapitalize="none"
+          spellCheck={false}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={`${fieldId}-error ${fieldId}-rules`}
           className={cn(
-            "pl-10 pr-10",
-            "border-slate-300 dark:border-slate-600",
-            "focus:border-blue-500 dark:focus:border-blue-400",
-            "focus:ring-blue-500/20 dark:focus:ring-blue-400/20",
-            className
+            styles.input,
+            styles.withLeft,
+            styles.withRight,
+            className,
           )}
         />
-        
-        <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
-        
+        <span className={styles.left} aria-hidden="true">
+          <Lock className="h-4 w-4" />
+        </span>
         <button
           type="button"
-          onClick={() => setShowPassword(!showPassword)}
-          className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+          onClick={() => setVisible((shown) => !shown)}
+          className={styles.reveal}
+          aria-label={t(visible ? "password.hide" : "password.show")}
+          aria-pressed={visible}
         >
-          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          {visible ? (
+            <EyeOff className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Eye className="h-4 w-4" aria-hidden="true" />
+          )}
         </button>
       </div>
-
-      {/* Password Match Indicator */}
-      {confirmPassword !== undefined && password && confirmPassword && (
-        <div className="flex items-center text-xs">
-          {isPasswordMatch ? (
-            <div className="flex items-center text-green-600 dark:text-green-400">
-              <CheckCircle className="w-3 h-3 mr-1" />
-              {t("password.passwordMatch") || "Passwords match!"}
-            </div>
-          ) : isPasswordMismatch ? (
-            <div className="flex items-center text-red-600 dark:text-red-400">
-              <AlertCircle className="w-3 h-3 mr-1" />
-              {t("password.passwordMismatch") || "Passwords do not match"}
-            </div>
-          ) : null}
-        </div>
+      {error && (
+        <p id={`${fieldId}-error`} className={styles.fieldError} role="alert">
+          {error}
+        </p>
       )}
-
-      {/* Password Strength Indicator */}
+      {compared && !error && (
+        <p
+          className={matches ? styles.fieldOk : styles.fieldError}
+          role="status"
+        >
+          {t(matches ? "password.passwordMatch" : "password.passwordMismatch")}
+        </p>
+      )}
       {showStrengthIndicator && password && (
-        <div className="space-y-2">
-          <div className="flex space-x-1">
-            {[1, 2, 3, 4, 5].map((level) => (
-              <div
-                key={level}
-                className={cn(
-                  "h-1.5 flex-1 rounded-full transition-all duration-300",
-                  level <= passwordStrength.score 
-                    ? passwordStrength.bgColor 
-                    : "bg-slate-200 dark:bg-slate-600"
-                )}
-              />
-            ))}
-          </div>
-          <p className={cn("text-xs font-medium", passwordStrength.color)}>
-            {t("password.passwordStrength") || "Password Strength: "}
-            {t(`password.strength.${passwordStrength.label}`) || passwordStrength.label}
-          </p>
-        </div>
+        <p className={styles.hint}>
+          {t("password.passwordStrength")}
+          <strong>{t(`password.strength.${strengthOf(password)}`)}</strong>
+        </p>
       )}
-
-      {/* Password Requirements */}
-      {showRequirements && password && (
-        <div className="bg-slate-50 dark:bg-slate-800/50 rounded-lg p-3 space-y-2">
-          <h4 className="text-sm font-medium text-slate-700 dark:text-slate-300">
-            {t("password.requirements") || "Password Requirements:"}
-          </h4>
-          <ul className="space-y-1.5">
-            {requirements.map((requirement) => (
-              <li key={requirement.key} className="flex items-center text-xs">
-                <div 
-                  className={cn(
-                    "w-2 h-2 rounded-full mr-2 transition-colors duration-200",
-                    requirement.test ? "bg-green-500" : "bg-slate-300 dark:bg-slate-600"
-                  )} 
-                />
-                <span className={cn(
-                  "transition-colors duration-200",
-                  requirement.test 
-                    ? "text-green-700 dark:text-green-400" 
-                    : "text-slate-600 dark:text-slate-400"
-                )}>
-                  {requirement.text}
-                </span>
+      {showRequirements && (
+        <ul
+          id={`${fieldId}-rules`}
+          className={styles.rules}
+          aria-label={t("password.requirements")}
+        >
+          {RULES.map((rule) => {
+            const met = rule.met(password);
+            return (
+              <li key={rule.key} data-met={met}>
+                <span aria-hidden="true">{met ? "✓" : "·"}</span>
+                {t(`password.${rule.key}`)}
+                {met && <span className="sr-only">{t("password.met")}</span>}
               </li>
-            ))}
-          </ul>
-        </div>
+            );
+          })}
+        </ul>
       )}
     </div>
   );

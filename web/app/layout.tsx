@@ -1,16 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { ThemeProvider } from "next-themes";
-import { NextIntlClientProvider, hasLocale } from "next-intl";
-import { notFound } from "next/navigation";
-import { routing } from "@/i18n/routing";
+import { AppTheme } from "@/components/common/AppTheme";
+import { getLocale } from "next-intl/server";
 import { Analytics } from "@vercel/analytics/next";
-
-const fontMap: Record<string, string> = {
-  en: 'Lora, Georgia, "Times New Roman", serif',
-  vi: 'Lora, Georgia, "Times New Roman", serif',
-  ja: '"Klee One", "Hiragino Mincho ProN", "Yu Mincho", serif',
-};
 
 export const metadata: Metadata = {
   title: "coorder ai | your AI assistant for restaurant management",
@@ -53,40 +45,25 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: "cover",
 };
 
 export default async function RootLayout({
   children,
-  params,
 }: {
   children: React.ReactNode;
-  params: Promise<{ locale: string }>;
 }) {
-  const resolvedParams = await params;
-  const locale = resolvedParams.locale || routing.defaultLocale || "en";
-
-  // Validate that the incoming locale is supported
-  if (!hasLocale(routing.locales, locale)) {
-    notFound();
-  }
-
-  const fontFamily = fontMap[locale] ?? fontMap.en;
+  // This layout sits above `[locale]`, so its params never hold the locale.
+  // `getLocale` reads the one the i18n middleware resolved from the path.
+  const locale = await getLocale();
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      <body
-        style={{ fontFamily }}
-        className="antialiased bg-background"
-      >
-        <NextIntlClientProvider locale={locale}>
-          <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-            {children}
-            <Analytics />
-          </ThemeProvider>
-        </NextIntlClientProvider>
+      <body className="antialiased bg-background">
+        <AppTheme>
+          {children}
+          <Analytics />
+        </AppTheme>
       </body>
     </html>
   );

@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { getUserFromRequest } from '@/lib/server/getUserFromRequest';
 import { supabaseReadAdmin } from '@/lib/supabase/read-client';
@@ -52,6 +53,11 @@ export interface AggregateDashboardData {
 }
 
 export async function GET() {
+  // `revalidate` makes the build try this route once. Asking for the request
+  // here, outside the try block, tells Next to skip it. Inside, the signal was
+  // caught and written to the live log table as an error on every build.
+  await cookies();
+
   const requestId = randomUUID();
   let user: Awaited<ReturnType<typeof getUserFromRequest>> | null = null;
   

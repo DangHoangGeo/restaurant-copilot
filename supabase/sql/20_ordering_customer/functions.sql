@@ -37,6 +37,7 @@ DECLARE
   v_topping_ids uuid[];
   v_base_price numeric(12,2);
   v_toppings_total numeric(12,2);
+  v_topping_count integer;
   v_unit_price numeric(12,2);
   v_order_total numeric(12,2) := 0;
 BEGIN
@@ -124,15 +125,17 @@ BEGIN
       END IF;
     END IF;
 
-    SELECT COALESCE(SUM(t.price), 0)
-    INTO v_toppings_total
+    -- Charge only the chosen toppings, and refuse one this dish does not offer.
+    SELECT COALESCE(SUM(t.price), 0), COUNT(*)
+    INTO v_toppings_total, v_topping_count
     FROM toppings t
     WHERE t.restaurant_id = p_restaurant_id
       AND t.menu_item_id = v_menu_item_id
-      AND (
-        cardinality(v_topping_ids) = 0
-        OR t.id = ANY (v_topping_ids)
-      );
+      AND t.id = ANY (v_topping_ids);
+
+    IF v_topping_count <> cardinality(v_topping_ids) THEN
+      RAISE EXCEPTION 'a chosen topping is invalid for menu item %', v_menu_item_id;
+    END IF;
 
     v_unit_price := COALESCE(v_base_price, 0) + COALESCE(v_toppings_total, 0);
     v_order_total := v_order_total + (v_unit_price * v_quantity);

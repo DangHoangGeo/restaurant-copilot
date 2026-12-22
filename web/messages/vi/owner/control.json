@@ -50,8 +50,6 @@
   "preferences": {
     "label": "Tùy chọn",
     "navigationLabel": "Điều hướng control",
-    "darkMode": "Chế độ tối",
-    "lightMode": "Chế độ sáng",
     "languageSelected": "Đang chọn {language}"
   },
   "overview": {

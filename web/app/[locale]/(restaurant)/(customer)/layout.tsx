@@ -1,5 +1,5 @@
-import { NextIntlClientProvider } from 'next-intl';
-import { getMessages, getTranslations } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { ScopedMessages } from '@/components/common/ScopedMessages';
 import { headers } from 'next/headers';
 import { CustomerLayout } from '@/components/features/customer/layout/CustomerLayout';
 import { Providers } from '@/app/providers';
@@ -21,9 +21,8 @@ export async function generateMetadata() {
 }
 
 export default async function CustomerLayoutWrapper({ children, params }: LayoutProps) {
-  const [{ locale }, messages, headersList] = await Promise.all([
+  const [{ locale }, headersList] = await Promise.all([
     params,
-    getMessages(),
     headers(),
   ]);
 
@@ -36,7 +35,7 @@ export default async function CustomerLayoutWrapper({ children, params }: Layout
     : null;
 
   return (
-    <NextIntlClientProvider locale={locale} messages={messages}>
+    <ScopedMessages scope="customer">
       <Providers>
         <ErrorBoundary>
           <CustomerLayout locale={locale} initialSettings={initialSettings}>
@@ -44,6 +43,6 @@ export default async function CustomerLayoutWrapper({ children, params }: Layout
           </CustomerLayout>
         </ErrorBoundary>
       </Providers>
-    </NextIntlClientProvider>
+    </ScopedMessages>
   );
 }

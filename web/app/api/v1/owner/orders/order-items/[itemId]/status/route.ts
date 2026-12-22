@@ -1,79 +1,40 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { getUserFromRequest } from "@/lib/server/getUserFromRequest";
 import { z } from "zod";
+import { requireStaffOrderAccess } from "@/lib/server/orders/staff-access";
+import { LINE_SOURCES, LINE_TARGETS, moveOrderLines } from "@/lib/server/orders/line-status";
 
+// `expected` is the step the screen showed. Web builds released before it
+// omit it; they can still only move a dish forward.
 const updateStatusSchema = z.object({
-  status: z.enum(["ordered", "preparing", "ready", "served"]),
+  status: z.enum(LINE_TARGETS),
+  expected: z.enum(LINE_SOURCES).optional(),
 });
 
+const failure = (error: string, status: number) => NextResponse.json({ success: false, error }, { status });
+
+/** Moves one dish. The queue screen uses `orders/queue/lines` instead. */
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: Promise<{ itemId: string }> }
-) {
+  { params }: { params: Promise<{ itemId: string }> },
+): Promise<Response> {
+  const access = await requireStaffOrderAccess(req, "order_items", "UPDATE", "order-item-status");
+  if (access.denied === "unauthorized") return failure("Unauthorized", 401);
+  if (access.denied === "forbidden") return failure("Forbidden", 403);
+  if (access.denied) return access.denied;
+
+  const itemId = z.string().uuid().safeParse((await params).itemId);
+  const parsed = updateStatusSchema.safeParse(await req.json().catch(() => null));
+  if (!itemId.success || !parsed.success) return failure("Invalid status", 400);
+
   try {
-    const user = await getUserFromRequest();
-    if (!user || !user.restaurantId) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
-
-    const { itemId } = await params;
-    const body = await req.json();
-    const validatedData = updateStatusSchema.safeParse(body);
-
-    if (!validatedData.success) {
-      return NextResponse.json(
-        { success: false, error: "Invalid status" },
-        { status: 400 }
-      );
-    }
-
-    const { status } = validatedData.data;
-
-    // Verify the order item belongs to the user's restaurant
-    const { data: orderItem, error: fetchError } = await supabaseAdmin
-      .from("order_items")
-      .select(
-        `id, orders!inner(restaurant_id)`
-      )
-      .eq("id", itemId)
-      .single();
-
-    console.log("Fetched order item:", orderItem);
-    const restaurantId = Array.isArray(orderItem?.orders)
-      ? (orderItem?.orders as { restaurant_id: string }[])[0]?.restaurant_id
-      : (orderItem?.orders as { restaurant_id: string } | undefined)?.restaurant_id;
-
-    if (fetchError || !orderItem || restaurantId !== user.restaurantId) {
-      return NextResponse.json(
-        { success: false, error: "Order item not found" },
-        { status: 404 }
-      );
-    }
-
-    // Update the order item status
-    const { error: updateError } = await supabaseAdmin
-      .from("order_items")
-      .update({ status })
-      .eq("id", itemId);
-
-    if (updateError) {
-      console.error("Error updating order item status:", updateError);
-      return NextResponse.json(
-        { success: false, error: "Failed to update status" },
-        { status: 500 }
-      );
-    }
-
+    const moved = await moveOrderLines(access.actor.restaurantId, parsed.data.status, [
+      { id: itemId.data, from: parsed.data.expected },
+    ]);
+    // Unknown, closed, in another branch or already moved: nothing was written.
+    if (moved.length === 0) return failure("Order item changed", 409);
     return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error("Error in order item status update:", error);
-    return NextResponse.json(
-      { success: false, error: "Internal server error" },
-      { status: 500 }
-    );
+  } catch {
+    console.error("Order item status update failed", { code: "unavailable" });
+    return failure("Failed to update status", 503);
   }
 }

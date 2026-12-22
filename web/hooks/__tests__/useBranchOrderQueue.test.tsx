@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { BranchOrderQueue } from "@/shared/types/order-queue";
-import { isStale, queueEndpoint, useBranchOrderQueue } from "../useBranchOrderQueue";
+import { useSupabaseRealtime } from "@/hooks/useSupabaseRealtime";
+import { isStale, QUEUE_NUDGE_MS, queueEndpoint, useBranchOrderQueue } from "../useBranchOrderQueue";
 import { line, order, queue } from "@/lib/utils/__fixtures__/order-queue";
 
 jest.mock("@/hooks/useSupabaseRealtime", () => ({ useSupabaseRealtime: jest.fn() }));
@@ -124,5 +125,38 @@ describe("useBranchOrderQueue", () => {
     expect(result.current.switchedFrom).toBe("Ueno");
     expect(result.current.unseen.size).toBe(0);
     expect(result.current.queue?.open[0].id).toBe("k1");
+  });
+
+  it("reads once per burst of changes and never lets a steady rush postpone it", async () => {
+    const { result } = renderHook(() => useBranchOrderQueue({ branchId: "ueno", serviceDate: null, locale: "vi" }));
+    await waitFor(() => expect(pendingReplies).toHaveLength(1));
+    await act(async () => respond(ok(ueno())));
+    expect(result.current.state).toBe("ready");
+    const nudge = () => jest.mocked(useSupabaseRealtime).mock.calls.at(-1)![0].onInsert!({});
+
+    jest.useFakeTimers();
+    try {
+      for (let step = 0; step < 5; step += 1) {
+        await act(async () => {
+          nudge();
+          await jest.advanceTimersByTimeAsync(QUEUE_NUDGE_MS / 4);
+        });
+      }
+      // The first change is read although later ones kept arriving.
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      // Changes during that read wait for it instead of aborting it.
+      await act(async () => {
+        nudge();
+        await jest.advanceTimersByTimeAsync(QUEUE_NUDGE_MS * 3);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      await act(async () => {
+        respond(ok(ueno()));
+        await jest.advanceTimersByTimeAsync(0);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

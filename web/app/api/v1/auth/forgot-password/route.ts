@@ -1,3 +1,4 @@
+import { defaultLocale, locales } from "@/i18n/locales";
 import { NextRequest, NextResponse } from "next/server";
 import { logEvent } from "@/lib/logger";
 import { verifyRecaptchaToken } from "@/lib/utils/captcha";
@@ -16,7 +17,7 @@ export async function POST(req: NextRequest) {
       return protectionError;
     }
 
-    const { email, captchaToken } = await req.json();
+    const { email, captchaToken, locale } = await req.json();
     const captchaValid =
       typeof captchaToken === "string" && captchaToken.length > 0
         ? await verifyRecaptchaToken(captchaToken)
@@ -34,7 +35,10 @@ export async function POST(req: NextRequest) {
     const redirectBase =
       process.env.NEXT_PUBLIC_APP_URL ||
       req.nextUrl.origin;
-    const redirectTo = `${redirectBase}/auth/callback?type=recovery`;
+    const language = locales.find((known) => known === locale) ?? defaultLocale;
+    // This address must be on the auth server's redirect allow list, or the
+    // link opens the site's home page instead.
+    const redirectTo = `${redirectBase}/${language}/account/update-password`;
 
     await supabase.auth.resetPasswordForEmail(email, { redirectTo });
 

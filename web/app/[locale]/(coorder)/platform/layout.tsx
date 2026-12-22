@@ -3,6 +3,7 @@
 
 import { redirect } from "next/navigation";
 import { isPlatformAdmin } from "@/lib/platform-admin";
+import { ScopedMessages } from "@/components/common/ScopedMessages";
 import PlatformNav from "@/components/platform/platform-nav";
 import PlatformHeader from "@/components/platform/platform-header";
 
@@ -24,19 +25,21 @@ export default async function PlatformLayout({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <PlatformHeader locale={locale} />
+    <ScopedMessages scope="platform">
+      <div className="min-h-screen bg-gray-50">
+        {/* Header */}
+        <PlatformHeader locale={locale} />
 
-      <div className="flex">
-        {/* Left Navigation */}
-        <PlatformNav locale={locale} />
+        <div className="flex">
+          {/* Left Navigation */}
+          <PlatformNav locale={locale} />
 
-        {/* Main Content */}
-        <main className="flex-1 p-8">
-          <div className="max-w-7xl mx-auto">{children}</div>
-        </main>
+          {/* Main Content */}
+          <main className="flex-1 p-8">
+            <div className="max-w-7xl mx-auto">{children}</div>
+          </main>
+        </div>
       </div>
-    </div>
+    </ScopedMessages>
   );
 }

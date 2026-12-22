@@ -1,25 +1,33 @@
 {
-  "title": "Owner setup",
-  "heroTitle": "Build the company first, then let branches inherit it.",
-  "companyHost": "Company host",
-  "stepNumber": "Step {number}",
-  "retry": "Retry",
+  "title": "Set up your restaurant",
+  "optional": "(optional)",
+  "progress": "Step {number} of 4",
+  "denied": "This account can't set up the restaurant. Ask the owner to sign in and finish setup.",
+  "staffWaiting": {
+    "title": "Your restaurant is being set up",
+    "body": "The owner needs to finish the first setup before you can take orders here. Ask the owner if you need to start now.",
+    "check": "Check again"
+  },
   "steps": {
     "company": {
       "label": "Company",
-      "hint": "Brand foundation"
+      "title": "Your company",
+      "hint": "Shared by every branch. You can change it later under Company."
     },
     "brand": {
-      "label": "AI brand",
-      "hint": "Choose a direction"
+      "label": "Guest page",
+      "title": "What guests will see",
+      "hint": "Pick categories and a colour. Everything on this step can wait."
     },
     "branch": {
-      "label": "First branch",
-      "hint": "Starter setup"
+      "label": "Branch",
+      "title": "Your first branch",
+      "hint": "Where guests eat and staff take orders."
     },
     "review": {
-      "label": "Finish",
-      "hint": "Save and continue"
+      "label": "Review",
+      "title": "Check, then finish",
+      "hint": "When you finish, your guest page uses these details."
     }
   },
   "countries": {
@@ -27,97 +35,111 @@
     "VN": "Vietnam",
     "SG": "Singapore"
   },
+  "currencies": {
+    "JPY": "Japanese yen (¥)",
+    "VND": "Vietnamese dong (₫)",
+    "SGD": "Singapore dollar (S$)",
+    "USD": "US dollar (US$)"
+  },
   "timezones": {
     "tokyo": "Tokyo",
     "hoChiMinh": "Ho Chi Minh City",
     "singapore": "Singapore"
   },
   "company": {
-    "title": "Start with the company profile",
-    "name": "Company name",
-    "namePlaceholder": "Sakura Dining Group",
+    "name": "Company or brand name",
     "country": "Country",
-    "timezone": "Timezone",
+    "timezone": "Time zone",
     "currency": "Currency",
+    "region": "Region and currency",
     "address": "Company address",
-    "addressPlaceholder": "2-1 Dogenzaka, Shibuya-ku, Tokyo",
-    "phone": "Contact phone",
-    "email": "Contact email",
-    "emailPlaceholder": "contact@yourcompany.com",
-    "story": "What makes your food or service unique?",
-    "storyPlaceholder": "Tell us what guests come back for, how your food feels, your signature service style, and what should stay consistent across branches.",
-    "next": "Next",
-    "nextTitle": "AI brand suggestions",
-    "nextLogo": "Generated logo directions",
-    "nextColors": "Brand colors with rationale",
-    "nextCategories": "Menu categories from your story"
+    "addressHint": "We fill the branch address, phone and email from here when they are empty.",
+    "phone": "Phone",
+    "email": "Email",
+    "contact": "Contact",
+    "publicAddress": "Web address: {address}"
   },
   "brand": {
-    "title": "Pick a generated brand direction",
-    "regenerate": "Regenerate",
-    "regenerateConfirm": "Regenerate and replace the current suggestions?",
-    "cancel": "Cancel",
-    "option": "Option {number}",
-    "logoPreviewAlt": "{name} logo preview",
-    "customerPage": "Customer page",
-    "customerPreview": "Menu and homepage preview",
-    "order": "Order",
-    "categoriesTitle": "Shared food categories from your context",
-    "selectedBrand": "Selected brand",
-    "chooseDirection": "Choose a direction",
-    "selectedLogoAlt": "Selected brand logo",
-    "colorLabel": "Primary brand color",
-    "colorHelp": "Customer pages use this as a seed color. CoOrder derives a professional homepage, menu, button, and subdomain theme from it so public pages stay readable.",
-    "replaceLogo": "Replace logo",
+    "categories": "Menu categories",
+    "categoriesHint": "Choose what you serve. You add dishes later in Menu.",
+    "addCategoryLabel": "Another category name",
+    "addCategory": "Add",
+    "untranslated": "Categories you typed are in one language for now. Guests reading another language see the same name until you translate it in Menu.",
+    "color": "Main colour",
+    "colorChoice": "Colour {number}",
+    "ownColor": "Your own",
+    "logo": "Logo",
     "uploadLogo": "Upload logo",
-    "removeLogo": "Remove",
-    "categoriesSelected": "{count, plural, one {# shared category} other {# shared categories}} selected for the company menu foundation."
+    "replaceLogo": "Change logo",
+    "removeLogo": "Remove logo",
+    "uploading": "Uploading",
+    "preview": "Guest page preview",
+    "order": "See menu"
+  },
+  "text": {
+    "title": "Words about your restaurant",
+    "hint": "Optional. Write your own, or ask AI for a draft.",
+    "language": "Language of these words",
+    "hero_title": "Headline",
+    "hero_subtitle": "Line under the headline",
+    "owner_story": "Your story",
+    "description": "Short company description",
+    "englishHeadline": "English headline",
+    "headlineFallback": "If empty, we use the branch name."
+  },
+  "ai": {
+    "title": "Ask AI for a draft",
+    "explain": "First write a few lines in “Your story”. We send the story, name and address to Google Gemini to write a draft. Nothing changes until you choose to use it.",
+    "ask": "Write a draft",
+    "again": "Write again",
+    "working": "Writing, this can take a minute",
+    "failed": "AI couldn't write a draft. You can write your own or skip this.",
+    "drafts": "AI draft. Read it before you use it. Suggested categories are now among the choices above.",
+    "look": "Look {number}",
+    "use": "Use the {language} words",
+    "dismiss": "Discard draft"
   },
   "branch": {
-    "title": "Set up the starter branch",
-    "loading": "Loading starter branch",
-    "retry": "Retry starter branch",
+    "loading": "Loading your branch",
+    "loadFailed": "We couldn't load your branch. What you entered is still here.",
+    "retry": "Load again",
     "name": "Branch name",
-    "namePlaceholder": "Shibuya flagship",
+    "nameHint": "The name guests know, such as Pho Hanoi Shibuya.",
     "code": "Branch code",
-    "codePlaceholder": "shibuya",
-    "language": "Branch language",
-    "address": "Branch address",
-    "phone": "Branch phone",
-    "email": "Branch email",
-    "emailPlaceholder": "shibuya@yourcompany.com",
-    "hours": "Opening hours",
-    "inheritsEyebrow": "Branch inherits",
-    "inheritsTitle": "Company menu foundation",
-    "inheritsBody": "The branch starts from these shared categories.",
-    "publicHours": "Current public hours"
+    "codeHint": "Letters, numbers and hyphens. A short code that tells branches apart.",
+    "language": "Main branch language",
+    "address": "Address",
+    "phone": "Phone",
+    "email": "Email",
+    "contact": "Contact",
+    "tax": "Tax rate for reports",
+    "taxHint": "Ask your accountant if unsure. Check the tax on a test bill before you open.",
+    "hours": "Opening hours"
   },
   "review": {
-    "title": "Review the setup before we save it",
-    "noCompanyAddress": "No company address yet",
-    "noCompanyPhone": "No company phone yet",
-    "noCompanyEmail": "No company email yet",
-    "noBranchPhone": "No branch phone yet",
-    "noBranchEmail": "No branch email yet",
-    "selectedLogoAlt": "Selected logo",
-    "selectedDirection": "Selected direction",
-    "sharedCategories": "Shared categories",
-    "afterSetup": "After setup",
-    "afterMenu": "Add branch menu items",
-    "afterStaff": "Invite staff",
-    "afterControl": "Open founder control"
+    "change": "Change",
+    "changeSection": "Change {section}",
+    "empty": "Not added",
+    "headlineFromName": "Taken from the branch name. You can write another under Guest page.",
+    "pageWords": "Words about your restaurant",
+    "showWords": "Read all {count}",
+    "hideWords": "Hide",
+    "nothingElse": "After you finish: add dishes, create tables and QR codes, then invite staff."
+  },
+  "draft": {
+    "none": "What you enter is kept on this device.",
+    "saving": "Keeping on this device",
+    "saved": "Kept on this device at {time}. CoOrder gets it when you finish.",
+    "off": "This browser can't keep your details. Don't close the page before you finish."
   },
   "actions": {
     "back": "Back",
-    "generate": "Generate brand suggestions",
-    "toBranch": "Continue to branch",
-    "review": "Review setup",
-    "finish": "Finish setup",
-    "saving": "Saving setup"
+    "next": "Continue",
+    "finish": "Finish",
+    "saving": "Saving"
   },
   "hours": {
-    "closed": "{day} closed",
-    "open": "{day} {open}–{close}",
+    "closed": "closed",
     "days": {
       "monday": "Mon",
       "tuesday": "Tue",
@@ -129,26 +151,29 @@
     }
   },
   "messages": {
-    "loadBranchFailed": "Could not load the starter branch. Try again.",
-    "noStarterBranch": "No starter branch was found for this company.",
-    "needCompanyName": "Add your company name",
-    "needStory": "Describe what makes your food or service special",
-    "generateFailed": "Could not generate AI suggestions. Try again.",
-    "suggestionsReady": "AI brand suggestions are ready",
-    "logoFailed": "Could not upload the logo. Use a PNG, JPG, WebP or AVIF image up to 5 MB.",
-    "logoUploaded": "Logo uploaded",
-    "needSuggestions": "Generate brand suggestions first",
-    "needCategory": "Select at least one shared food category",
-    "invalidColor": "Brand color must be a hex color like #B65A2E",
-    "branchLoading": "The starter branch is still loading. Please wait a moment.",
-    "branchNotLoaded": "The starter branch was not loaded. Retry loading it before review.",
-    "needBranchName": "Add your first branch name",
-    "needBranchCode": "Add a branch code using letters, numbers or hyphens",
-    "needBranchAddress": "Add your branch address",
-    "needHomepageCopy": "AI has not prepared homepage copy yet. Try generating again.",
-    "saveFailed": "Could not save setup. Your entries are kept on this device; try again.",
-    "completed": "Setup completed",
-    "noPermission": "You do not have permission to complete owner setup.",
-    "logoUploading": "The logo is still uploading. Please wait a moment."
+    "completed": "Setup is complete",
+    "alreadyCompleted": "Setup was already complete. Check your details under Company."
+  },
+  "failures": {
+    "expired": "Your sign-in expired. What you entered is still on this device. Sign in again to continue.",
+    "signIn": "Sign in again",
+    "denied": "This account isn't allowed to finish setup. Ask the owner.",
+    "invalid": "Some details aren't valid, so nothing was saved. Check each section.",
+    "unconfirmed": "We couldn't confirm the save. Press Finish again. It won't create duplicates."
+  },
+  "problems": {
+    "name": "Enter the company name",
+    "address": "The address is too long",
+    "phone": "Use at least 7 digits, with only numbers, + and hyphens",
+    "email": "Check the email, for example name@example.com",
+    "color": "Choose a colour",
+    "logo": "The logo wasn't uploaded. Use a PNG, JPG, WebP or AVIF up to 5 MB.",
+    "category": "A category isn't valid. Remove it and type it again.",
+    "text": "Some words are too long",
+    "branchName": "Enter the branch name",
+    "branchCode": "Enter at least 2 letters or numbers",
+    "branchAddress": "Enter the address so guests can find you",
+    "tax": "Enter 0 to 100, for example 10",
+    "hours": "Check the opening hours"
   }
 }

@@ -286,7 +286,7 @@ struct OrdersView: View {
                 onClearPrintHistory: { orderManager.clearPrintHistory() },
                 onSignOut: {
                     Task {
-                        try? await supabaseManager.signOut()
+                        await supabaseManager.signOut()
                     }
                 },
                 onNewOrder: { showingNewOrderFlow = true },
@@ -607,7 +607,7 @@ struct OrdersView: View {
                     
                     Button("orders_sign_out".localized) {
                         Task {
-                            try? await supabaseManager.signOut()
+                            await supabaseManager.signOut()
                         }
                     }
                 } label: {
@@ -815,10 +815,6 @@ struct SidebarOrderRowView: View {
                     .foregroundColor(.appTextPrimary)
 
                 Spacer()
-
-                Text("OPEN")
-                    .font(.monoLabel)
-                    .foregroundColor(.appTextSecondary)
             }
         }
         .padding(Spacing.lg)
@@ -842,7 +838,7 @@ struct SidebarOrderRowView: View {
         let timeString = formattedTime(order.created_at)
         let totalString = AppCurrencyFormatter.format(order.total)
         
-        var label = "\(tableName), \(orderId), \(status), \(guestCount) guests"
+        var label = "\(tableName), \(orderId), \(status), \("orders_guest_count_format".localized(with: guestCount))"
         if let timeString {
             label += ", \(timeString)"
         }

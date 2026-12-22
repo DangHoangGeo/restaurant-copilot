@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logEvent } from "@/lib/logger";
+import { localeFromPathname } from "@/i18n/locale-from-path";
+import type { AppLocale } from "@/i18n/locales";
+import { approvalReason } from "@/lib/server/auth/approval-page";
 import {
   buildBranchDashboardUrl,
   buildRootControlUrl,
@@ -19,16 +22,14 @@ import {
   RATE_LIMIT_CONFIGS,
 } from "@/lib/server/rateLimit";
 
-function resolveLocaleFromRequest(req: NextRequest): string {
+/** The language of the page the person signed in from, when it names one. */
+function pageLocale(req: NextRequest): AppLocale | null {
   const referer = req.headers.get("referer");
-  if (!referer) return "en";
-
+  if (!referer) return null;
   try {
-    const pathname = new URL(referer).pathname;
-    const locale = pathname.split("/").filter(Boolean)[0];
-    return locale || "en";
+    return localeFromPathname(new URL(referer).pathname);
   } catch {
-    return "en";
+    return null;
   }
 }
 
@@ -138,7 +139,7 @@ export async function POST(req: NextRequest) {
         await loginClient.auth.signOut({ scope: "local" });
         return NextResponse.json({ error: "Verified platform authenticator required" }, { status: 403 });
       }
-      const locale = resolveLocaleFromRequest(req);
+      const locale = pageLocale(req) ?? "en";
       const pending = await createPendingTwoFactorSessionToken({
         userId: data.user.id,
         restaurantId: null,
@@ -355,7 +356,9 @@ export async function POST(req: NextRequest) {
     }
 
     const restaurantSubdomain = restaurant.subdomain;
-    const defaultLanguage = restaurant.default_language || "en";
+    // Each person keeps the language they signed in with. The restaurant's
+    // default only applies when the request does not say.
+    const language = pageLocale(req) ?? (restaurant.default_language || "en");
 
     if (!data.session?.access_token || !data.session?.refresh_token) {
       return new Response("Authentication failed: No session data", {
@@ -368,7 +371,7 @@ export async function POST(req: NextRequest) {
       process.env.NEXT_PUBLIC_PRODUCTION_URL || "coorder.ai";
     const { data: orgLink } = await supabaseAdmin
       .from("organization_restaurants")
-      .select("owner_organizations(public_subdomain)")
+      .select("owner_organizations(public_subdomain, approval_status)")
       .eq("restaurant_id", restaurantId)
       .maybeSingle();
 
@@ -383,11 +386,14 @@ export async function POST(req: NextRequest) {
     const isPendingApproval = !restaurant.is_verified || !restaurant.is_active;
 
     if (isSuspended || isPendingApproval) {
-      const reason = isSuspended ? "suspended" : "pending";
+      const reason = approvalReason({
+        suspended_at: restaurant.suspended_at,
+        approval_status: ownerOrganization?.approval_status,
+      });
       const rootOrigin = isDevelopment
         ? "http://localhost:3000"
         : `https://${productionUrl}`;
-      const pendingRedirectUrl = `${rootOrigin}/${defaultLanguage}/pending-approval?reason=${reason}`;
+      const pendingRedirectUrl = `${rootOrigin}/${language}/pending-approval?reason=${reason}`;
 
       await logEvent({
         level: "WARN",
@@ -409,11 +415,11 @@ export async function POST(req: NextRequest) {
 
     const redirectUrl = rootDashboardAccess
       ? buildRootControlUrl(
-          defaultLanguage,
+          language,
           rootDashboardAccess.public_subdomain,
           rootDashboardAccess.onboarding_completed_at,
         )
-      : buildBranchDashboardUrl(appSubdomain, defaultLanguage);
+      : buildBranchDashboardUrl(appSubdomain, language);
 
     if (userRecord.two_factor_enabled) {
       const pendingToken = await createPendingTwoFactorSessionToken({
@@ -423,7 +429,7 @@ export async function POST(req: NextRequest) {
         refreshToken: data.session.refresh_token,
         redirectUrl,
       });
-      const twoFactorUrl = `/${defaultLanguage}/two-factor`;
+      const twoFactorUrl = `/${language}/two-factor`;
       const response = NextResponse.json({
         message: "Two-factor authentication required",
         twoFactorRequired: true,

@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!passwordVerified) {
-      return NextResponse.json({ error: "Current password is incorrect" }, { status: 400 });
+      return NextResponse.json({ error: "Current password is incorrect", code: "current_password_incorrect" }, { status: 400 });
     }
 
     const { error: updateError } = await supabase.auth.updateUser({

@@ -4,25 +4,20 @@
 */
 
 // MARK: - App General
-"app_name" = "Cooder.ai";
+"app_name" = "CoOrder";
 "app_subtitle" = "Restaurant Order Management";
 
 // MARK: - Login Screen
-"login_title" = "Sign In";
-"login_subtitle" = "Enter your branch code and staff credentials";
+"login_title" = "Sign in";
+"login_subtitle" = "Use the email and password from your restaurant's owner.";
 "branch_code" = "Branch Code";
-"branch_code_placeholder" = "e.g., tokyo-main";
 "email" = "Email";
-"email_placeholder" = "staff@restaurant.com";
 "password" = "Password";
-"password_placeholder" = "Enter password";
-"sign_in" = "Sign In";
-"signing_in" = "Signing In...";
-"login_error" = "Login Error";
+"sign_in" = "Sign in";
+"signing_in" = "Signing in";
 "ok" = "OK";
 "privacy_policy" = "Privacy Policy";
 "terms_of_service" = "Terms of Service";
-"login_legal_footer" = "By signing in, you agree to our Terms of Service and Privacy Policy.";
 "language_selector" = "Select language";
 
 // MARK: - Common Terms
@@ -1098,26 +1093,13 @@
 "table_status_maintenance" = "Maintenance";
 
 // MARK: - Branch Picker
-"branch_picker_title" = "Select Branch";
-"branch_picker_subtitle" = "Choose a branch to start working";
-"branch_picker_continue_button" = "Continue";
-"branch_picker_no_branches" = "No branches available";
-"branch_picker_no_branches_subtitle" = "Contact your administrator to get access.";
-"branch_picker_loading" = "Loading branches...";
-"branch_picker_error" = "Failed to load branches";
-"branch_picker_switch_branch" = "Switch Branch";
-"branch_picker_current_branch" = "Current Branch";
-"branch_picker_sign_out" = "Sign Out";
+"branch_picker_title" = "Where are you working today?";
+"branch_picker_subtitle" = "Orders and printers follow the branch you choose.";
+"branch_picker_sign_out" = "Sign out";
 
 // MARK: - Welcome Screen
-"welcome_tagline" = "Restaurant operations, simplified.";
-"welcome_feature_orders" = "Manage orders in real time";
-"welcome_feature_kitchen" = "Keep the kitchen in sync";
-"welcome_feature_finance" = "Track sales and revenue";
-"welcome_get_started" = "Get Started";
 
 // MARK: - Login Improvements
-"branch_code_hint" = "Your restaurant's unique workspace identifier (subdomain)";
 "login_show_password" = "Show password";
 "login_hide_password" = "Hide password";
 
@@ -1353,3 +1335,21 @@
 "kitchen_action_tables_format" = "%1$@ · %2$d tables";
 "kitchen_action_accessibility" = "%1$@: %2$@, tables %3$@";
 "kitchen_tables_accessibility" = "Tables %@";
+
+/* Sign-in */
+"login_forgot_password" = "Forgot your password?";
+"branch_picker_open_hint" = "Opens this branch";
+"auth_checking" = "Checking your sign-in";
+"auth_retry" = "Try again";
+"auth_offline_title" = "No connection yet";
+"auth_offline_body" = "You are still signed in. Check the Wi-Fi, then try again. Write orders on paper until it is back.";
+"auth_error_credentials" = "The email or password isn't right. Check them and try again.";
+"auth_error_no_branch" = "This account can't open a branch yet. Staff: ask the owner. New owners: sign in on the web to see your approval status.";
+"auth_error_offline" = "We couldn't connect. Check the Wi-Fi and try again.";
+"auth_error_too_many" = "Too many tries. Wait a few minutes, then try again.";
+"auth_error_email_not_confirmed" = "This email isn't confirmed yet. Open the confirmation message, then try again.";
+"auth_error_unknown" = "We couldn't sign you in. Try again in a few minutes.";
+"orders_sidebar_eyebrow" = "Today's orders";
+"orders_guest_count_format" = "%d guests";
+"orders_elapsed_hours_format" = "%dh %dm ago";
+"orders_elapsed_minutes_format" = "%d min ago";

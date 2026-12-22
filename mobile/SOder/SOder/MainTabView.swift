@@ -176,8 +176,14 @@ private struct IpadFloatingTabBar: View {
                         isSelected: selectedTab == tab,
                         badge: badges[tab]
                     )
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // Only the open tab shows its name, so say every tab's name aloud.
+                .accessibilityLabel(tab.title)
+                .accessibilityValue(badges[tab] ?? "")
+                .accessibilityAddTraits(selectedTab == tab ? .isSelected : [])
             }
         }
         .padding(.horizontal, Spacing.md)

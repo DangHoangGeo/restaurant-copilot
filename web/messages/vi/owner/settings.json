@@ -49,7 +49,9 @@
     },
     "closed": "Đóng cửa",
     "to": "đến",
-    "helpText": "Khách hàng sẽ nhìn thấy giờ này trên trang của bạn."
+    "helpText": "Khách hàng sẽ nhìn thấy giờ này trên trang của bạn.",
+    "opens": "giờ mở",
+    "closes": "giờ đóng"
   },
   "socialLinks": {
     "helpText": "Thêm hồ sơ mạng xã hội để khách hàng dễ kết nối."

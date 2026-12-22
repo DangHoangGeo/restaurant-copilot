@@ -1,344 +1,174 @@
 import SwiftUI
 
 struct LoginView: View {
-    @StateObject private var supabaseManager = SupabaseManager.shared
+    @EnvironmentObject private var supabaseManager: SupabaseManager
     @EnvironmentObject private var localizationManager: LocalizationManager
 
-    @State private var branchCode = ""
-    @State private var email = ""
+    @State private var email = UserDefaults.standard.string(forKey: "lastUsedEmail") ?? ""
     @State private var password = ""
     @State private var showPassword = false
     @State private var isLoading = false
-    @State private var errorMessage = ""
-    @State private var showError = false
-    @State private var showLanguageSelector = false
-    @State private var animateIn = false
+    @State private var problem: SignInProblem?
+    @FocusState private var focusedField: Field?
+    @AccessibilityFocusState private var isProblemFocused: Bool
 
-    @FocusState private var focusedField: LoginField?
-
-    private enum LoginField: Hashable {
-        case branchCode, email, password
-    }
+    private enum Field: Hashable { case email, password }
 
     var body: some View {
-        NavigationStack { contentView }
-    }
+        AuthScaffold {
+            VStack(alignment: .leading, spacing: Spacing.lg) {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    Text("login_title".localized)
+                        .font(.authTitle)
+                        .foregroundStyle(Color.appTextPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("login_subtitle".localized)
+                        .font(.authNote)
+                        .foregroundStyle(Color.appTextSecondary)
+                }
 
-    // MARK: - Main Content
+                if let problem {
+                    AuthNotice(text: problem.messageKey.localized)
+                        .accessibilityFocused($isProblemFocused)
+                }
 
-    private var contentView: some View {
-        ZStack {
-            AppScreenBackground()
+                field("email".localized, .email) {
+                    TextField("", text: $email)
+                        .keyboardType(.emailAddress)
+                        .textContentType(.username)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .focused($focusedField, equals: .email)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .password }
+                        .accessibilityLabel("email".localized)
+                        .accessibilityIdentifier("auth-email")
+                }
 
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: Spacing.lg) {
-                    topBar
-
-                    AuthHeroCluster(
-                        variant: .signIn,
-                        subtitle: "sign_in".localized
-                    )
-                    .padding(.horizontal, Spacing.md)
-                    .padding(.top, Spacing.sm)
-                    .scaleEffect(animateIn ? 1 : 0.96)
-                    .opacity(animateIn ? 1 : 0)
-
-                    if showError && !errorMessage.isEmpty {
-                        errorBanner
-                            .transition(.move(edge: .top).combined(with: .opacity))
+                field("password".localized, .password) {
+                    Group {
+                        if showPassword {
+                            TextField("", text: $password)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                        } else {
+                            SecureField("", text: $password)
+                        }
                     }
+                    .textContentType(.password)
+                    .focused($focusedField, equals: .password)
+                    .submitLabel(.go)
+                    .onSubmit { Task { await signIn() } }
+                    .accessibilityLabel("password".localized)
+                    .accessibilityIdentifier("auth-password")
 
-                    formCard
-                        .opacity(animateIn ? 1 : 0)
-                        .offset(y: animateIn ? 0 : 24)
-
-                    legalFooter
-                        .opacity(animateIn ? 1 : 0)
-                        .offset(y: animateIn ? 0 : 20)
-                }
-                .padding(.bottom, Spacing.xxl)
-                .animation(.spring(response: 0.4, dampingFraction: 0.75), value: showError)
-            }
-            .scrollDismissesKeyboard(.interactively)
-        }
-        .toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $showLanguageSelector) {
-            LanguageSelectorView()
-                .environmentObject(localizationManager)
-        }
-        .onAppear {
-            loadSavedCredentials()
-            withAnimation(.spring(response: 0.72, dampingFraction: 0.84)) {
-                animateIn = true
-            }
-        }
-    }
-
-    private var topBar: some View {
-        HStack {
-            Spacer()
-
-            AuthLanguageButton(
-                title: localizationManager.supportedLanguageNames[localizationManager.currentLanguage] ?? "English",
-                action: { showLanguageSelector = true }
-            )
-            .accessibilityLabel("language_selector".localized)
-        }
-        .padding(.horizontal, Spacing.lg)
-        .padding(.top, Spacing.sm)
-    }
-
-    private var errorBanner: some View {
-        HStack(spacing: Spacing.sm) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.body)
-                .foregroundColor(.appError)
-
-            Text(errorMessage)
-                .font(.bodyMedium)
-                .foregroundColor(.appError)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer()
-
-            Button(action: {
-                withAnimation {
-                    showError = false
-                    errorMessage = ""
-                }
-            }) {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.body)
-                    .foregroundColor(.appError.opacity(0.6))
-            }
-            .accessibilityLabel("close".localized)
-        }
-        .padding(Spacing.md)
-        .background(Color.appErrorLight)
-        .cornerRadius(CornerRadius.lg)
-        .overlay(
-            RoundedRectangle(cornerRadius: CornerRadius.lg)
-                .stroke(Color.appError.opacity(0.3), lineWidth: 1)
-        )
-        .padding(.horizontal, Spacing.md)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var formCard: some View {
-        VStack(spacing: Spacing.md) {
-            formField(
-                label: "branch_code".localized,
-                icon: "building.2.fill",
-                isFocused: focusedField == .branchCode
-            ) {
-                TextField("branch_code_placeholder".localized, text: $branchCode)
-                    .font(.bodyRegular)
-                    .autocapitalization(.none)
-                    .disableAutocorrection(true)
-                    .focused($focusedField, equals: .branchCode)
-                    .submitLabel(.next)
-                    .onSubmit { focusedField = .email }
-                    .accessibilityLabel("branch_code".localized)
-            }
-
-            formField(
-                label: "email".localized,
-                icon: "envelope.fill",
-                isFocused: focusedField == .email
-            ) {
-                TextField("email_placeholder".localized, text: $email)
-                    .font(.bodyRegular)
-                    .keyboardType(.emailAddress)
-                    .autocapitalization(.none)
-                    .disableAutocorrection(true)
-                    .focused($focusedField, equals: .email)
-                    .submitLabel(.next)
-                    .onSubmit { focusedField = .password }
-                    .accessibilityLabel("email".localized)
-            }
-
-            formField(
-                label: "password".localized,
-                icon: "lock.fill",
-                isFocused: focusedField == .password,
-                trailingIcon: {
-                    Button(action: { showPassword.toggle() }) {
-                        Image(systemName: showPassword ? "eye.slash.fill" : "eye.fill")
-                            .font(.system(size: 16))
-                            .foregroundColor(.appTextSecondary)
-                            .frame(width: 28, height: 28)
+                    Button {
+                        showPassword.toggle()
+                        focusedField = .password
+                    } label: {
+                        Image(systemName: showPassword ? "eye.slash" : "eye")
+                            .foregroundStyle(Color.appTextSecondary)
+                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                            .frame(width: 44, height: 44)
                     }
-                    .accessibilityLabel(showPassword ? "login_hide_password".localized : "login_show_password".localized)
+                    .accessibilityLabel((showPassword ? "login_hide_password" : "login_show_password").localized)
                 }
-            ) {
-                Group {
-                    if showPassword {
-                        TextField("password_placeholder".localized, text: $password)
-                            .submitLabel(.go)
-                            .onSubmit { Task { await signIn() } }
-                    } else {
-                        SecureField("password_placeholder".localized, text: $password)
-                            .submitLabel(.go)
-                            .onSubmit { Task { await signIn() } }
+
+                Button {
+                    Task { await signIn() }
+                } label: {
+                    HStack(spacing: Spacing.sm) {
+                        if isLoading { ProgressView() }
+                        Text((isLoading ? "signing_in" : "sign_in").localized)
                     }
                 }
-                .font(.bodyRegular)
-                .focused($focusedField, equals: .password)
-                .accessibilityLabel("password".localized)
-            }
+                .buttonStyle(AuthPrimaryButtonStyle())
+                .disabled(!isFormValid || isLoading)
+                .accessibilityIdentifier("auth-sign-in")
 
-            signInButton
+                help
+            }
         }
-        .padding(.horizontal, Spacing.lg)
-        .padding(.vertical, Spacing.lg)
-        .background(Color.appSurface)
-        .cornerRadius(CornerRadius.xl)
-        .shadow(color: Elevation.level2.color, radius: Elevation.level2.radius, y: Elevation.level2.y)
-        .overlay(
-            RoundedRectangle(cornerRadius: CornerRadius.xl)
-                .stroke(Color.appBorderLight, lineWidth: 1)
-        )
-        .padding(.horizontal, Spacing.md)
     }
 
-    private var legalFooter: some View {
-        HStack(spacing: Spacing.xs) {
-            Link("terms_of_service".localized, destination: legalURL(path: "terms"))
-                .foregroundColor(.appTextSecondary)
-
-            Text("·")
-                .foregroundColor(.appTextTertiary)
-
-            Link("privacy_policy".localized, destination: legalURL(path: "privacy"))
-                .foregroundColor(.appTextSecondary)
+    private var help: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Link("login_forgot_password".localized, destination: webURL("forgot-password"))
+                .font(.authLabel)
+                .foregroundStyle(Color.appHighlight)
+                .frame(minHeight: 44)
+            Divider()
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.lg) { legalLinks }
+                VStack(alignment: .leading, spacing: 0) { legalLinks }
+            }
         }
-        .font(.captionRegular)
-        .padding(.bottom, Spacing.md)
     }
 
     @ViewBuilder
-    private func formField<Content: View>(
-        label: String,
-        icon: String,
-        isFocused: Bool,
-        @ViewBuilder trailingIcon: () -> some View = { EmptyView() },
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label)
-                .font(.sectionHeader)
-                .foregroundColor(.appTextPrimary)
-
-            HStack(spacing: Spacing.sm) {
-                Image(systemName: icon)
-                    .font(.system(size: 16))
-                    .foregroundColor(isFocused ? .appHighlight : .appTextSecondary)
-                    .frame(width: 20)
-                    .animation(.easeInOut(duration: 0.15), value: isFocused)
-
-                content()
-                    .foregroundColor(.appTextPrimary)
-
-                trailingIcon()
-            }
-            .padding(Spacing.md)
-            .background(Color.appSurfaceSecondary)
-            .cornerRadius(CornerRadius.md)
-            .overlay(
-                RoundedRectangle(cornerRadius: CornerRadius.md)
-                    .stroke(
-                        isFocused ? Color.appHighlightSoft : Color.appBorder,
-                        lineWidth: isFocused ? 2 : 1
-                    )
-                    .animation(.easeInOut(duration: 0.18), value: isFocused)
-            )
-            .shadow(
-                color: isFocused ? Color.appHighlight.opacity(0.12) : Elevation.level1.color,
-                radius: isFocused ? 6 : 2,
-                y: 1
-            )
-            .animation(.easeInOut(duration: 0.18), value: isFocused)
+    private var legalLinks: some View {
+        ForEach([("privacy_policy", "privacy"), ("terms_of_service", "terms")], id: \.0) { key, path in
+            Link(key.localized, destination: webURL(path))
+                .font(.authNote)
+                .foregroundStyle(Color.appTextSecondary)
+                .frame(minHeight: 44)
         }
     }
 
-    private var signInButton: some View {
-        Button(action: { Task { await signIn() } }) {
-            HStack(spacing: Spacing.sm) {
-                if isLoading {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .appOnHighlight))
-                        .scaleEffect(0.9)
-                } else {
-                    Image(systemName: "arrow.right.circle.fill")
-                        .font(.system(size: 18))
-                }
-
-                Text(isLoading ? "signing_in".localized : "sign_in".localized)
-                    .font(.buttonLarge)
-            }
+    private func field(_ label: String, _ id: Field, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+                .font(.authLabel)
+                .foregroundStyle(Color.appTextPrimary)
+                .accessibilityHidden(true)
+            HStack(spacing: 0, content: content)
+                .font(.authBody)
+                .foregroundStyle(Color.appTextPrimary)
+                .padding(.leading, Spacing.md)
+                .padding(.trailing, id == .password ? Spacing.xs : Spacing.md)
+                .frame(minHeight: 52)
+                .background(Color.appSurface, in: RoundedRectangle(cornerRadius: CornerRadius.sm))
+                .overlay(
+                    RoundedRectangle(cornerRadius: CornerRadius.sm)
+                        .stroke(focusedField == id ? Color.appHighlight : Color.appTextTertiary, lineWidth: focusedField == id ? 2 : 1)
+                )
+                .contentShape(Rectangle())
+                .onTapGesture { focusedField = id }
         }
-        .buttonStyle(PrimaryButtonStyle(isEnabled: isFormValid && !isLoading))
-        .disabled(!isFormValid || isLoading)
-        .scaleEffect(isLoading ? 0.98 : 1.0)
-        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isLoading)
-        .padding(.top, Spacing.xs)
-        .accessibilityLabel("sign_in".localized)
+    }
+
+    private var trimmedEmail: String {
+        email.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private var isFormValid: Bool {
-        !branchCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        !email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        !password.isEmpty
+        !trimmedEmail.isEmpty && !password.isEmpty
     }
 
-    private func legalURL(path: String) -> URL {
-        let locale = localizationManager.currentLanguage
-        return URL(string: "https://coorder.ai/\(locale)/\(path)")
-            ?? URL(string: "https://coorder.ai/en/\(path)")!
-    }
-
-    private func loadSavedCredentials() {
-        branchCode = UserDefaults.standard.string(forKey: "lastUsedBranchCode") ?? ""
-        email = UserDefaults.standard.string(forKey: "lastUsedEmail") ?? ""
+    private func webURL(_ path: String) -> URL {
+        URL(string: "https://coorder.ai/\(localizationManager.currentLanguage)/\(path)")!
     }
 
     @MainActor
     private func signIn() async {
-        guard isFormValid else { return }
+        guard isFormValid, !isLoading else { return }
         focusedField = nil
         isLoading = true
-        withAnimation { showError = false; errorMessage = "" }
-
+        problem = nil
         do {
-            let trimmedBranchCode = branchCode.trimmingCharacters(in: .whitespacesAndNewlines)
-            let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
-
-            try await supabaseManager.signIn(
-                branchCode: trimmedBranchCode,
-                email: trimmedEmail,
-                password: password
-            )
-
-            if supabaseManager.isAuthenticated {
-                UserDefaults.standard.set(trimmedBranchCode, forKey: "lastUsedBranchCode")
-                UserDefaults.standard.set(trimmedEmail, forKey: "lastUsedEmail")
-            }
+            // The branch follows the account: one opens directly, several ask.
+            try await supabaseManager.signIn(email: trimmedEmail, password: password)
+            UserDefaults.standard.set(trimmedEmail, forKey: "lastUsedEmail")
         } catch {
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) {
-                if let authError = error as? AuthError {
-                    errorMessage = authError.errorDescription ?? "Unknown error"
-                } else {
-                    errorMessage = error.localizedDescription
-                }
-                showError = true
-            }
+            problem = SignInProblem(error)
+            isProblemFocused = true
         }
-
         isLoading = false
     }
 }
 
 #Preview {
     LoginView()
+        .environmentObject(SupabaseManager.shared)
         .environmentObject(LocalizationManager.shared)
 }
