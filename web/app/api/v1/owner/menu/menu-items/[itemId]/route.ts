@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getUserFromRequest, AuthUser } from "@/lib/server/getUserFromRequest";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { invalidateCustomerMenuCache } from "@/lib/server/customer-cache";
+import { refreshBranchPriceOverride } from "@/lib/server/organizations/menu-inheritance";
 import { logger } from "@/lib/logger";
 import { resolveScopedBranchRouteAccess } from "@/lib/server/organizations/branch-route";
 import { hasPermission } from "@/lib/server/rolePermissions";
@@ -263,6 +264,10 @@ export async function PUT(
         }
       }
     }
+
+    // A branch price on an inherited dish must survive the next shared-menu
+    // sync. If this fails the request fails, and saving again is safe.
+    await refreshBranchPriceOverride({ restaurantId, menuItemId: itemId });
 
     // Fetch the complete updated menu item with toppings and sizes
     const { data: completeMenuItem, error: completeError } = await supabaseAdmin

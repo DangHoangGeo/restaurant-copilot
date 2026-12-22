@@ -143,6 +143,7 @@ struct KitchenStationFilterChip: View {
 
 struct StatusColumnsView: View {
     let items: [GroupedItem]
+    var pendingIds: Set<String> = []
     let onItemStatusTap: (GroupedItem) -> Void
     let onItemDetailTap: (GroupedItem) -> Void
 
@@ -161,6 +162,7 @@ struct StatusColumnsView: View {
                 count: newItems.count,
                 color: KitchenItemVisualStyle.newItem.accent,
                 items: newItems,
+                pendingIds: pendingIds,
                 onItemStatusTap: onItemStatusTap,
                 onItemDetailTap: onItemDetailTap
             )
@@ -170,6 +172,7 @@ struct StatusColumnsView: View {
                 count: preparingItems.count,
                 color: KitchenItemVisualStyle.preparing.accent,
                 items: preparingItems,
+                pendingIds: pendingIds,
                 onItemStatusTap: onItemStatusTap,
                 onItemDetailTap: onItemDetailTap
             )
@@ -184,6 +187,7 @@ private struct StatusColumn: View {
     let count: Int
     let color: Color
     let items: [GroupedItem]
+    var pendingIds: Set<String> = []
     let onItemStatusTap: (GroupedItem) -> Void
     let onItemDetailTap: (GroupedItem) -> Void
 
@@ -196,6 +200,7 @@ private struct StatusColumn: View {
                     ForEach(items) { item in
                         CompactKitchenItemCard(
                             item: item,
+                            isPending: pendingIds.contains(item.id),
                             onStatusTap: { onItemStatusTap(item) },
                             onDetailTap: { onItemDetailTap(item) }
                         )
@@ -239,6 +244,7 @@ struct StatusColumnHeader: View {
 
 struct CompactKitchenItemCard: View {
     let item: GroupedItem
+    var isPending: Bool = false
     let onStatusTap: () -> Void
     let onDetailTap: () -> Void
 
@@ -277,10 +283,9 @@ struct CompactKitchenItemCard: View {
                         }
 
                         Text(item.itemName)
-                            .font(.compactPageTitle)
+                            .font(.queueTitle)
                             .foregroundColor(.appTextPrimary)
                             .multilineTextAlignment(.leading)
-                            .lineLimit(3)
                             .fixedSize(horizontal: false, vertical: true)
 
                         if let size = item.size {
@@ -296,12 +301,12 @@ struct CompactKitchenItemCard: View {
                     Spacer(minLength: 0)
 
                     VStack(alignment: .trailing, spacing: 4) {
-                        Text("QTY")
-                            .font(.monoCaption)
+                        Text("kitchen_quantity_short".localized)
+                            .font(.queueLabel)
                             .foregroundColor(.appTextSecondary)
 
                         Text("\(item.quantity)")
-                            .font(.title2.weight(.bold))
+                            .font(.queueQuantity)
                             .foregroundColor(emphasisColor)
                             .monospacedDigit()
                             .padding(.horizontal, Spacing.md)
@@ -318,7 +323,7 @@ struct CompactKitchenItemCard: View {
                 if !item.toppings.isEmpty {
                     itemMetaBlock(
                         label: "pos_toppings_section_title".localized,
-                        text: item.toppings.prefix(3).joined(separator: " • "),
+                        text: item.toppings.joined(separator: " • "),
                         textColor: .appTextPrimary,
                         isModifier: true
                     )
@@ -334,30 +339,42 @@ struct CompactKitchenItemCard: View {
 
                 Button(action: onStatusTap) {
                     HStack(spacing: Spacing.sm) {
-                        Circle()
-                            .fill(emphasisColor)
-                            .frame(width: 8, height: 8)
+                        if isPending {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Circle()
+                                .fill(emphasisColor)
+                                .frame(width: 8, height: 8)
+                        }
 
-                        Text(nextActionText)
-                            .font(.buttonSmall)
+                        Text(isPending ? "kitchen_action_confirming".localized : actionLabel)
+                            .font(.queueButton)
+                            .fixedSize(horizontal: false, vertical: true)
 
-                        Spacer()
+                        Spacer(minLength: Spacing.xs)
 
                         Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
+                            .font(.queueLabel)
+                            .accessibilityHidden(true)
                     }
                     .foregroundColor(.appTextPrimary)
                     .padding(.horizontal, Spacing.sm)
                     .padding(.vertical, Spacing.sm)
+                    .frame(minHeight: 44)
                     .background(Color.appSurfaceSecondary.opacity(0.92))
                     .overlay(
                         RoundedRectangle(cornerRadius: CornerRadius.sm)
                             .stroke(Color.appBorderLight, lineWidth: 1)
                     )
                     .cornerRadius(CornerRadius.sm)
-                    .frame(minHeight: 36)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .disabled(isPending || item.status.kitchenNextStatus == nil)
+                .accessibilityLabel(
+                    "kitchen_action_accessibility".localized(with: nextActionText, item.itemName, QueueTimeFormat.list(item.tableNames))
+                )
             }
             .padding(Spacing.md)
         }
@@ -419,6 +436,13 @@ struct CompactKitchenItemCard: View {
         }
     }
 
+    /// Names how many tables a group action touches; the chips list them all.
+    private var actionLabel: String {
+        let tableCount = item.tableNames.count
+        guard tableCount > 1 else { return nextActionText }
+        return "kitchen_action_tables_format".localized(with: nextActionText, tableCount)
+    }
+
     private var nextActionText: String {
         switch item.status {
         case .draft:
@@ -463,14 +487,14 @@ struct CompactKitchenItemCard: View {
     private func itemMetaBlock(label: String, text: String, textColor: Color, isModifier: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
             Text(label.uppercased())
-                .font(.monoCaption)
+                .font(.queueLabel)
                 .foregroundColor(.appTextSecondary)
-                .frame(width: 72, alignment: .leading)
+                .frame(minWidth: 72, alignment: .leading)
+                .fixedSize()
 
             Text(text)
-                .font(isModifier ? .bodyMedium.weight(.semibold) : .captionRegular)
+                .font(isModifier ? .queueBodyStrong : .queueBody)
                 .foregroundColor(textColor)
-                .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -493,41 +517,76 @@ private struct KitchenMetaPill: View {
     }
 }
 
+/// Every table a card's action touches, wrapped onto as many rows as needed.
 private struct KitchenTableChipRow: View {
     let tables: [String]
 
-    private var visibleTables: [String] {
-        Array(tables.prefix(KitchenBoardConfig.maxDisplayedTables))
-    }
-
-    private var remainingTablesCount: Int {
-        max(tables.count - visibleTables.count, 0)
-    }
-
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Spacing.xs) {
-                ForEach(visibleTables, id: \.self) { table in
-                    Text(table)
-                        .font(.bodyMedium.weight(.semibold))
-                        .foregroundColor(.appTextPrimary)
-                        .padding(.horizontal, Spacing.sm)
-                        .padding(.vertical, 3)
-                        .background(Color.appPrimary.opacity(0.12))
-                        .cornerRadius(CornerRadius.sm)
-                }
-
-                if remainingTablesCount > 0 {
-                    Text("+\(remainingTablesCount)")
-                        .font(.bodyMedium.weight(.semibold))
-                        .foregroundColor(.appTextSecondary)
-                        .padding(.horizontal, Spacing.sm)
-                        .padding(.vertical, 3)
-                        .background(Color.appBackground)
-                        .cornerRadius(CornerRadius.sm)
-                }
+        WrappingHStack(spacing: Spacing.xs, lineSpacing: Spacing.xs) {
+            ForEach(tables, id: \.self) { table in
+                Text(table)
+                    .font(.queueBodyStrong)
+                    .foregroundColor(.appTextPrimary)
+                    .padding(.horizontal, Spacing.sm)
+                    .padding(.vertical, Spacing.xxs)
+                    .background(Color.appPrimary.opacity(0.12))
+                    .cornerRadius(CornerRadius.sm)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("kitchen_tables_accessibility".localized(with: QueueTimeFormat.list(tables)))
+    }
+}
+
+/// Lays children left to right and wraps instead of clipping.
+struct WrappingHStack: Layout {
+    var spacing: CGFloat
+    var lineSpacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        let rows = arrange(subviews: subviews, width: width)
+        let height = rows.reduce(0) { $0 + $1.height } + lineSpacing * CGFloat(max(rows.count - 1, 0))
+        let usedWidth = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? usedWidth, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(subviews: subviews, width: bounds.width) {
+            var x = bounds.minX
+            for index in row.indices {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                let width = min(size.width, bounds.width)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: width, height: size.height))
+                x += width + spacing
+            }
+            y += row.height + lineSpacing
+        }
+    }
+
+    private struct Row {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(subviews: Subviews, width: CGFloat) -> [Row] {
+        var rows: [Row] = []
+        var current = Row()
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let itemWidth = min(size.width, width)
+            if !current.indices.isEmpty, current.width + spacing + itemWidth > width {
+                rows.append(current)
+                current = Row()
+            }
+            current.width = current.indices.isEmpty ? itemWidth : current.width + spacing + itemWidth
+            current.height = max(current.height, size.height)
+            current.indices.append(index)
+        }
+        if !current.indices.isEmpty { rows.append(current) }
+        return rows
     }
 }
 
@@ -567,6 +626,7 @@ struct KitchenEmptyStateView: View {
 
 struct CategoryGridView: View {
     let categoryGroups: [CategoryGroup]
+    var pendingIds: Set<String> = []
     let onItemStatusTap: (GroupedItem) -> Void
     let onItemDetailTap: (GroupedItem) -> Void
 
@@ -576,6 +636,7 @@ struct CategoryGridView: View {
                 ForEach(categoryGroups) { categoryGroup in
                     ImprovedCategoryGroupView(
                         categoryGroup: categoryGroup,
+                        pendingIds: pendingIds,
                         onItemStatusTap: onItemStatusTap,
                         onItemDetailTap: onItemDetailTap
                     )
@@ -588,6 +649,7 @@ struct CategoryGridView: View {
 
 struct ImprovedCategoryGroupView: View {
     let categoryGroup: CategoryGroup
+    var pendingIds: Set<String> = []
     let onItemStatusTap: (GroupedItem) -> Void
     let onItemDetailTap: (GroupedItem) -> Void
 
@@ -617,6 +679,7 @@ struct ImprovedCategoryGroupView: View {
                 ForEach(categoryGroup.items) { item in
                     CompactKitchenItemCard(
                         item: item,
+                        isPending: pendingIds.contains(item.id),
                         onStatusTap: { onItemStatusTap(item) },
                         onDetailTap: { onItemDetailTap(item) }
                     )
@@ -632,6 +695,7 @@ struct ImprovedCategoryGroupView: View {
 
 struct KitchenMobileGridView: View {
     let items: [GroupedItem]
+    var pendingIds: Set<String> = []
     let onItemStatusTap: (GroupedItem) -> Void
     let onItemDetailTap: (GroupedItem) -> Void
 
@@ -650,6 +714,7 @@ struct KitchenMobileGridView: View {
                     title: "kitchen_status_new".localized,
                     color: KitchenItemVisualStyle.newItem.accent,
                     items: newItems,
+                    pendingIds: pendingIds,
                     onItemStatusTap: onItemStatusTap,
                     onItemDetailTap: onItemDetailTap
                 )
@@ -658,6 +723,7 @@ struct KitchenMobileGridView: View {
                     title: "kitchen_status_preparing".localized,
                     color: KitchenItemVisualStyle.preparing.accent,
                     items: preparingItems,
+                    pendingIds: pendingIds,
                     onItemStatusTap: onItemStatusTap,
                     onItemDetailTap: onItemDetailTap
                 )
@@ -672,6 +738,7 @@ private struct KitchenQueueSectionView: View {
     let title: String
     let color: Color
     let items: [GroupedItem]
+    var pendingIds: Set<String> = []
     let onItemStatusTap: (GroupedItem) -> Void
     let onItemDetailTap: (GroupedItem) -> Void
 
@@ -711,6 +778,7 @@ private struct KitchenQueueSectionView: View {
                     ForEach(items) { item in
                         CompactKitchenItemCard(
                             item: item,
+                            isPending: pendingIds.contains(item.id),
                             onStatusTap: { onItemStatusTap(item) },
                             onDetailTap: { onItemDetailTap(item) }
                         )

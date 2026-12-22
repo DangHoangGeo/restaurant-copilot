@@ -61,81 +61,29 @@ CREATE POLICY "Users can view own restaurant files"
     )
   );
 
-CREATE POLICY "Users can upload to own restaurant folder"
-  ON storage.objects
-  FOR INSERT
-  TO authenticated
-  WITH CHECK (
-    bucket_id = 'restaurant-uploads'
-    AND (
-      (
-        public.storage_object_restaurant_id(name) IS NOT NULL
-        AND (
-          public.storage_object_restaurant_id(name) = public.get_user_restaurant_id()
-          OR public.is_org_member_for_restaurant(public.storage_object_restaurant_id(name))
-        )
-      )
-      OR (
-        public.storage_object_organization_id(name) IS NOT NULL
-        AND public.is_org_member(public.storage_object_organization_id(name))
-      )
-    )
+-- Public media is readable by URL. Only operational branch managers or
+-- the organization's full founder can change the corresponding assets.
+CREATE OR REPLACE FUNCTION public.can_manage_restaurant_media(object_name text)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT public.has_live_auth_session() AND (
+    public.is_org_founder(public.storage_object_organization_id(object_name))
+    OR public.organization_member_has_branch_operations_access(public.storage_object_restaurant_id(object_name))
+    OR public.user_has_restaurant_role(public.storage_object_restaurant_id(object_name), ARRAY['owner','manager'])
   );
+$$;
+REVOKE ALL ON FUNCTION public.can_manage_restaurant_media(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.can_manage_restaurant_media(text) TO authenticated;
+
+CREATE POLICY "Users can upload to own restaurant folder"
+  ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (bucket_id = 'restaurant-uploads' AND public.can_manage_restaurant_media(name));
 
 CREATE POLICY "Users can update own restaurant files"
-  ON storage.objects
-  FOR UPDATE
-  TO authenticated
-  USING (
-    bucket_id = 'restaurant-uploads'
-    AND (
-      (
-        public.storage_object_restaurant_id(name) IS NOT NULL
-        AND (
-          public.storage_object_restaurant_id(name) = public.get_user_restaurant_id()
-          OR public.is_org_member_for_restaurant(public.storage_object_restaurant_id(name))
-        )
-      )
-      OR (
-        public.storage_object_organization_id(name) IS NOT NULL
-        AND public.is_org_member(public.storage_object_organization_id(name))
-      )
-    )
-  )
-  WITH CHECK (
-    bucket_id = 'restaurant-uploads'
-    AND (
-      (
-        public.storage_object_restaurant_id(name) IS NOT NULL
-        AND (
-          public.storage_object_restaurant_id(name) = public.get_user_restaurant_id()
-          OR public.is_org_member_for_restaurant(public.storage_object_restaurant_id(name))
-        )
-      )
-      OR (
-        public.storage_object_organization_id(name) IS NOT NULL
-        AND public.is_org_member(public.storage_object_organization_id(name))
-      )
-    )
-  );
+  ON storage.objects FOR UPDATE TO authenticated
+  USING (bucket_id = 'restaurant-uploads' AND public.can_manage_restaurant_media(name))
+  WITH CHECK (bucket_id = 'restaurant-uploads' AND public.can_manage_restaurant_media(name));
 
 CREATE POLICY "Users can delete own restaurant files"
-  ON storage.objects
-  FOR DELETE
-  TO authenticated
-  USING (
-    bucket_id = 'restaurant-uploads'
-    AND (
-      (
-        public.storage_object_restaurant_id(name) IS NOT NULL
-        AND (
-          public.storage_object_restaurant_id(name) = public.get_user_restaurant_id()
-          OR public.is_org_member_for_restaurant(public.storage_object_restaurant_id(name))
-        )
-      )
-      OR (
-        public.storage_object_organization_id(name) IS NOT NULL
-        AND public.is_org_member(public.storage_object_organization_id(name))
-      )
-    )
-  );
+  ON storage.objects FOR DELETE TO authenticated
+  USING (bucket_id = 'restaurant-uploads' AND public.can_manage_restaurant_media(name));

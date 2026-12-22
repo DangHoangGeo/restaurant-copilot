@@ -2,6 +2,8 @@
 
 This file is mandatory reading before any AI agent changes UI in this repository. Read it after `AGENTS.md` and before editing web, mobile, email, screenshots, marketing pages, customer ordering, founder control, branch operations, or shared UI primitives.
 
+Apply the [product and engineering standard](docs/foundation/15_product_and_engineering_standard.md) to the complete phone workflow, including interruptions, permissions and recovery.
+
 ## Product Feeling
 
 CoOrder helps restaurant owners run daily operations from a phone with less stress, cleaner control, and happier guests. UI should feel warm, operational, trustworthy, fast, and specific to restaurants. Avoid generic SaaS visuals, generic AI copy, blue/purple startup gradients, and cold black-and-white controls.
@@ -95,13 +97,13 @@ Founder control is an owner command center, not a generic analytics dashboard. I
 Navigation:
 
 - Use a persistent left navigation on desktop for `control/*` pages.
-- Use a compact bottom or thumb-reachable navigation on mobile.
+- On phones and tablets keep organization and account together above the content. Show Home, Branches, Menu, Finance and More at the bottom. More includes People, company settings, public page and profile. Filter all destinations by access.
 - Avoid top navigation that forces repeated clicks before the owner can reach branches, menu, people, finance, or settings.
 - Navigation labels must map to owner jobs: home, branches, menu, employees and salary, financial report, company profile.
 
 Visual style:
 
-- Founder control uses the warm dark CoOrder surface by default.
+- Founder control uses the warm dark CoOrder surface by default. On the overview, keep the lantern print behind the daily summary and use the storefront mark for branch links. Labels must stay legible without either image. Keep rows ahead of charts and separate branch detail from entering operations.
 - Light cards on dark backgrounds must read as glass: translucent warm cream, backdrop blur, subtle inner separation, and no harsh white rectangles.
 - Avoid excessive borders. Use spacing, typography, and table structure before adding another framed card.
 - Keep corners restrained. Operational panels and tables should feel precise, not bubbly.

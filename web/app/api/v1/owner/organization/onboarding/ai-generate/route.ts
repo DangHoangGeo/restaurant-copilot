@@ -658,6 +658,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({
+      generated: true,
       description_en: parsed.description_en ?? "",
       description_ja: parsed.description_ja ?? "",
       description_vi: parsed.description_vi ?? "",
@@ -720,7 +721,10 @@ export async function POST(request: NextRequest) {
       specialties: fallbackContext.specialties,
     });
 
+    // Stock text, not written for this restaurant. Older pages still use it;
+    // newer ones read `generated` and tell the owner that nothing was written.
     return NextResponse.json({
+      generated: false,
       description_en:
         "We run our restaurants with care, consistent quality, and warm hospitality so every guest feels comfortable from the first visit.",
       description_ja:

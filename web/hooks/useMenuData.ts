@@ -28,6 +28,20 @@ const trimMenuItems = (categories: Category[]): Category[] => {
   }));
 };
 
+// The menu API is cacheable for a few minutes. When checkout has just
+// refused dishes, the next reads must skip the browser's copy or the guest
+// keeps seeing what the server already refused.
+const FRESH_MENU_WINDOW_MS = 15_000;
+let freshMenuUntil = 0;
+
+export function requestFreshMenuData(now: number = Date.now()): void {
+  freshMenuUntil = now + FRESH_MENU_WINDOW_MS;
+}
+
+export function menuFetchCacheMode(now: number = Date.now()): RequestCache {
+  return now < freshMenuUntil ? 'reload' : 'default';
+}
+
 // Fetch menu data using existing API endpoints
 const fetchMenuData = async (params: MenuDataParams): Promise<MenuDataResponse> => {
   const { restaurantId } = params;
@@ -45,6 +59,7 @@ const fetchMenuData = async (params: MenuDataParams): Promise<MenuDataResponse> 
     // Use the full customer menu payload so cards can preview sizes/toppings.
     const menuResponse = await fetch(`/api/v1/customer/menu?${searchParams.toString()}`, {
       method: 'GET',
+      cache: menuFetchCacheMode(),
       headers: {
         'Content-Type': 'application/json',
       },
@@ -154,6 +169,7 @@ const fetchItemDetails = async (itemId: string, restaurantId?: string) => {
 
   const response = await fetch(`/api/v1/customer/menu/items/${itemId}?${searchParams.toString()}`, {
     method: 'GET',
+    cache: menuFetchCacheMode(),
     headers: {
       'Content-Type': 'application/json',
     },

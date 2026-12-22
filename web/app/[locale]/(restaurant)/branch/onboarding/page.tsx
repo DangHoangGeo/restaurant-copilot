@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Building2, Clock } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { Store } from "lucide-react";
 import { resolveFounderControlContext } from "@/lib/server/control/access";
 import { Button } from "@/components/ui/button";
 import { getUserFromRequest } from "@/lib/server/getUserFromRequest";
@@ -43,25 +44,23 @@ export default async function OnboardingPage({
     }
   }
 
+  const t = await getTranslations({ locale, namespace: "owner.setup" });
+
   return (
-    <div className="mx-auto flex min-h-[70vh] w-full max-w-md items-center px-4 py-10">
-      <div className="w-full rounded-[32px] border bg-card p-6 text-center shadow-sm">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
-          <Building2 className="h-6 w-6 text-muted-foreground" />
-        </div>
-        <h1 className="mt-4 text-2xl font-semibold">Waiting for owner setup</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The company owner needs to finish the first setup before branch tools
-          open.
-        </p>
-        <div className="mt-5 flex items-center justify-center gap-2 rounded-2xl border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-          <Clock className="h-4 w-4" />
-          Check back soon
-        </div>
-        <Button asChild className="mt-5 w-full rounded-2xl">
-          <Link href={buildBranchPath(locale, branchId)}>Back to branch</Link>
-        </Button>
-      </div>
+    <div className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col items-start justify-center gap-4 px-4 py-10">
+      <Store className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+      <h1 className="text-2xl font-semibold leading-tight">
+        {t("staffWaiting.title")}
+      </h1>
+      <p className="leading-7 text-muted-foreground">
+        {t("staffWaiting.body")}
+      </p>
+      {/* Setup sends people back here until it is finished, so this checks again. */}
+      <Button asChild size="lg" className="mt-2 min-h-12 w-full">
+        <Link href={buildBranchPath(locale, branchId)} prefetch={false}>
+          {t("staffWaiting.check")}
+        </Link>
+      </Button>
     </div>
   );
 }

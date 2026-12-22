@@ -49,7 +49,9 @@
     },
     "closed": "Closed",
     "to": "to",
-    "helpText": "Customers will see these on your restaurant page."
+    "helpText": "Customers will see these on your restaurant page.",
+    "opens": "opening time",
+    "closes": "closing time"
   },
   "socialLinks": {
     "helpText": "Add your social media profiles to help customers connect with you."

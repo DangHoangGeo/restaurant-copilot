@@ -8,8 +8,9 @@ function requireEnv(name) {
   return value;
 }
 
-async function fetchJson(url, init) {
+async function fetchJson(url, init, onResponse) {
   const response = await fetch(url, init);
+  onResponse?.(response);
   const bodyText = await response.text();
 
   let json;
@@ -90,7 +91,11 @@ async function main() {
     }),
   };
 
-  const firstSession = await fetchJson(sessionUrl, sessionRequest);
+  const firstSession = await fetchJson(sessionUrl, sessionRequest, response => {
+    const cookie = response.headers.getSetCookie().find(value => value.startsWith("coorder_guest="));
+    assert.ok(cookie, "Expected guest proof");
+    sessionRequest.headers.Cookie = cookie.split(";")[0];
+  });
 
   assert.equal(firstSession.success, true);
   assert.equal(firstSession.isNewSession, true);

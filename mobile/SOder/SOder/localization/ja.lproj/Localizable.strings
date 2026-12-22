@@ -4,25 +4,20 @@
 */
 
 // MARK: - App General
-"app_name" = "Cooder.ai";
+"app_name" = "CoOrder";
 "app_subtitle" = "レストラン注文管理";
 
 // MARK: - Login Screen
-"login_title" = "サインイン";
-"login_subtitle" = "ブランチコードとスタッフ認証情報を入力してください";
+"login_title" = "ログイン";
+"login_subtitle" = "オーナーから受け取ったメールとパスワードを使ってください。";
 "branch_code" = "ブランチコード";
-"branch_code_placeholder" = "例: tokyo-main";
 "email" = "メール";
-"email_placeholder" = "staff@restaurant.com";
 "password" = "パスワード";
-"password_placeholder" = "パスワードを入力";
-"sign_in" = "サインイン";
-"signing_in" = "サインイン中...";
-"login_error" = "ログインエラー";
+"sign_in" = "ログイン";
+"signing_in" = "ログイン中";
 "ok" = "OK";
 "privacy_policy" = "プライバシーポリシー";
 "terms_of_service" = "利用規約";
-"login_legal_footer" = "サインインすることで、利用規約とプライバシーポリシーに同意したことになります。";
 "language_selector" = "言語を選択";
 
 // MARK: - Common Terms
@@ -1027,26 +1022,13 @@
 "table_status_maintenance" = "メンテナンス中";
 
 // MARK: - Branch Picker
-"branch_picker_title" = "ブランチを選択";
-"branch_picker_subtitle" = "作業するブランチを選択してください";
-"branch_picker_continue_button" = "続ける";
-"branch_picker_no_branches" = "利用可能なブランチがありません";
-"branch_picker_no_branches_subtitle" = "管理者に連絡してアクセス権を取得してください。";
-"branch_picker_loading" = "ブランチを読み込み中...";
-"branch_picker_error" = "ブランチの読み込みに失敗しました";
-"branch_picker_switch_branch" = "ブランチを切り替え";
-"branch_picker_current_branch" = "現在のブランチ";
-"branch_picker_sign_out" = "サインアウト";
+"branch_picker_title" = "今日はどの店舗で働きますか？";
+"branch_picker_subtitle" = "注文とプリンターは選んだ店舗に合わせて切り替わります。";
+"branch_picker_sign_out" = "ログアウト";
 
 // MARK: - Welcome Screen
-"welcome_tagline" = "レストラン運営を、シンプルに。";
-"welcome_feature_orders" = "リアルタイムで注文を管理";
-"welcome_feature_kitchen" = "キッチンを常に同期";
-"welcome_feature_finance" = "売上と収益を追跡";
-"welcome_get_started" = "はじめる";
 
 // MARK: - Login Improvements
-"branch_code_hint" = "レストランのユニークなワークスペースID（サブドメイン）";
 "login_show_password" = "パスワードを表示";
 "login_hide_password" = "パスワードを非表示";
 
@@ -1252,3 +1234,55 @@
 "settings_sign_out_confirm_title" = "サインアウト";
 "settings_sign_out_confirm_message" = "本当にサインアウトしますか？";
 "settings_app_version_label" = "バージョン";
+
+/* Order queue freshness and confirmed outcomes (UX3 native) */
+"queue_checking" = "注文を確認しています…";
+"queue_confirmed_at" = "%@ に注文を確認済み";
+"queue_live_detail" = "自動更新オン。30秒ごとにも確認します。";
+"queue_polling_detail" = "自動更新が停止中。30秒ごとに確認します。";
+"queue_stale_title" = "注文を確認できません";
+"queue_stale_detail" = "%@ に確認した内容を表示しています。新しい注文が抜けている可能性があります。";
+"queue_never_confirmed" = "まだ注文を読み込めていません。";
+"queue_check_now" = "今すぐ確認";
+"queue_missed_title" = "%@ 以降の変更";
+"queue_missed_none" = "変更はありません。注文は最新です。";
+"queue_missed_added" = "新規 %1$d件：%2$@";
+"queue_missed_canceled" = "キャンセル %1$d件：%2$@";
+"queue_missed_closed" = "終了した伝票 %1$d件：%2$@";
+"queue_dismiss" = "閉じる";
+"queue_outcome_saved" = "%1$@・%2$d件 確認済み";
+"queue_outcome_ahead" = "%d件はすでに先の状態です";
+"queue_outcome_already_ahead" = "変更なし：%1$d件は別の画面ですでに%2$@より先に進んでいます";
+"queue_outcome_tables" = "テーブル：%@";
+"queue_outcome_partial" = "%2$d件中%1$d件が%3$@になりました";
+"queue_outcome_still_needs" = "まだ%1$@：%2$@";
+"queue_outcome_elsewhere" = "%d件は別の画面で変更されました";
+"queue_outcome_unconfirmed" = "変更を確認できませんでした。お客様に伝える前に注文を確認してください。";
+"queue_outcome_not_sent" = "送信していません。店舗とログイン状態を確認してから、もう一度お試しください。";
+"queue_item_changed_elsewhere" = "この料理は別の画面ですでに変更されています。現在の状態を表示しています。";
+"queue_unavailable_title" = "注文を読み込めません";
+"queue_unavailable_detail" = "注文を読み込めなかったため、何も表示していません。接続を確認してから、もう一度お試しください。";
+"queue_list_separator" = "、";
+"kitchen_quantity_short" = "数量";
+"kitchen_action_confirming" = "確認中…";
+"kitchen_action_tables_format" = "%1$@・%2$dテーブル";
+"kitchen_action_accessibility" = "%1$@：%2$@、テーブル %3$@";
+"kitchen_tables_accessibility" = "テーブル %@";
+
+/* Sign-in */
+"login_forgot_password" = "パスワードをお忘れですか？";
+"branch_picker_open_hint" = "この店舗を開きます";
+"auth_checking" = "ログインを確認中";
+"auth_retry" = "もう一度試す";
+"auth_offline_title" = "接続できません";
+"auth_offline_body" = "ログインは保たれています。Wi-Fiを確認してもう一度お試しください。それまでは紙で注文を受けてください。";
+"auth_error_credentials" = "メールアドレスまたはパスワードが違います。確認してもう一度お試しください。";
+"auth_error_no_branch" = "このアカウントで開ける店舗がまだありません。スタッフの方はオーナーに確認してください。登録したばかりのオーナーは、ウェブでログインして審査状況を確認してください。";
+"auth_error_offline" = "接続できませんでした。Wi-Fiを確認してもう一度お試しください。";
+"auth_error_too_many" = "試行回数が多すぎます。数分待ってからもう一度お試しください。";
+"auth_error_email_not_confirmed" = "メールアドレスの確認が済んでいません。確認メールを開いてから、もう一度お試しください。";
+"auth_error_unknown" = "ログインできませんでした。少し待ってからもう一度お試しください。";
+"orders_sidebar_eyebrow" = "本日の注文";
+"orders_guest_count_format" = "%d名";
+"orders_elapsed_hours_format" = "%d時間%d分経過";
+"orders_elapsed_minutes_format" = "%d分経過";

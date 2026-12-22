@@ -65,6 +65,32 @@ struct OrdersView: View {
         filteredOrderGroups[selectedFilter] ?? []
     }
 
+    /// Placeholders only before the first result; later reads keep the last
+    /// confirmed list on screen instead of flashing it away.
+    private var showsSkeleton: Bool {
+        guard orderManager.isLoading else { return false }
+        return showAllOrders ? orderManager.allOrders.isEmpty : orderManager.lastConfirmedReadAt == nil
+    }
+
+    /// The open queue has never been read and the last attempt failed.
+    private var queueUnavailable: Bool {
+        !showAllOrders && orderManager.lastConfirmedReadAt == nil && orderManager.lastReadFailed
+    }
+
+    @ViewBuilder
+    private var queueStatus: some View {
+        if !showAllOrders {
+            QueueFreshnessBar(orderManager: orderManager)
+            if let changes = orderManager.missedChanges {
+                QueueMissedChangesCard(changes: changes) {
+                    orderManager.dismissMissedChanges()
+                }
+                .padding(.horizontal, Spacing.md)
+                .padding(.top, Spacing.sm)
+            }
+        }
+    }
+
     private func countForFilter(_ filter: OrderFilter) -> Int {
         filteredOrderGroups[filter]?.count ?? 0
     }
@@ -260,13 +286,15 @@ struct OrdersView: View {
                 onClearPrintHistory: { orderManager.clearPrintHistory() },
                 onSignOut: {
                     Task {
-                        try? await supabaseManager.signOut()
+                        await supabaseManager.signOut()
                     }
                 },
                 onNewOrder: { showingNewOrderFlow = true },
                 orderManager: orderManager,
                 supabaseManager: supabaseManager
             )
+
+            queueStatus
 
             orderList
 
@@ -279,7 +307,11 @@ struct OrdersView: View {
 
     private var orderList: some View {
         Group {
-            if orderManager.isLoading {
+            if queueUnavailable {
+                QueueUnavailableView {
+                    Task { await orderManager.fetchActiveOrders(reason: .manual) }
+                }
+            } else if showsSkeleton {
                 List {
                     ForEach(0..<5) { _ in
                         SkeletonOrderRow()
@@ -334,7 +366,8 @@ struct OrdersView: View {
 
     @ViewBuilder
     private var errorMessageView: some View {
-        if let errorMessage = orderManager.errorMessage {
+        // The open queue reports failures in its freshness bar.
+        if showAllOrders, let errorMessage = orderManager.errorMessage {
             HStack(spacing: Spacing.sm) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.title3)
@@ -435,7 +468,16 @@ struct OrdersView: View {
                     iphoneHeroHeader
                     filterBar
 
-                    if orderManager.isLoading {
+                    VStack(spacing: 0) {
+                        queueStatus
+                    }
+                    .cornerRadius(CornerRadius.md)
+
+                    if queueUnavailable {
+                        QueueUnavailableView {
+                            Task { await orderManager.fetchActiveOrders(reason: .manual) }
+                        }
+                    } else if showsSkeleton {
                         VStack(spacing: Spacing.md) {
                             ForEach(0..<4, id: \.self) { _ in
                                 SkeletonOrderRow()
@@ -476,7 +518,7 @@ struct OrdersView: View {
                         }
                     }
 
-                    if let errorMessage = orderManager.errorMessage {
+                    if showAllOrders, let errorMessage = orderManager.errorMessage {
                         HStack(spacing: Spacing.sm) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .font(.title3)
@@ -565,7 +607,7 @@ struct OrdersView: View {
                     
                     Button("orders_sign_out".localized) {
                         Task {
-                            try? await supabaseManager.signOut()
+                            await supabaseManager.signOut()
                         }
                     }
                 } label: {
@@ -773,10 +815,6 @@ struct SidebarOrderRowView: View {
                     .foregroundColor(.appTextPrimary)
 
                 Spacer()
-
-                Text("OPEN")
-                    .font(.monoLabel)
-                    .foregroundColor(.appTextSecondary)
             }
         }
         .padding(Spacing.lg)
@@ -800,7 +838,7 @@ struct SidebarOrderRowView: View {
         let timeString = formattedTime(order.created_at)
         let totalString = AppCurrencyFormatter.format(order.total)
         
-        var label = "\(tableName), \(orderId), \(status), \(guestCount) guests"
+        var label = "\(tableName), \(orderId), \(status), \("orders_guest_count_format".localized(with: guestCount))"
         if let timeString {
             label += ", \(timeString)"
         }

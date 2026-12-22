@@ -149,6 +149,8 @@ CREATE INDEX idx_order_items_order_status ON public.order_items USING btree (ord
 
 CREATE INDEX idx_order_items_orders_reporting ON public.order_items USING btree (restaurant_id, created_at DESC);
 
+CREATE INDEX idx_order_items_submission ON public.order_items USING btree (submission_id) WHERE (submission_id IS NOT NULL);
+
 CREATE INDEX idx_order_items_restaurant_menu_item ON public.order_items USING btree (restaurant_id, menu_item_id);
 
 COMMENT ON INDEX public.idx_order_items_restaurant_menu_item IS 'Optimizes popular items analysis and menu item performance queries';

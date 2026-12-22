@@ -1628,7 +1628,7 @@ export function ControlPeopleClient({
                 className={cn(
                   "h-11 rounded-[8px]",
                   workspaceView === value
-                    ? "border-[#C8773E]/70 bg-[#AB6E3C] text-white hover:bg-[#8A4E24] hover:text-white"
+                    ? "border-[#C8773E]/70 bg-[#AB6E3C] dark:bg-[#AB6E3C] dark:hover:bg-[#8A4E24] text-white hover:bg-[#8A4E24] hover:text-white"
                     : GLASS_BUTTON,
                 )}
                 onClick={() => setWorkspaceView(value as PeopleWorkspaceView)}

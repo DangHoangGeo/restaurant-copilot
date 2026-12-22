@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!verified) {
-      return NextResponse.json({ error: "Invalid verification code" }, { status: 400 });
+      return NextResponse.json({ error: "Invalid verification code", code: "code_incorrect" }, { status: 400 });
     }
 
     // Enable 2FA for the user

@@ -45,8 +45,14 @@ export async function PATCH(
         return platformApiError(result.error ?? 'Failed to approve organization', 500);
       }
 
+      const changed =
+        result.organizationApproved ||
+        (result.verifiedRestaurantIds?.length ?? 0) > 0 ||
+        (result.createdSubscriptionRestaurantIds?.length ?? 0) > 0;
+
+      // Repeats are still audited, under a distinct action, so retries are traceable.
       await logPlatformAction(
-        'approve_organization',
+        changed ? 'approve_organization' : 'approve_organization_repeat',
         'owner_organization',
         organizationId,
         result.restaurantIds?.[0] ?? null ?? undefined,
@@ -56,12 +62,17 @@ export async function PATCH(
           billing_cycle: validated.billing_cycle ?? null,
           trial_days: validated.trial_days ?? null,
           restaurant_ids: result.restaurantIds ?? [],
+          organization_approved: result.organizationApproved ?? false,
+          verified_restaurant_ids: result.verifiedRestaurantIds ?? [],
+          created_subscription_restaurant_ids: result.createdSubscriptionRestaurantIds ?? [],
         }
       );
 
       return platformApiResponse({
         success: true,
-        message: 'Organization approved successfully',
+        message: changed
+          ? 'Organization approved successfully'
+          : 'Organization was already approved; nothing changed',
       });
     }
 
@@ -71,7 +82,10 @@ export async function PATCH(
     );
 
     if (!result.success) {
-      return platformApiError(result.error ?? 'Failed to reject organization', 500);
+      return platformApiError(
+        result.error ?? 'Failed to reject organization',
+        result.conflict ? 409 : 500
+      );
     }
 
     await logPlatformAction(

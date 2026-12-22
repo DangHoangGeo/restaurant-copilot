@@ -177,7 +177,7 @@ ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY categories_platform_admin_read ON public.categories FOR SELECT USING (public.is_platform_admin());
+CREATE POLICY categories_platform_admin_read ON public.categories FOR SELECT TO authenticated USING (public.is_platform_admin());
 
 ALTER TABLE public.chat_logs ENABLE ROW LEVEL SECURITY;
 
@@ -187,33 +187,33 @@ ALTER TABLE public.employee_private_profiles ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.feedback ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY feedback_platform_admin_read ON public.feedback FOR SELECT USING (public.is_platform_admin());
+CREATE POLICY feedback_platform_admin_read ON public.feedback FOR SELECT TO authenticated USING (public.is_platform_admin());
 
 ALTER TABLE public.inventory_items ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.logs ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY logs_platform_admin_read ON public.logs FOR SELECT USING (public.is_platform_admin());
+CREATE POLICY logs_platform_admin_read ON public.logs FOR SELECT TO authenticated USING (public.is_platform_admin());
 
 ALTER TABLE public.menu_item_sizes ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.menu_items ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY menu_items_platform_admin_read ON public.menu_items FOR SELECT USING (public.is_platform_admin());
+CREATE POLICY menu_items_platform_admin_read ON public.menu_items FOR SELECT TO authenticated USING (public.is_platform_admin());
 
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY order_items_platform_admin_read ON public.order_items FOR SELECT USING (public.is_platform_admin());
+CREATE POLICY order_items_platform_admin_read ON public.order_items FOR SELECT TO authenticated USING (public.is_platform_admin());
 
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY orders_platform_admin_read ON public.orders FOR SELECT USING (public.is_platform_admin());
+CREATE POLICY orders_platform_admin_read ON public.orders FOR SELECT TO authenticated USING (public.is_platform_admin());
 
 ALTER TABLE public.restaurants ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY restaurants_platform_admin_read ON public.restaurants FOR SELECT USING (public.is_platform_admin());
+CREATE POLICY restaurants_platform_admin_read ON public.restaurants FOR SELECT TO authenticated USING (public.is_platform_admin());
 
-CREATE POLICY restaurants_platform_admin_update ON public.restaurants FOR UPDATE USING (public.is_platform_admin());
+CREATE POLICY restaurants_platform_admin_update ON public.restaurants FOR UPDATE TO authenticated USING (public.is_platform_admin());
 
 ALTER TABLE public.reviews ENABLE ROW LEVEL SECURITY;
 

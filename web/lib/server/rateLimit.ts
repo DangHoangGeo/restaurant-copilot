@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { handleRateLimitError, handleCsrfError } from '@/lib/server/apiError';
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
+import { logger } from '@/lib/logger';
 
 // Initialize Upstash Redis client only if env vars are present
 let redis: Redis | undefined;
@@ -10,6 +11,9 @@ if (process.env.UPSTASH_REDIS_URL && process.env.UPSTASH_REDIS_TOKEN) {
   redis = new Redis({
     url: process.env.UPSTASH_REDIS_URL,
     token: process.env.UPSTASH_REDIS_TOKEN,
+    // The client's default (5 retries, about 4.3 s of backoff) outlasts the
+    // limiter timeout below, so an outage would hold every request ~5 s.
+    retry: { retries: 2, backoff: (retryCount: number) => 50 * 2 ** retryCount },
   });
 } else if (process.env.NODE_ENV === 'production') {
   throw new Error('UPSTASH_REDIS_URL and UPSTASH_REDIS_TOKEN are required in production');
@@ -39,6 +43,17 @@ export const RATE_LIMIT_CONFIGS = {
   AUTH: { max: 10, window: '15m' },
   // For file uploads
   UPLOAD: { max: 5, window: '60s' },
+  // Guests share one restaurant network, so the address limit is only a
+  // ceiling; each table or guest session gets GUEST_PARTY.
+  GUEST_ADDRESS: { max: 120, window: '60s' },
+  GUEST_PARTY: { max: 20, window: '60s' },
+  // Staff sign in together at shift start from one network. Each account
+  // keeps AUTH; the address ceiling still caps guessing across accounts.
+  AUTH_ADDRESS: { max: 60, window: '15m' },
+  // A shift works the order queue from several screens on one network, so the
+  // address is only a ceiling and each signed-in person gets STAFF_ACTOR.
+  STAFF_ADDRESS: { max: 600, window: '60s' },
+  STAFF_ACTOR: { max: 120, window: '60s' },
 } as const;
 
 type MemoryRateLimitEntry = {
@@ -98,6 +113,52 @@ function consumeMemoryRateLimit(
   return false;
 }
 
+// One outage log per instance per minute avoids flooding the log store.
+const STORE_OUTAGE_LOG_INTERVAL_MS = 60_000;
+// Healthy shared-store calls take well under this; past it, use the instance limit.
+const SHARED_STORE_TIMEOUT_MS = 1_000;
+let lastStoreOutageLogAt = 0;
+
+async function memoryRateLimit(
+  endpoint: string,
+  identifier: string,
+  config: RateLimitConfig
+) {
+  const windowMs = windowToMs(config.window);
+  const allowed = consumeMemoryRateLimit(
+    `${endpoint}:${identifier}`,
+    config.max,
+    windowMs
+  );
+
+  if (!allowed) {
+    return handleRateLimitError(endpoint, identifier, config.max, windowMs);
+  }
+
+  return null;
+}
+
+/**
+ * A shared-store outage must not take down ordering, sign-in or signup, nor
+ * let requests through unlimited. Keep a per-instance limit in force and make
+ * the outage visible without logging the client address or raw error.
+ */
+async function applyInstanceLimit(
+  endpoint: string,
+  identifier: string,
+  config: RateLimitConfig,
+  errorName: string,
+) {
+  const now = Date.now();
+  if (now - lastStoreOutageLogAt >= STORE_OUTAGE_LOG_INTERVAL_MS) {
+    lastStoreOutageLogAt = now;
+    await logger.error(endpoint, 'Shared rate limit store unavailable; using instance limit', {
+      errorName,
+    });
+  }
+  return memoryRateLimit(endpoint, identifier, config);
+}
+
 /**
  * Rate limiting middleware function
  */
@@ -106,26 +167,37 @@ export async function rateLimit(
   config: RateLimitConfig,
   endpoint: string = 'api'
 ) {
-  const identifier = defaultKeyGenerator(request);
+  return limitIdentifier(defaultKeyGenerator(request), config, endpoint);
+}
 
+/**
+ * Limit by a caller-chosen subject such as a table, guest session or account.
+ * The subject is hashed so stores and logs never hold an email or session ID.
+ * Use it after an address ceiling, and only with a subject the caller has
+ * validated: anyone can send any value.
+ */
+export async function rateLimitByKey(
+  subject: string,
+  config: RateLimitConfig,
+  endpoint: string,
+) {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(`${endpoint}:${subject}`),
+  );
+  const identifier = Array.from(new Uint8Array(digest).slice(0, 16), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+  return limitIdentifier(`key:${identifier}`, config, endpoint);
+}
+
+async function limitIdentifier(
+  identifier: string,
+  config: RateLimitConfig,
+  endpoint: string,
+) {
   if (!redis) {
-    const windowMs = windowToMs(config.window);
-    const allowed = consumeMemoryRateLimit(
-      `${endpoint}:${identifier}`,
-      config.max,
-      windowMs
-    );
-
-    if (!allowed) {
-      return handleRateLimitError(
-        endpoint,
-        identifier,
-        config.max,
-        windowMs
-      );
-    }
-
-    return null;
+    return memoryRateLimit(endpoint, identifier, config);
   }
 
   // Create a new ratelimiter instance for each request configuration
@@ -133,9 +205,28 @@ export async function rateLimit(
     redis,
     limiter: Ratelimit.slidingWindow(config.max, config.window),
     prefix: `ratelimit:${endpoint}`,
+    // On timeout the library allows the request and reports reason "timeout";
+    // that case falls back to the instance limit below.
+    timeout: SHARED_STORE_TIMEOUT_MS,
   });
 
-  const { success, limit, remaining: _remaining, reset } = await ratelimiter.limit(identifier);
+  let result: Awaited<ReturnType<Ratelimit['limit']>>;
+  try {
+    result = await ratelimiter.limit(identifier);
+  } catch (error: unknown) {
+    return applyInstanceLimit(
+      endpoint,
+      identifier,
+      config,
+      error instanceof Error ? error.name : 'unknown',
+    );
+  }
+
+  if (result.reason === 'timeout') {
+    return applyInstanceLimit(endpoint, identifier, config, 'timeout');
+  }
+
+  const { success, limit, reset } = result;
 
   if (!success) {
     return handleRateLimitError(
@@ -231,6 +322,7 @@ export async function protectEndpoint(
 
 export function __resetRateLimitMemoryStore() {
   memoryRateLimitStore.clear();
+  lastStoreOutageLogAt = 0;
 }
 
 // No cleanup function needed for Upstash Redis client

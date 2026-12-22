@@ -34,6 +34,7 @@ const NAMESPACES = [
   'owner/purchasing',
   'owner/finance',
   'owner/promotions',
+  'owner/setup',
   // platform admin
   'platform',
   // customer

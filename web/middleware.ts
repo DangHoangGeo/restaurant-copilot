@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import createNextIntlMiddleware from "next-intl/middleware";
 import { routing } from "./i18n/routing"; // Provides locales, defaultLocale, etc.
+import { localeFromPathname } from "./i18n/locale-from-path";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { getSubdomainFromHost } from "@/lib/utils";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
@@ -13,35 +14,12 @@ import {
   getRootDashboardAccess,
 } from "@/lib/server/organizations/root-dashboard";
 
-// ---------------------------------------------------------------------------
-// In-process cache: subdomain → restaurant_id
-// Avoids a DB round-trip on every request for subdomain pages.
-// TTL is intentionally short so subdomain changes propagate quickly.
-// ---------------------------------------------------------------------------
-const subdomainCache = new Map<string, { id: string; expiresAt: number }>();
-const SUBDOMAIN_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-
-function getCachedSubdomainId(subdomain: string): string | null {
-  const entry = subdomainCache.get(subdomain);
-  if (!entry) return null;
-  if (Date.now() > entry.expiresAt) {
-    subdomainCache.delete(subdomain);
-    return null;
-  }
-  return entry.id;
-}
-
-function setCachedSubdomainId(subdomain: string, id: string): void {
-  subdomainCache.set(subdomain, {
-    id,
-    expiresAt: Date.now() + SUBDOMAIN_CACHE_TTL_MS,
-  });
-}
+const ACCESS_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 // ---------------------------------------------------------------------------
 // In-process cache: userId → UserRestaurantAccess
 // Avoids 2 DB round-trips on every authenticated dashboard request.
-// Same TTL as subdomain cache — short enough for role/ownership changes to
+// The TTL is short enough for role/ownership changes to
 // propagate within a reasonable time.
 // ---------------------------------------------------------------------------
 const userRestaurantCache = new Map<
@@ -65,7 +43,7 @@ function setCachedUserRestaurant(
 ): void {
   userRestaurantCache.set(userId, {
     restaurant,
-    expiresAt: Date.now() + SUBDOMAIN_CACHE_TTL_MS,
+    expiresAt: Date.now() + ACCESS_CACHE_TTL_MS,
   });
 }
 
@@ -77,29 +55,6 @@ function buildPlatformUrl(req: NextRequest, locale: string): URL {
     : `https://${productionUrl}`;
 
   return new URL(`/${locale}/platform`, rootOrigin);
-}
-
-async function isActivePlatformAdmin(userId: string): Promise<boolean> {
-  const { data, error } = await supabaseAdmin
-    .from("platform_admins")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("is_active", true)
-    .maybeSingle();
-
-  if (error) {
-    logger.warn(
-      "middleware",
-      "Failed to query platform_admins for auth redirect",
-      {
-        userId,
-        error: error.message,
-      },
-    );
-    return false;
-  }
-
-  return Boolean(data);
 }
 
 type UserRestaurantAccess = {
@@ -337,8 +292,9 @@ function addSecurityHeaders(response: NextResponse, request: NextRequest) {
   }
 }
 
-// This function handles Supabase session refresh and RLS restaurant context.
-async function handleSupabaseAndRls(
+// Refreshes the Supabase session. The branch for public pages is resolved by
+// each server read: a database setting made here ends with its own request.
+async function refreshSession(
   request: NextRequest,
   response: NextResponse, // Pass the response to set cookies on
 ) {
@@ -377,70 +333,7 @@ async function handleSupabaseAndRls(
     data: { user },
   } = await supabase.auth.getUser();
 
-  // RLS context setting for anonymous users (public restaurant pages).
-  // The restaurant_id lookup is cached in-process to avoid a DB hit on every request.
-  const host = request.headers.get("host") || request.nextUrl.host;
-  const subdomainForRls = getSubdomainFromHost(host);
-
-  if (
-    subdomainForRls &&
-    subdomainForRls !== "www" &&
-    !request.nextUrl.pathname.startsWith("/api/auth")
-  ) {
-    try {
-      // Check in-process cache first to skip the DB round-trip
-      let restaurantId = getCachedSubdomainId(subdomainForRls);
-
-      if (!restaurantId) {
-        const { data: restaurant, error: restaurantError } = await supabaseAdmin
-          .from("restaurants")
-          .select("id")
-          .eq("subdomain", subdomainForRls)
-          .maybeSingle();
-
-        if (restaurantError) {
-          logger.warn(
-            "middleware",
-            `Error fetching restaurant ID for RLS (subdomain ${subdomainForRls})`,
-            { error: restaurantError.message },
-          );
-        } else if (restaurant?.id) {
-          restaurantId = restaurant.id;
-          setCachedSubdomainId(subdomainForRls, restaurant.id);
-        }
-      }
-
-      if (restaurantId) {
-        const { error: rpcError } = await supabase.rpc(
-          "set_current_restaurant_id_for_session",
-          {
-            restaurant_id_value: restaurantId,
-          },
-        );
-        if (rpcError) {
-          logger.error(
-            "middleware",
-            `Error setting app.current_restaurant_id for ${restaurantId} via RPC`,
-            {
-              error: rpcError.message,
-              restaurantId,
-              subdomain: subdomainForRls,
-            },
-          );
-        }
-      }
-    } catch (error) {
-      logger.error(
-        "middleware",
-        "Exception while setting RLS restaurant context",
-        {
-          error: error instanceof Error ? error.message : String(error),
-          subdomain: subdomainForRls,
-        },
-      );
-    }
-  }
-  return { user, response }; // response is modified with cookies
+  return { user, response, supabase }; // response is modified with cookies
 }
 
 export async function middleware(req: NextRequest) {
@@ -451,9 +344,9 @@ export async function middleware(req: NextRequest) {
     },
   });
 
-  // 1. Handle Supabase session, RLS, and get user.
+  // 1. Refresh the Supabase session and get the user.
   // This will also set cookies on the `response` object via the `createServerClient` config.
-  const { user: supabaseUser } = await handleSupabaseAndRls(req, response);
+  const { user: supabaseUser, supabase } = await refreshSession(req, response);
 
   const { pathname } = req.nextUrl;
 
@@ -468,14 +361,8 @@ export async function middleware(req: NextRequest) {
   }
 
   // 2. API Route Locale Stripping:
-  // Manually detect locale from pathname since req.nextUrl.locale is not populated for API routes
-  let detectedLocale: string | null = null;
-  for (const locale of routing.locales) {
-    if (pathname.startsWith(`/${locale}/`)) {
-      detectedLocale = locale;
-      break;
-    }
-  }
+  // req.nextUrl.locale is never populated in the App Router; read the path.
+  const detectedLocale = localeFromPathname(pathname);
 
   // If the path is /<locale>/api/..., rewrite it to /api/...
   if (detectedLocale && pathname.startsWith(`/${detectedLocale}/api/`)) {
@@ -490,7 +377,7 @@ export async function middleware(req: NextRequest) {
     response.cookies.getAll().forEach((cookie) => {
       apiRewriteResponse.cookies.set(cookie.name, cookie.value, cookie);
     });
-    // Transfer other headers set by `handleSupabaseAndRls` or other initial logic
+    // Transfer other headers set by `refreshSession` or other initial logic
     response.headers.forEach((value, key) => {
       if (!apiRewriteResponse.headers.has(key)) {
         // Avoid overwriting essential rewrite headers
@@ -545,10 +432,10 @@ export async function middleware(req: NextRequest) {
   response = i18nResponse;
 
   // 5. Apply remaining logic (auth checks, redirects) using the correctly processed state.
-  // Determine current pathname and locale *after* i18n processing.
-  // `req.nextUrl.locale` should be updated by `nextIntl` if it performed locale detection/rewriting.
-  // `req.nextUrl.pathname` will also reflect changes if `nextIntl` rewrote the path (e.g. default locale prefix).
-  const currentLocaleForLogic = req.nextUrl.locale || routing.defaultLocale;
+  // Determine current pathname and locale *after* i18n processing. A path
+  // without a locale prefix was redirected above, so the prefix names the
+  // locale. `req.nextUrl.locale` is always empty in the App Router; relying on
+  // it applied every locale-keyed rule below to `/en` only.
   let currentPathnameForLogic = req.nextUrl.pathname;
 
   // If `response` is a rewrite from `nextIntl` (not a redirect), its 'x-middleware-rewrite' header has the new URL.
@@ -556,6 +443,8 @@ export async function middleware(req: NextRequest) {
   if (i18nRewriteHeader) {
     currentPathnameForLogic = new URL(i18nRewriteHeader).pathname;
   }
+  const currentLocaleForLogic =
+    localeFromPathname(currentPathnameForLogic) ?? routing.defaultLocale;
 
   const host = req.headers.get("host") || req.nextUrl.host;
   const subdomain = getSubdomainFromHost(host);
@@ -868,7 +757,7 @@ export async function middleware(req: NextRequest) {
   ) {
     // Founder/finance org roles stay on the root domain after auth pages.
     try {
-      if (await isActivePlatformAdmin(supabaseUser.id)) {
+      if ((await supabase.rpc("check_is_platform_admin")).data === true) {
         return NextResponse.redirect(
           buildPlatformUrl(req, currentLocaleForLogic),
         );

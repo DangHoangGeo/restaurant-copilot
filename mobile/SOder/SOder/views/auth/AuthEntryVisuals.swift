@@ -1,169 +1,237 @@
 import SwiftUI
 
-struct AuthLanguageButton: View {
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: Spacing.xs) {
-                Image(systemName: "globe")
-                    .font(.system(size: 13, weight: .medium))
-
-                Text(title)
-                    .font(.monoLabel)
-            }
-            .foregroundColor(.appTextPrimary)
-            .padding(.horizontal, Spacing.md)
-            .padding(.vertical, Spacing.sm)
-            .background(Color.appSurfaceSecondary)
-            .overlay(
-                RoundedRectangle(cornerRadius: CornerRadius.lg)
-                    .stroke(Color.appBorderLight, lineWidth: 1)
-            )
-            .cornerRadius(CornerRadius.lg)
-        }
-        .buttonStyle(.plain)
-    }
+/// Text styles for the entry screens. They follow Dynamic Type.
+extension Font {
+    static let authTitle = Font.system(.title, design: .serif, weight: .semibold)
+    static let authBody = Font.system(.body)
+    static let authLabel = Font.system(.subheadline, weight: .semibold)
+    static let authNote = Font.system(.subheadline)
+    static let authButton = Font.system(.body, weight: .semibold)
 }
 
-struct AuthHeroCluster: View {
-    enum Variant: Equatable {
-        case welcome
-        case signIn
+/// The street at night above (phone) or beside (iPad) one calm panel.
+struct AuthScaffold<Content: View>: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ViewBuilder let content: Content
 
-        var height: CGFloat {
-            switch self {
-            case .welcome:
-                return 220
-            case .signIn:
-                return 150
-            }
-        }
-
-        var titleFont: Font {
-            switch self {
-            case .welcome:
-                return .heroTitle
-            case .signIn:
-                return .displayTitle
-            }
-        }
-
-        var subtitleFont: Font {
-            switch self {
-            case .welcome:
-                return .bodyLarge
-            case .signIn:
-                return .monoLabel
-            }
-        }
-
-        var subtitleColor: Color {
-            switch self {
-            case .welcome:
-                return .appTextSecondary
-            case .signIn:
-                return .appTextTertiary
-            }
-        }
-
-        var iconScale: CGFloat {
-            switch self {
-            case .welcome:
-                return 1.0
-            case .signIn:
-                return 0.88
-            }
-        }
+    /// Large text needs the full width more than it needs the picture.
+    private var isSideBySide: Bool {
+        horizontalSizeClass == .regular && verticalSizeClass == .regular && !dynamicTypeSize.isAccessibilitySize
     }
 
-    let variant: Variant
-    let subtitle: String
-
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
-            let time = timeline.date.timeIntervalSinceReferenceDate
-            let primaryDrift = wave(time, speed: 0.72, amplitude: 10)
-            let secondaryDrift = wave(time, speed: 0.96, amplitude: 12, phase: 1.6)
-            let tertiaryDrift = wave(time, speed: 0.84, amplitude: 8, phase: 2.2)
-
-            ZStack {
-                Circle()
-                    .fill(Color.appHeroGlow.opacity(0.9))
-                    .frame(width: variant == .welcome ? 208 : 178, height: variant == .welcome ? 208 : 178)
-                    .blur(radius: 36)
-
-                Circle()
-                    .fill(Color.appPrimary.opacity(0.11))
-                    .frame(width: variant == .welcome ? 270 : 220, height: variant == .welcome ? 270 : 220)
-                    .blur(radius: 54)
-
-                floatingIcon(
-                    icon: "fork.knife.circle.fill",
-                    tint: .appWelcomeAccent,
-                    size: 62 * variant.iconScale
-                )
-                .offset(x: -122, y: -34 + primaryDrift)
-
-                floatingIcon(
-                    icon: "bell.fill",
-                    tint: .appPrimary,
-                    size: 48 * variant.iconScale
-                )
-                .offset(x: 118, y: -24 + secondaryDrift)
-
-                floatingIcon(
-                    icon: "sparkles",
-                    tint: .appHighlight,
-                    size: 42 * variant.iconScale
-                )
-                .offset(x: -88, y: 60 + tertiaryDrift)
-
-                floatingIcon(
-                    icon: "checkmark",
-                    tint: .appSuccess,
-                    size: 44 * variant.iconScale
-                )
-                .offset(x: 94, y: 56 + primaryDrift)
-
-                VStack(spacing: variant == .welcome ? Spacing.sm : 6) {
-                    Text("app_name".localized)
-                        .font(variant.titleFont)
-                        .foregroundColor(.appWelcomeOnDark)
-                        .multilineTextAlignment(.center)
-                        .minimumScaleFactor(0.8)
-
-                    Text(subtitle)
-                        .font(variant.subtitleFont)
-                        .kerning(variant == .signIn ? 2 : 0)
-                        .foregroundColor(variant.subtitleColor)
-                        .multilineTextAlignment(.center)
+        GeometryReader { proxy in
+            let landscape = proxy.size.width > proxy.size.height
+            HStack(spacing: 0) {
+                if isSideBySide && landscape {
+                    picture
+                        .frame(width: proxy.size.width * 0.46)
+                        .overlay(alignment: .topLeading) { AuthBrand().padding(Spacing.lg) }
+                        .ignoresSafeArea()
                 }
-                .padding(.horizontal, variant == .welcome ? 56 : 44)
+                ScrollView {
+                    VStack(spacing: 0) {
+                        header(topInset: proxy.safeAreaInsets.top, showsPicture: !(isSideBySide && landscape))
+                        content
+                            .frame(maxWidth: 460, alignment: .leading)
+                            .padding(.horizontal, Spacing.lg)
+                            .padding(.vertical, Spacing.lg)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .ignoresSafeArea(.container, edges: .top)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: variant.height)
+        }
+        .background(Color.appBackground.ignoresSafeArea())
+    }
+
+    @ViewBuilder
+    private func header(topInset: CGFloat, showsPicture: Bool) -> some View {
+        HStack {
+            if showsPicture { AuthBrand() }
+            Spacer()
+            AuthLanguageMenu(onPicture: showsPicture)
+        }
+        .padding(.horizontal, Spacing.lg)
+        .padding(.top, topInset + Spacing.sm)
+        .frame(height: topInset + pictureHeight(showsPicture), alignment: .top)
+        .background {
+            if showsPicture { picture }
         }
     }
 
-    private func floatingIcon(icon: String, tint: Color, size: CGFloat) -> some View {
-        Image(systemName: icon)
-            .font(.system(size: size * 0.42, weight: .semibold))
-            .foregroundColor(tint)
-            .frame(width: size, height: size)
-            .background(
-                Circle()
-                    .fill(Color.appSurface.opacity(0.78))
-                    .overlay(
-                        Circle()
-                            .stroke(Color.appBorderLight, lineWidth: 1)
-                    )
-            )
-            .shadow(color: tint.opacity(0.18), radius: 16, y: 6)
+    private func pictureHeight(_ showsPicture: Bool) -> CGFloat {
+        guard showsPicture, verticalSizeClass == .regular, !dynamicTypeSize.isAccessibilitySize else { return 68 }
+        return isSideBySide ? 260 : 150
+    }
+
+    private var picture: some View {
+        GeometryReader { proxy in
+            Image("AuthLanterns")
+                .resizable()
+                .scaledToFill()
+                // The restaurant front is on the right of the print.
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: Alignment(horizontal: .shopfront, vertical: .center))
+                .clipped()
+                .overlay(LinearGradient(colors: [.black.opacity(0.62), .clear], startPoint: .top, endPoint: .center))
+        }
+        .accessibilityHidden(true)
     }
 }
 
-private func wave(_ time: TimeInterval, speed: Double, amplitude: Double, phase: Double = 0) -> CGFloat {
-    CGFloat(sin((time * speed) + phase) * amplitude)
+private extension HorizontalAlignment {
+    enum Shopfront: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context.width * 0.76 }
+    }
+    static let shopfront = HorizontalAlignment(Shopfront.self)
+}
+
+struct AuthBrand: View {
+    var body: some View {
+        HStack(spacing: Spacing.sm) {
+            Image("CoorderMark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 32, height: 32)
+            Text("app_name".localized)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(.white)
+        }
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("app_name".localized)
+    }
+}
+
+/// One tap opens the list, a second picks the language. No extra sheet.
+struct AuthLanguageMenu: View {
+    @EnvironmentObject private var localizationManager: LocalizationManager
+    let onPicture: Bool
+
+    var body: some View {
+        Menu {
+            Picker("language_selector".localized, selection: selection) {
+                ForEach(localizationManager.supportedLanguages, id: \.self) { code in
+                    Text(name(code)).tag(code)
+                }
+            }
+        } label: {
+            Label(name(localizationManager.currentLanguage), systemImage: "globe")
+                .font(.authLabel)
+                .foregroundStyle(onPicture ? Color.white : Color.appTextPrimary)
+                .padding(.horizontal, Spacing.md)
+                .frame(minHeight: 44)
+                .background(onPicture ? Color.black.opacity(0.55) : Color.appSurfaceSecondary, in: RoundedRectangle(cornerRadius: CornerRadius.sm))
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityLabel("language_selector".localized)
+        .accessibilityValue(name(localizationManager.currentLanguage))
+        .accessibilityIdentifier("auth-language")
+    }
+
+    private var selection: Binding<String> {
+        Binding(get: { localizationManager.currentLanguage }, set: { localizationManager.setLanguage($0) })
+    }
+
+    private func name(_ code: String) -> String {
+        localizationManager.supportedLanguageNames[code] ?? code
+    }
+}
+
+struct AuthPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.authButton)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(isEnabled ? Color.appOnHighlight : Color.appTextSecondary)
+            .padding(.horizontal, Spacing.md)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(isEnabled ? Color.appHighlight : Color.appSurfaceSecondary, in: RoundedRectangle(cornerRadius: CornerRadius.sm))
+            .opacity(configuration.isPressed ? 0.82 : 1)
+    }
+}
+
+struct AuthTextButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.authLabel)
+            .foregroundStyle(Color.appHighlight)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+struct AuthNotice: View {
+    let text: String
+
+    var body: some View {
+        Label {
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Color.appError)
+        }
+        .font(.authNote)
+        .foregroundStyle(Color.appTextPrimary)
+        .padding(Spacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.appErrorLight, in: RoundedRectangle(cornerRadius: CornerRadius.sm))
+        .accessibilityIdentifier("auth-notice")
+    }
+}
+
+/// Shown while a saved sign-in is checked, and when it cannot be checked yet.
+struct AuthLaunchView: View {
+    @EnvironmentObject private var supabaseManager: SupabaseManager
+    let isOffline: Bool
+    @State private var isRetrying = false
+
+    var body: some View {
+        if isOffline {
+            AuthScaffold {
+                VStack(alignment: .leading, spacing: Spacing.md) {
+                    Text("auth_offline_title".localized)
+                        .font(.authTitle)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("auth_offline_body".localized)
+                        .font(.authBody)
+                        .foregroundStyle(Color.appTextSecondary)
+                    Button {
+                        Task {
+                            isRetrying = true
+                            await supabaseManager.checkAuthStatus()
+                            isRetrying = false
+                        }
+                    } label: {
+                        Text((isRetrying ? "auth_checking" : "auth_retry").localized)
+                    }
+                    .buttonStyle(AuthPrimaryButtonStyle())
+                    .disabled(isRetrying)
+                    .padding(.top, Spacing.sm)
+                    Button("branch_picker_sign_out".localized) {
+                        Task { await supabaseManager.signOut() }
+                    }
+                    .buttonStyle(AuthTextButtonStyle())
+                }
+                .foregroundStyle(Color.appTextPrimary)
+            }
+        } else {
+            VStack(spacing: Spacing.md) {
+                Image("CoorderMark")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 72, height: 72)
+                    .accessibilityHidden(true)
+                ProgressView().accessibilityLabel("auth_checking".localized)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.appBackground.ignoresSafeArea())
+        }
+    }
 }

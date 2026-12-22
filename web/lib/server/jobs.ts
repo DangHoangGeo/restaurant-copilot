@@ -84,6 +84,9 @@ export async function dispatchBackgroundJob(
       jobType,
     },
     retries: 3,
+    // A stable job ID makes a repeated dispatch (a retried guest send) a
+    // no-op at the queue.
+    ...(payload.jobId ? { deduplicationId: `${jobType}-${payload.jobId}` } : {}),
     headers: {
       "x-job-type": jobType,
     },

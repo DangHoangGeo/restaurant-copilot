@@ -4,25 +4,20 @@
 */
 
 // MARK: - App General
-"app_name" = "Cooder.ai";
+"app_name" = "CoOrder";
 "app_subtitle" = "Quản lý Đơn hàng Nhà hàng";
 
 // MARK: - Login Screen
 "login_title" = "Đăng nhập";
-"login_subtitle" = "Nhập mã chi nhánh và thông tin nhân viên";
+"login_subtitle" = "Dùng email và mật khẩu chủ quán đã cấp cho bạn.";
 "branch_code" = "Mã Chi Nhánh";
-"branch_code_placeholder" = "Ví dụ: hanoi-main";
 "email" = "Email";
-"email_placeholder" = "nhanvien@nhahang.com";
 "password" = "Mật khẩu";
-"password_placeholder" = "Nhập mật khẩu";
 "sign_in" = "Đăng nhập";
-"signing_in" = "Đang đăng nhập...";
-"login_error" = "Lỗi đăng nhập";
+"signing_in" = "Đang đăng nhập";
 "ok" = "OK";
 "privacy_policy" = "Chính sách Bảo mật";
 "terms_of_service" = "Điều khoản Dịch vụ";
-"login_legal_footer" = "Bằng cách đăng nhập, bạn đồng ý với Điều khoản Dịch vụ và Chính sách Bảo mật của chúng tôi.";
 "language_selector" = "Chọn ngôn ngữ";
 
 // MARK: - Common Terms
@@ -408,9 +403,9 @@
 "kitchen_action_reorder" = "Sắp xếp lại";
 
 // Kitchen Action Labels
-"kitchen_action_start_preparing" = "bắt đầu chuẩn bị";
-"kitchen_action_mark_ready" = "đánh dấu sẵn sàng";
-"kitchen_action_mark_served" = "đánh dấu đã phục vụ";
+"kitchen_action_start_preparing" = "Bắt đầu chuẩn bị";
+"kitchen_action_mark_ready" = "Đánh dấu sẵn sàng";
+"kitchen_action_mark_served" = "Đánh dấu đã phục vụ";
 "kitchen_action_completed" = "đã hoàn tất";
 "kitchen_action_cancel_order" = "hủy đơn hàng";
 
@@ -1027,26 +1022,13 @@
 "table_status_maintenance" = "Bảo trì";
 
 // MARK: - Branch Picker
-"branch_picker_title" = "Chọn Chi Nhánh";
-"branch_picker_subtitle" = "Chọn chi nhánh để bắt đầu làm việc";
-"branch_picker_continue_button" = "Tiếp tục";
-"branch_picker_no_branches" = "Không có chi nhánh khả dụng";
-"branch_picker_no_branches_subtitle" = "Liên hệ quản trị viên để được cấp quyền truy cập.";
-"branch_picker_loading" = "Đang tải chi nhánh...";
-"branch_picker_error" = "Không thể tải danh sách chi nhánh";
-"branch_picker_switch_branch" = "Đổi Chi Nhánh";
-"branch_picker_current_branch" = "Chi Nhánh Hiện Tại";
+"branch_picker_title" = "Hôm nay bạn làm ở đâu?";
+"branch_picker_subtitle" = "Đơn và máy in sẽ theo chi nhánh bạn chọn.";
 "branch_picker_sign_out" = "Đăng xuất";
 
 // MARK: - Welcome Screen
-"welcome_tagline" = "Vận hành nhà hàng, đơn giản hóa.";
-"welcome_feature_orders" = "Quản lý đơn hàng theo thời gian thực";
-"welcome_feature_kitchen" = "Giữ bếp đồng bộ";
-"welcome_feature_finance" = "Theo dõi doanh thu";
-"welcome_get_started" = "Bắt đầu";
 
 // MARK: - Login Improvements
-"branch_code_hint" = "Mã định danh không gian làm việc của nhà hàng bạn (subdomain)";
 "login_show_password" = "Hiện mật khẩu";
 "login_hide_password" = "Ẩn mật khẩu";
 
@@ -1252,3 +1234,55 @@
 "settings_sign_out_confirm_title" = "Đăng xuất";
 "settings_sign_out_confirm_message" = "Bạn có chắc chắn muốn đăng xuất không?";
 "settings_app_version_label" = "Phiên bản";
+
+/* Order queue freshness and confirmed outcomes (UX3 native) */
+"queue_checking" = "Đang kiểm tra đơn…";
+"queue_confirmed_at" = "Đã xác nhận đơn lúc %@";
+"queue_live_detail" = "Đang cập nhật trực tiếp. Kiểm tra lại mỗi 30 giây.";
+"queue_polling_detail" = "Cập nhật trực tiếp đang tạm dừng. Kiểm tra mỗi 30 giây.";
+"queue_stale_title" = "Không thể xác nhận danh sách đơn";
+"queue_stale_detail" = "Đang hiển thị dữ liệu đã xác nhận lúc %@. Có thể thiếu đơn mới.";
+"queue_never_confirmed" = "Chưa tải được danh sách đơn.";
+"queue_check_now" = "Kiểm tra ngay";
+"queue_missed_title" = "Thay đổi từ %@";
+"queue_missed_none" = "Không có thay đổi. Danh sách đơn đã mới nhất.";
+"queue_missed_added" = "%1$d món mới: %2$@";
+"queue_missed_canceled" = "%1$d món đã hủy: %2$@";
+"queue_missed_closed" = "%1$d phiếu đã đóng: %2$@";
+"queue_dismiss" = "Đóng";
+"queue_outcome_saved" = "%1$@ · đã xác nhận %2$d";
+"queue_outcome_ahead" = "%d món đã ở bước sau";
+"queue_outcome_already_ahead" = "Không cần đổi: %1$d món đã qua bước %2$@ trên màn hình khác";
+"queue_outcome_tables" = "Bàn: %@";
+"queue_outcome_partial" = "%1$d/%2$d món đã chuyển sang %3$@";
+"queue_outcome_still_needs" = "Vẫn %1$@: %2$@";
+"queue_outcome_elsewhere" = "%d món đã được đổi trên màn hình khác";
+"queue_outcome_unconfirmed" = "Chưa xác nhận được thay đổi. Hãy kiểm tra đơn trước khi báo cho bàn.";
+"queue_outcome_not_sent" = "Chưa gửi gì. Hãy kiểm tra chi nhánh và đăng nhập rồi thử lại.";
+"queue_item_changed_elsewhere" = "Món này đã được đổi trên màn hình khác. Danh sách đang hiển thị trạng thái hiện tại.";
+"queue_unavailable_title" = "Không tải được danh sách đơn";
+"queue_unavailable_detail" = "Chưa hiển thị đơn nào vì không đọc được danh sách. Hãy kiểm tra kết nối rồi thử lại.";
+"queue_list_separator" = ", ";
+"kitchen_quantity_short" = "SL";
+"kitchen_action_confirming" = "Đang xác nhận…";
+"kitchen_action_tables_format" = "%1$@ · %2$d bàn";
+"kitchen_action_accessibility" = "%1$@: %2$@, bàn %3$@";
+"kitchen_tables_accessibility" = "Bàn %@";
+
+/* Sign-in */
+"login_forgot_password" = "Quên mật khẩu?";
+"branch_picker_open_hint" = "Mở chi nhánh này";
+"auth_checking" = "Đang kiểm tra đăng nhập";
+"auth_retry" = "Thử lại";
+"auth_offline_title" = "Chưa kết nối được";
+"auth_offline_body" = "Bạn vẫn đang đăng nhập. Hãy kiểm tra Wi-Fi rồi thử lại. Trong lúc chờ, hãy ghi đơn ra giấy.";
+"auth_error_credentials" = "Email hoặc mật khẩu chưa đúng. Hãy kiểm tra rồi thử lại.";
+"auth_error_no_branch" = "Tài khoản này chưa mở được chi nhánh nào. Nhân viên hãy hỏi chủ quán. Chủ quán mới đăng ký hãy đăng nhập trên web để xem trạng thái duyệt.";
+"auth_error_offline" = "Không kết nối được. Hãy kiểm tra Wi-Fi rồi thử lại.";
+"auth_error_too_many" = "Đã thử quá nhiều lần. Hãy đợi vài phút rồi thử lại.";
+"auth_error_email_not_confirmed" = "Email này chưa được xác nhận. Hãy mở thư xác nhận rồi thử lại.";
+"auth_error_unknown" = "Chưa đăng nhập được. Hãy thử lại sau ít phút.";
+"orders_sidebar_eyebrow" = "Đơn hôm nay";
+"orders_guest_count_format" = "%d khách";
+"orders_elapsed_hours_format" = "%d giờ %d phút trước";
+"orders_elapsed_minutes_format" = "%d phút trước";

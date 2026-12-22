@@ -1,0 +1,179 @@
+{
+  "title": "Set up your restaurant",
+  "optional": "(optional)",
+  "progress": "Step {number} of 4",
+  "denied": "This account can't set up the restaurant. Ask the owner to sign in and finish setup.",
+  "staffWaiting": {
+    "title": "Your restaurant is being set up",
+    "body": "The owner needs to finish the first setup before you can take orders here. Ask the owner if you need to start now.",
+    "check": "Check again"
+  },
+  "steps": {
+    "company": {
+      "label": "Company",
+      "title": "Your company",
+      "hint": "Shared by every branch. You can change it later under Company."
+    },
+    "brand": {
+      "label": "Guest page",
+      "title": "What guests will see",
+      "hint": "Pick categories and a colour. Everything on this step can wait."
+    },
+    "branch": {
+      "label": "Branch",
+      "title": "Your first branch",
+      "hint": "Where guests eat and staff take orders."
+    },
+    "review": {
+      "label": "Review",
+      "title": "Check, then finish",
+      "hint": "When you finish, your guest page uses these details."
+    }
+  },
+  "countries": {
+    "JP": "Japan",
+    "VN": "Vietnam",
+    "SG": "Singapore"
+  },
+  "currencies": {
+    "JPY": "Japanese yen (¥)",
+    "VND": "Vietnamese dong (₫)",
+    "SGD": "Singapore dollar (S$)",
+    "USD": "US dollar (US$)"
+  },
+  "timezones": {
+    "tokyo": "Tokyo",
+    "hoChiMinh": "Ho Chi Minh City",
+    "singapore": "Singapore"
+  },
+  "company": {
+    "name": "Company or brand name",
+    "country": "Country",
+    "timezone": "Time zone",
+    "currency": "Currency",
+    "region": "Region and currency",
+    "address": "Company address",
+    "addressHint": "We fill the branch address, phone and email from here when they are empty.",
+    "phone": "Phone",
+    "email": "Email",
+    "contact": "Contact",
+    "publicAddress": "Web address: {address}"
+  },
+  "brand": {
+    "categories": "Menu categories",
+    "categoriesHint": "Choose what you serve. You add dishes later in Menu.",
+    "addCategoryLabel": "Another category name",
+    "addCategory": "Add",
+    "untranslated": "Categories you typed are in one language for now. Guests reading another language see the same name until you translate it in Menu.",
+    "color": "Main colour",
+    "colorChoice": "Colour {number}",
+    "ownColor": "Your own",
+    "logo": "Logo",
+    "uploadLogo": "Upload logo",
+    "replaceLogo": "Change logo",
+    "removeLogo": "Remove logo",
+    "uploading": "Uploading",
+    "preview": "Guest page preview",
+    "order": "See menu"
+  },
+  "text": {
+    "title": "Words about your restaurant",
+    "hint": "Optional. Write your own, or ask AI for a draft.",
+    "language": "Language of these words",
+    "hero_title": "Headline",
+    "hero_subtitle": "Line under the headline",
+    "owner_story": "Your story",
+    "description": "Short company description",
+    "englishHeadline": "English headline",
+    "headlineFallback": "If empty, we use the branch name."
+  },
+  "ai": {
+    "title": "Ask AI for a draft",
+    "explain": "First write a few lines in “Your story”. We send the story, name and address to Google Gemini to write a draft. Nothing changes until you choose to use it.",
+    "ask": "Write a draft",
+    "again": "Write again",
+    "working": "Writing, this can take a minute",
+    "failed": "AI couldn't write a draft. You can write your own or skip this.",
+    "drafts": "AI draft. Read it before you use it. Suggested categories are now among the choices above.",
+    "look": "Look {number}",
+    "use": "Use the {language} words",
+    "dismiss": "Discard draft"
+  },
+  "branch": {
+    "loading": "Loading your branch",
+    "loadFailed": "We couldn't load your branch. What you entered is still here.",
+    "retry": "Load again",
+    "name": "Branch name",
+    "nameHint": "The name guests know, such as Pho Hanoi Shibuya.",
+    "code": "Branch code",
+    "codeHint": "Letters, numbers and hyphens. A short code that tells branches apart.",
+    "language": "Main branch language",
+    "address": "Address",
+    "phone": "Phone",
+    "email": "Email",
+    "contact": "Contact",
+    "tax": "Tax rate for reports",
+    "taxHint": "Ask your accountant if unsure. Check the tax on a test bill before you open.",
+    "hours": "Opening hours"
+  },
+  "review": {
+    "change": "Change",
+    "changeSection": "Change {section}",
+    "empty": "Not added",
+    "headlineFromName": "Taken from the branch name. You can write another under Guest page.",
+    "pageWords": "Words about your restaurant",
+    "showWords": "Read all {count}",
+    "hideWords": "Hide",
+    "nothingElse": "After you finish: add dishes, create tables and QR codes, then invite staff."
+  },
+  "draft": {
+    "none": "What you enter is kept on this device.",
+    "saving": "Keeping on this device",
+    "saved": "Kept on this device at {time}. CoOrder gets it when you finish.",
+    "off": "This browser can't keep your details. Don't close the page before you finish."
+  },
+  "actions": {
+    "back": "Back",
+    "next": "Continue",
+    "finish": "Finish",
+    "saving": "Saving"
+  },
+  "hours": {
+    "closed": "closed",
+    "days": {
+      "monday": "Mon",
+      "tuesday": "Tue",
+      "wednesday": "Wed",
+      "thursday": "Thu",
+      "friday": "Fri",
+      "saturday": "Sat",
+      "sunday": "Sun"
+    }
+  },
+  "messages": {
+    "completed": "Setup is complete",
+    "alreadyCompleted": "Setup was already complete. Check your details under Company."
+  },
+  "failures": {
+    "expired": "Your sign-in expired. What you entered is still on this device. Sign in again to continue.",
+    "signIn": "Sign in again",
+    "denied": "This account isn't allowed to finish setup. Ask the owner.",
+    "invalid": "Some details aren't valid, so nothing was saved. Check each section.",
+    "unconfirmed": "We couldn't confirm the save. Press Finish again. It won't create duplicates."
+  },
+  "problems": {
+    "name": "Enter the company name",
+    "address": "The address is too long",
+    "phone": "Use at least 7 digits, with only numbers, + and hyphens",
+    "email": "Check the email, for example name@example.com",
+    "color": "Choose a colour",
+    "logo": "The logo wasn't uploaded. Use a PNG, JPG, WebP or AVIF up to 5 MB.",
+    "category": "A category isn't valid. Remove it and type it again.",
+    "text": "Some words are too long",
+    "branchName": "Enter the branch name",
+    "branchCode": "Enter at least 2 letters or numbers",
+    "branchAddress": "Enter the address so guests can find you",
+    "tax": "Enter 0 to 100, for example 10",
+    "hours": "Check the opening hours"
+  }
+}

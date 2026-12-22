@@ -41,7 +41,7 @@
       "cancel": "Keep Items"
     },
     "remove_item": {
-      "title": "Remove Item", 
+      "title": "Remove Item",
       "message": "Are you sure you want to remove {itemName} from your cart?",
       "confirm": "Remove",
       "cancel": "Keep"
@@ -87,5 +87,29 @@
     "placing_order": "Placing Order",
     "empty_message": "Your cart is empty",
     "add_items": "Add some delicious items!"
+  },
+  "review": {
+    "open": "View cart",
+    "open_count": "View cart ({count})",
+    "title": "Review your order",
+    "subtotal": "Subtotal",
+    "edit": "Edit",
+    "remove": "Remove",
+    "edit_label": "Edit {item}",
+    "remove_label": "Remove {item}",
+    "decrease_label": "One fewer {item}",
+    "increase_label": "One more {item}",
+    "each": "{price} each",
+    "send": "Send order",
+    "sending": "Sending…",
+    "send_hint": "Sends to {place}. Staff see it once it arrives.",
+    "back": "Back to menu",
+    "empty": "Your cart is empty.",
+    "history_link": "Check order history",
+    "restored_title": "Your last send was not confirmed",
+    "restored_message": "Check order history first. Sending again from this cart will not order twice.",
+    "dock_check": "Check",
+    "need_table": "Scan the QR code on your table to send this order.",
+    "added_flash": "Added to cart"
   }
 }

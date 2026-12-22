@@ -22,6 +22,7 @@ CREATE TABLE public.email_notifications (
 COMMENT ON TABLE public.email_notifications IS 'Queue for outgoing email notifications';
 
 CREATE TABLE public.platform_admins (
+    mfa_factor_id uuid,
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     user_id uuid NOT NULL,
     email text NOT NULL,

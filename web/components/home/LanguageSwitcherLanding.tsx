@@ -46,10 +46,11 @@ export const LanguageSwitcherLanding = () => {
     <div className="relative">
       <button
         type="button"
+        aria-label={selectedLocale.name}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
-        className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#f1dcc4]/15 bg-[#fff7e9]/6 px-3 text-sm font-medium text-[#dbc7ad] shadow-[inset_0_1px_0_rgba(255,247,233,0.08)] transition duration-200 hover:border-[#e9a35e]/35 hover:bg-[#fff7e9]/10 hover:text-[#fff7e9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e9a35e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#14100b] active:translate-y-px"
+        className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#f1dcc4]/15 bg-[#fff7e9]/6 px-3 text-sm font-medium text-[#dbc7ad] shadow-[inset_0_1px_0_rgba(255,247,233,0.08)] transition duration-200 hover:border-[#e9a35e]/35 hover:bg-[#fff7e9]/10 hover:text-[#fff7e9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e9a35e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#14100b] active:translate-y-px"
       >
         <Languages className="h-4 w-4 text-[#e9a35e]" aria-hidden="true" />
         <span className="rounded-md bg-[#c8773e]/16 px-1.5 py-0.5 text-[11px] font-semibold tracking-[0.12em] text-[#f6e8d3]">
@@ -70,7 +71,7 @@ export const LanguageSwitcherLanding = () => {
             <button 
               key={locale.code} 
               onClick={() => switchLocale(locale.code)} 
-              className={`flex h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm transition-colors duration-150 ${
+              className={`flex h-11 w-full items-center gap-3 rounded-md px-3 text-left text-sm transition-colors duration-150 ${
                 locale.code === selectedLocaleCode 
                   ? 'bg-[#c8773e]/18 text-[#fff7e9]'
                   : 'text-[#c9b7a0] hover:bg-[#fff7e9]/8 hover:text-[#fff7e9]'

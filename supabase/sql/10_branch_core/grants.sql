@@ -20,3 +20,11 @@ GRANT EXECUTE ON FUNCTION public.get_order_partition_health(date, integer) TO se
 GRANT EXECUTE ON FUNCTION public.create_monthly_order_partitions(date, integer) TO service_role;
 
 GRANT EXECUTE ON FUNCTION public.refresh_analytics_snapshot(uuid, date) TO authenticated, service_role;
+
+-- Profile edits must never assign a role or move a user to another branch.
+REVOKE UPDATE ON public.users FROM PUBLIC, anon, authenticated;
+GRANT UPDATE (name, photo_url) ON public.users TO authenticated;
+-- MFA seeds are used only by trusted authentication handlers.
+REVOKE SELECT ON public.users FROM PUBLIC, anon, authenticated;
+GRANT SELECT (id, restaurant_id, email, name, role, two_factor_enabled, created_at, photo_url)
+  ON public.users TO authenticated;

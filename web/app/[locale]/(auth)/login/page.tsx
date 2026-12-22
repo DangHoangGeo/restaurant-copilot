@@ -1,34 +1,57 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
-import ReCAPTCHA from "react-google-recaptcha";
-import { Button } from "@/components/ui/button";
-import { AlertCircle, Mail, ArrowRight } from "lucide-react";
+import { Loader2, Mail } from "lucide-react";
 import Link from "next/link";
-import { AuthCard, FormField, PasswordInput } from "@/components/auth";
+import {
+  AuthCard,
+  AuthNotice,
+  Captcha,
+  FormField,
+  PasswordInput,
+  authStyles,
+  type CaptchaHandle,
+} from "@/components/auth";
+import { signInErrorKey } from "@/components/auth/auth-errors";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [error, setError] = useState("");
+  const [errorKey, setErrorKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const captcha = useRef<CaptchaHandle>(null);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const t = useTranslations("auth");
   const locale = useLocale();
+  const reason = searchParams.get("reason");
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
+  const updateCaptcha = useCallback((token: string | null) => {
+    setCaptchaToken(token);
+    if (token)
+      setErrorKey((current) =>
+        current === "captchaRequired" ? null : current,
+      );
+  }, []);
 
+  const refuse = (key: string) => {
+    setErrorKey(key);
+    setLoading(false);
+    captcha.current?.reset();
+  };
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (loading) return;
+    setErrorKey(null);
     if (!captchaToken) {
-      setError(t("captchaRequired"));
-      setLoading(false);
+      setErrorKey("captchaRequired");
       return;
     }
+    setLoading(true);
 
     try {
       const response = await fetch("/api/v1/auth/login", {
@@ -36,126 +59,85 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, captchaToken }),
       });
+      const data = (await response.json().catch(() => null)) as {
+        redirectUrl?: string;
+        twoFactorRequired?: boolean;
+      } | null;
 
-      if (response.status === 403) {
-        const errorData = await response.json();
-        if (errorData.redirectUrl) {
-          window.location.href = errorData.redirectUrl;
-          return;
-        }
-        throw new Error(errorData.message || t("loginFailed"));
+      if (response.status === 403 && data?.redirectUrl) {
+        // Not approved yet. The time tells the owner this was a real check.
+        const target = new URL(data.redirectUrl, window.location.origin);
+        target.searchParams.set("checked", String(Date.now()));
+        window.location.href = target.toString();
+        return;
       }
-
       if (!response.ok) {
-        const contentType = response.headers.get("content-type");
-        if (contentType?.includes("application/json")) {
-          const errorData = await response.json();
-          throw new Error(errorData.message || t("loginFailed"));
-        } else {
-          const errorText = await response.text();
-          throw new Error(errorText || t("loginFailed"));
-        }
+        refuse(signInErrorKey(response.status));
+        return;
       }
-
-      const data = await response.json();
-
-      if (data.twoFactorRequired) {
+      if (data?.twoFactorRequired) {
         router.push(data.redirectUrl || `/${locale}/two-factor`);
-      } else if (data.redirectUrl) {
-        window.location.href = data.redirectUrl;
       } else {
-        router.push(`/${locale}/control`);
+        // A full load, so the new session reaches every server component.
+        window.location.href = data?.redirectUrl || `/${locale}/control`;
       }
-    } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message || t("anErrorOccurred"));
-      } else {
-        setError(t("anErrorOccurred"));
-      }
-    } finally {
-      setLoading(false);
+    } catch {
+      refuse("validation.networkError");
     }
   };
 
   return (
-    <AuthCard
-      title={t("title.login")}
-      description={t("subtitle.login")}
-    >
-      <form onSubmit={handleSubmit} className="space-y-5">
-        {error && (
-          <div className="flex items-start gap-3 px-4 py-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/60 rounded-xl">
-            <AlertCircle className="h-4 w-4 text-red-500 mt-0.5 shrink-0" />
-            <p className="text-sm text-red-700 dark:text-red-300 leading-snug">{error}</p>
-          </div>
-        )}
-
+    <AuthCard title={t("title.login")} description={t("subtitle.login")}>
+      {reason === "expired" && !errorKey && (
+        <AuthNotice tone="wait">{t("session.expired")}</AuthNotice>
+      )}
+      <form onSubmit={handleSubmit} className={authStyles.stack}>
+        {errorKey && <AuthNotice tone="error">{t(errorKey)}</AuthNotice>}
         <FormField
           label={t("emailLabel")}
           type="email"
-          placeholder={t("emailPlaceholder")}
+          name="email"
+          autoComplete="username"
+          inputMode="email"
+          autoCapitalize="none"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(event) => setEmail(event.target.value)}
           required
           leftIcon={<Mail className="h-4 w-4" />}
         />
-
         <PasswordInput
           label={t("passwordLabel")}
-          placeholder={t("passwordPlaceholder")}
+          name="password"
+          autoComplete="current-password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(event) => setPassword(event.target.value)}
           required
           showStrengthIndicator={false}
           showRequirements={false}
         />
-
-        <div className="flex justify-end -mt-2">
-          <Link
-            href={`/${locale}/forgot-password`}
-            className="text-xs text-slate-500 dark:text-slate-400 hover:text-[#AB6E3C] dark:hover:text-orange-400 transition-colors"
-          >
+        <div className={authStyles.end}>
+          <Link href={`/${locale}/forgot-password`} className={authStyles.link}>
             {t("forgotPassword")}
           </Link>
         </div>
-
-        <div className="flex justify-center py-1">
-          <ReCAPTCHA
-            sitekey={process.env.NEXT_PUBLIC_CAPTCHA_SITE_KEY!}
-            onChange={(token) => setCaptchaToken(token)}
-            onExpired={() => setCaptchaToken(null)}
-          />
-        </div>
-
-        <Button
-          type="submit"
-          className="w-full h-11 rounded-full text-white font-semibold text-xs tracking-widest uppercase transition-all duration-200 disabled:opacity-50"
-          style={{ background: "linear-gradient(135deg, #AB6E3C 0%, #8B5A2B 100%)", boxShadow: "0 4px 16px rgba(171,110,60,0.28)" }}
-          disabled={loading || !captchaToken}
-        >
-          {loading ? (
-            <div className="flex items-center justify-center gap-2">
-              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              {t("loggingIn")}
-            </div>
-          ) : (
-            <div className="flex items-center justify-center gap-2">
-              {t("loginButton")}
-              <ArrowRight className="h-4 w-4" />
-            </div>
+        <Captcha ref={captcha} onChange={updateCaptcha} />
+        <button type="submit" className={authStyles.primary} disabled={loading}>
+          {loading && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           )}
-        </Button>
+          {t(loading ? "loggingIn" : "loginButton")}
+        </button>
       </form>
-
-      {/* Footer links */}
-      <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-1 text-sm text-slate-500 dark:text-slate-400">
-        {t("noAccount")}
-        <Link
-          href={`/${locale}/signup`}
-          className="font-semibold text-[#AB6E3C] hover:text-[#8B5A2B] transition-colors ml-1"
-        >
-          {t("signUp")}
-        </Link>
+      <div className={authStyles.divider}>
+        <p className={authStyles.row}>
+          {t("noAccount")}
+          <Link href={`/${locale}/signup`} className={authStyles.link}>
+            {t("signUp")}
+          </Link>
+        </p>
+        <p className={authStyles.hint} style={{ textAlign: "center" }}>
+          {t("info.statusBySignIn")}
+        </p>
       </div>
     </AuthCard>
   );

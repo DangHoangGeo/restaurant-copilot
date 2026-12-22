@@ -1,11 +1,12 @@
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { ControlRestaurantsClient } from "@/components/features/admin/control/control-restaurants-client";
-import { buildAuthorizationService } from "@/lib/server/authorization/service";
 import { resolveFounderControlContext } from "@/lib/server/control/access";
-import { getActiveBranchId } from "@/lib/server/organizations/active-branch";
-import { getFounderControlOverview } from "@/lib/server/control/overview";
-import { listOrganizationBranches } from "@/lib/server/organizations/queries";
+import {
+  controlAccess,
+  getControlWorkspace,
+} from "@/lib/server/control/workspace";
+import { ControlUnavailable } from "@/components/features/admin/control/control-unavailable";
 
 export async function generateMetadata({
   params,
@@ -29,43 +30,13 @@ export default async function ControlRestaurantsPage({
     notFound();
   }
 
-  const authz = buildAuthorizationService(ctx);
-  const canAddBranch = authz?.canManageMembers() ?? false;
-  const [allBranches, overview] = await Promise.all([
-    listOrganizationBranches(ctx.organization.id),
-    getFounderControlOverview({
-      organizationId: ctx.organization.id,
-      accessibleRestaurantIds: ctx.accessibleRestaurantIds,
-      timezone: ctx.organization.timezone,
-      locale,
-    }),
-  ]);
-  const accessibleIds = new Set(ctx.accessibleRestaurantIds);
-  const branches = allBranches.filter((branch) => accessibleIds.has(branch.id));
-
-  const activeBranchId = await getActiveBranchId(ctx);
-  const overviewBranchById = new Map(
-    overview.branches.map((branch) => [branch.restaurant_id, branch]),
-  );
-
-  const branchesWithMeta = branches.map((branch) => ({
-    id: branch.id,
-    name: branch.name,
-    subdomain: branch.subdomain,
-    branchCode: branch.branch_code ?? branch.subdomain,
-    employeeCount: overviewBranchById.get(branch.id)?.employee_count ?? 0,
-    isActive: branch.id === activeBranchId,
-    onboarded: branch.onboarded ?? false,
-    address: branch.address ?? null,
-    phone: branch.phone ?? null,
-    email: branch.email ?? null,
-  }));
+  if (!controlAccess(ctx).restaurants) notFound();
+  const data = await getControlWorkspace(ctx, locale).catch(() => null);
+  if (!data) return <ControlUnavailable />;
 
   return (
     <ControlRestaurantsClient
-      branches={branchesWithMeta}
-      overview={overview}
-      canAddBranch={canAddBranch}
+      data={{ branches: data.branches, month: data.month, access: data.access }}
       companyPublicSubdomain={ctx.organization.public_subdomain ?? null}
       currency={ctx.organization.currency}
     />

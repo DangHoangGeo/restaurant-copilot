@@ -343,10 +343,6 @@ struct OrderRowView: View {
                     .foregroundColor(.appTextPrimary)
 
                 Spacer()
-
-                Text("OPEN")
-                    .font(.monoLabel)
-                    .foregroundColor(.appTextSecondary)
             }
         }
         .appPanel(padding: Spacing.lg, cornerRadius: CornerRadius.lg, surfaceColor: Color.appSurface)
@@ -361,7 +357,7 @@ struct OrderRowView: View {
         let timeString = formattedTime(order.created_at)
         let totalString = AppCurrencyFormatter.format(order.total)
         
-        var label = "\(tableName), \(status), \(guestCount) guests"
+        var label = "\(tableName), \(status), \("orders_guest_count_format".localized(with: guestCount))"
         if let timeString {
             label += ", \(timeString)"
         }
@@ -579,14 +575,14 @@ struct EnhancedOrderItemView: View {
     private func updateItemStatus() async {
         let nextStatus = getNextStatus()
         do {
-            try await orderManager.updateOrderItemStatus(orderItemId: item.id, newStatus: nextStatus)
-            onPrintResult("Updated \(item.menu_item?.displayName ?? "item") to \(nextStatus.displayName)")
+            try await orderManager.updateOrderItemStatus(orderItemId: item.id, newStatus: nextStatus, expected: item.status)
+            onPrintResult("order_item_detail_status_updated".localized(with: nextStatus.displayName))
             
             // Success haptic feedback
             let feedback = UINotificationFeedbackGenerator()
             feedback.notificationOccurred(.success)
         } catch {
-            onPrintResult("Failed to update status: \(error.localizedDescription)")
+            onPrintResult((error as? LocalizedError)?.errorDescription ?? "error_update_item_status".localized)
             
             // Error haptic feedback
             let feedback = UINotificationFeedbackGenerator()

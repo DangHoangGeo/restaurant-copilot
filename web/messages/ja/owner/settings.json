@@ -49,7 +49,9 @@
     },
     "closed": "休業",
     "to": "から",
-    "helpText": "お客様ページに表示されます。"
+    "helpText": "お客様ページに表示されます。",
+    "opens": "開店時刻",
+    "closes": "閉店時刻"
   },
   "socialLinks": {
     "helpText": "SNSプロフィールを追加してお客様とつながりましょう。"

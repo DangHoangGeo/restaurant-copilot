@@ -147,7 +147,24 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-reading);
   }
+}
+
+/* Public pages read in the brand serif. Owner and branch work, with the
+   dialogs and menus they open in a portal, uses the plain interface face.
+   Both name Japanese faces, so text looks the same whatever the page language. */
+:root {
+  --font-reading:
+    Georgia, "Times New Roman", "Hiragino Mincho ProN", "Yu Mincho",
+    "Noto Serif CJK JP", serif;
+  --font-operational:
+    system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Yu Gothic",
+    "Noto Sans CJK JP", sans-serif;
+}
+:is(.admin-route-surface, .branch-route-surface),
+body:has(.admin-route-surface) {
+  font-family: var(--font-operational);
 }
 
 @tailwind utilities;

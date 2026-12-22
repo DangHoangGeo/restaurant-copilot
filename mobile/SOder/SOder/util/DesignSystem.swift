@@ -115,6 +115,16 @@ public extension Font {
     static let buttonLarge = Font.system(size: 15, weight: .semibold, design: .monospaced)
     static let buttonMedium = Font.system(size: 13, weight: .semibold, design: .monospaced)
     static let buttonSmall = Font.system(size: 12, weight: .medium, design: .monospaced)
+
+    // Queue text staff read mid-shift follows Dynamic Type. Sizes at the
+    // default setting match the fixed tokens above.
+    static let queueTitle = Font.system(.title2, design: .serif, weight: .medium)
+    static let queueBody = Font.system(.subheadline, design: .default, weight: .regular)
+    static let queueBodyStrong = Font.system(.subheadline, design: .default, weight: .semibold)
+    static let queueCaption = Font.system(.footnote, design: .default, weight: .regular)
+    static let queueLabel = Font.system(.caption, design: .monospaced, weight: .semibold)
+    static let queueButton = Font.system(.footnote, design: .monospaced, weight: .semibold)
+    static let queueQuantity = Font.system(.title2, design: .default, weight: .bold)
 }
 
 public struct Spacing {

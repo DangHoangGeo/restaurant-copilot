@@ -150,6 +150,18 @@ Customer ordering reads the branch-resolved menu only.
 
 Organization-shared categories and items may flow into branches, but the branch remains the operational unit.
 
+A branch's own price survives shared-menu syncs. When a branch saves an inherited dish whose base, size or topping prices differ from the shared dish, `menu_items.price_overridden` marks it, and later syncs keep those prices while still refreshing names, descriptions, photos and options. Saving the shared prices again clears the mark. Availability, weekday visibility and stock stay branch-local after the first sync.
+
+### Guest availability
+
+One rule decides whether a guest can order a dish, on the phone and at checkout: the branch's `available` switch and weekday visibility on the branch's own clock (`restaurants.timezone`). `stock_level` is an inventory figure and does not hide or refuse dishes. Checkout refuses unorderable dishes by name without writing anything, so the guest keeps the rest of the cart. See the [B4 report](first_pilot_menu.md).
+
+The shared dish's own `available` value is only the starting setting for a branch that does not have the dish yet. The shared menu therefore shows what each branch really sells, and changes it through the scoped branch update for each branch the owner picks. Switching a shared category off stops further updates to branches; it does not hide its dishes there. A change is reported as saved only after a fresh read of the branch menu shows it.
+
+### One result per guest send
+
+Each deliberate guest send carries a submission ID, and `order_submissions` keeps one recorded result per ID. A retry with the same contents returns that result and adds nothing, even after the bill closes; the same ID with other contents, or from another seating, is refused. A new ID is a new round, so the same dish can be ordered again on purpose. Every order line keeps its `submission_id`. A bill may close only when its total, less tax plus discount, covers every item still on the order. See the [B5 report](first_pilot_repeats.md).
+
 ### Required properties
 
 Inheritance must stay:

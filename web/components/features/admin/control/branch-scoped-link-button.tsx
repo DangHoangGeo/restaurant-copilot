@@ -1,76 +1,80 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-
-interface BranchScopedLinkButtonProps {
-  restaurantId: string;
-  href: string;
-  label: string;
-  variant?: 'default' | 'primary' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
-  size?: 'default' | 'sm' | 'lg' | 'icon';
-  className?: string;
-  openInNewTab?: boolean;
-}
+import { useState, useTransition } from "react";
+import { buildBranchPath } from "@/lib/branch-paths";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { ArrowUpRight, Loader2 } from "lucide-react";
 
 export function BranchScopedLinkButton({
   restaurantId,
-  href,
-  label,
-  variant = 'outline',
-  size = 'sm',
-  className,
-  openInNewTab = false,
-}: BranchScopedLinkButtonProps) {
+  name,
+  busy,
+  onBusy,
+}: {
+  restaurantId: string;
+  name: string;
+  busy?: boolean;
+  onBusy?: (busy: boolean) => void;
+}) {
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
-  const [hasError, setHasError] = useState(false);
+  const locale = useLocale();
+  const t = useTranslations("owner.control.workspace");
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [pending, startTransition] = useTransition();
 
-  async function handleClick() {
-    setHasError(false);
-    setIsLoading(true);
-
+  async function enter() {
+    setFailed(false);
+    setLoading(true);
+    onBusy?.(true);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch('/api/v1/owner/organization/active-branch', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+      const response = await fetch("/api/v1/owner/organization/active-branch", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ restaurant_id: restaurantId }),
+        signal: controller.signal,
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to switch active branch');
-      }
-    } catch (error) {
-      console.error('Branch switch failed', error);
-      setHasError(true);
-      setIsLoading(false);
-      return;
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      if (result.success !== true || result.restaurant_id !== restaurantId)
+        throw new Error();
+      startTransition(() => {
+        router.push(buildBranchPath(locale, restaurantId));
+        onBusy?.(false);
+      });
+    } catch {
+      setFailed(true);
+      onBusy?.(false);
+    } finally {
+      clearTimeout(timer);
+      setLoading(false);
     }
-
-    if (openInNewTab) {
-      window.open(href, '_blank', 'noopener,noreferrer');
-      setIsLoading(false);
-      return;
-    }
-
-    router.push(href);
   }
 
   return (
-    <Button
-      type="button"
-      variant={hasError ? 'destructive' : variant}
-      size={size}
-      className={className}
-      onClick={handleClick}
-      disabled={isLoading}
-    >
-      {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-      {label}
-    </Button>
+    <div className="min-w-0">
+      <button
+        type="button"
+        onClick={enter}
+        disabled={busy || loading || pending}
+        className="relative inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-[#ffc68c] ring-1 ring-inset ring-[#f4bc86]/30 hover:bg-[#f4bc86]/10 disabled:opacity-60"
+      >
+        {failed ? t("retry") : t("operate")}
+        <span className="sr-only"> {name}</span>
+        {loading || pending ? (
+          <Loader2 className="size-4 shrink-0 motion-safe:animate-spin" />
+        ) : (
+          <ArrowUpRight className="size-4 shrink-0" />
+        )}
+      </button>
+      {failed && (
+        <p role="alert" className="mt-1 max-w-56 text-sm text-[#ffbc9f]">
+          {t("switchError", { name })}
+        </p>
+      )}
+    </div>
   );
 }

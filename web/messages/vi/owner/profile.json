@@ -5,11 +5,9 @@
   "passwordChanged": "Đổi mật khẩu thành công",
   "twoFactorEnabled": "Bật xác thực hai yếu tố",
   "twoFactorDisabled": "Tắt xác thực hai yếu tố",
-  "errorLoading": "Lỗi khi tải hồ sơ",
-  "failedToLoad": "Tải dữ liệu hồ sơ thất bại",
+  "failedToLoad": "Chưa tải được hồ sơ. Kiểm tra kết nối rồi thử lại.",
   "enabled": "Đã bật",
   "disabled": "Đã tắt",
-  "roleOwner": "Chủ sở hữu",
   "tabs": {
     "profile": "Hồ sơ",
     "security": "Bảo mật",
@@ -35,7 +33,10 @@
     "roles": {
       "owner": "Chủ sở hữu",
       "manager": "Quản lý",
-      "staff": "Nhân viên"
+      "staff": "Nhân viên",
+      "chef": "Bếp",
+      "server": "Phục vụ",
+      "cashier": "Thu ngân"
     },
     "updateSuccess": "Cập nhật hồ sơ thành công"
   },
@@ -93,6 +94,18 @@
     "disableSuccess": "Tắt 2FA thành công",
     "aboutTitle": "Về xác thực hai yếu tố",
     "aboutDescription": "Xác thực hai yếu tố (2FA) thêm lớp bảo mật yêu cầu mã xác minh từ thiết bị di động ngoài mật khẩu.",
-    "recommendedApps": "Ứng dụng xác thực được khuyến nghị"
+    "recommendedApps": "Ứng dụng xác thực được khuyến nghị",
+    "copyKey": "Sao chép khóa"
+  },
+  "errors": {
+    "generic": "Chưa lưu được. Kiểm tra kết nối rồi thử lại.",
+    "nameRequired": "Nhập tên, tối đa 100 ký tự.",
+    "emailInvalid": "Nhập địa chỉ email hợp lệ.",
+    "currentPasswordRequired": "Nhập mật khẩu hiện tại.",
+    "currentPasswordIncorrect": "Mật khẩu hiện tại chưa đúng.",
+    "passwordRules": "Mật khẩu mới cần từ 8 ký tự, có chữ hoa, chữ thường và số.",
+    "passwordMismatch": "Hai mật khẩu chưa khớp.",
+    "codeDigits": "Nhập đủ 6 chữ số.",
+    "codeIncorrect": "Mã chưa đúng hoặc đã hết hạn. Nhập mã mới trong ứng dụng xác thực."
   }
 }

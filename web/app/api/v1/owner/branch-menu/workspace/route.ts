@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getUserFromRequest } from "@/lib/server/getUserFromRequest";
-import { checkAuthorization } from "@/lib/server/rolePermissions";
+import { hasPermission } from "@/lib/server/rolePermissions";
 import { resolveOrgContext } from "@/lib/server/organizations/service";
 import { getBranchMenuWorkspace } from "@/lib/server/organizations/menu-inheritance";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
@@ -9,13 +9,17 @@ import { resolveScopedBranchRouteAccess } from "@/lib/server/organizations/branc
 export async function GET(request: Request) {
   const user = await getUserFromRequest();
 
-  if (!user || !user.restaurantId) {
+  // An owner on the company's own address has no active branch. Access to the
+  // requested one is decided by resolveScopedBranchRouteAccess below.
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const authError = await checkAuthorization(user, "categories", "SELECT");
-  if (authError) {
-    return authError;
+  if (!hasPermission(user, "categories", "SELECT")) {
+    return NextResponse.json(
+      { error: "Forbidden: Insufficient menu permissions" },
+      { status: 403 },
+    );
   }
 
   const requestedBranchId =

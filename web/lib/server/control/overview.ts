@@ -1,4 +1,3 @@
-import { listOrganizationEmployees } from "@/lib/server/organizations/queries";
 import { listOrganizationBranches } from "@/lib/server/organizations/queries";
 import {
   DEFAULT_RESTAURANT_TIMEZONE,
@@ -10,7 +9,6 @@ import {
 } from "@/lib/server/dashboard/dates";
 import {
   getMonthlyRollupForBranches,
-  parseYearMonth,
 } from "@/lib/server/finance/service";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -21,7 +19,8 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 export interface FounderControlBranchOverview {
   restaurant_id: string;
   name: string;
-  subdomain: string;
+  code: string;
+  onboarded: boolean;
   today_revenue: number;
   open_orders_count: number;
   employee_count: number;
@@ -81,6 +80,8 @@ export interface PayrollCashPlan {
 }
 
 export interface FounderControlOverviewData {
+  date: string;
+  timezone: string;
   branches: FounderControlBranchOverview[];
   total_today_revenue: number;
   total_open_orders: number;
@@ -137,11 +138,10 @@ const SHORT_MONTHS = [
 ];
 
 /** Return the last `n` months as { year, month } pairs, newest last. */
-function lastNMonths(n: number): { year: number; month: number }[] {
-  const now = new Date();
+function lastNMonths(n: number, year: number, month: number): { year: number; month: number }[] {
   const result = [];
   for (let i = n - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const d = new Date(year, month - 1 - i, 1);
     result.push({ year: d.getFullYear(), month: d.getMonth() + 1 });
   }
   return result;
@@ -153,6 +153,7 @@ function lastNMonths(n: number): { year: number; month: number }[] {
 
 interface FounderControlOverviewParams {
   organizationId: string;
+  includeCompanyExpenses: boolean;
   accessibleRestaurantIds: string[];
   timezone?: string | null;
   locale?: string | null;
@@ -160,6 +161,7 @@ interface FounderControlOverviewParams {
 
 export async function getFounderControlOverview({
   organizationId,
+  includeCompanyExpenses,
   accessibleRestaurantIds,
   timezone,
   locale,
@@ -168,9 +170,13 @@ export async function getFounderControlOverview({
   const accessibleIds = new Set(accessibleRestaurantIds);
   const branches = allBranches.filter((branch) => accessibleIds.has(branch.id));
 
-  const { year, month } = parseYearMonth(null, null);
+  if (branches.length !== accessibleIds.size) throw new Error("Incomplete branch list");
+  const tz = timezone ?? DEFAULT_RESTAURANT_TIMEZONE;
+  const localToday = getLocalDateString(tz);
+  const [year, month] = localToday.split("-").map(Number);
 
   const empty: FounderControlOverviewData = {
+    date: localToday, timezone: tz,
     branches: [],
     total_today_revenue: 0,
     total_open_orders: 0,
@@ -217,9 +223,7 @@ export async function getFounderControlOverview({
 
   if (branches.length === 0) return empty;
 
-  const tz = timezone ?? DEFAULT_RESTAURANT_TIMEZONE;
   const branchIds = branches.map((b) => b.id);
-  const localToday = getLocalDateString(tz);
   const dayRange = getLocalDayRange(localToday, tz);
   const mm = String(month).padStart(2, "0");
   const daysInMonth = new Date(year, month, 0).getDate();
@@ -235,14 +239,14 @@ export async function getFounderControlOverview({
   const rangeStart30 = dates30[0];
   const rangeEnd30 = localToday;
   const timezoneOffset = getTimezoneOffset(tz);
-  const months6 = lastNMonths(6);
+  const months6 = lastNMonths(6, year, month);
   const sixMonthStart = `${months6[0].year}-${String(months6[0].month).padStart(2, "0")}-01`;
 
   // ── Fetch in parallel ───────────────────────────────────────────────────────
   const [
     salesResult,
     openOrdersResult,
-    employees,
+    employeesResult,
     monthlyRollup,
     purchaseOrdersResult,
     expensesResult,
@@ -275,7 +279,7 @@ export async function getFounderControlOverview({
       .in("restaurant_id", branchIds)
       .not("status", "in", '("completed","canceled")'),
 
-    listOrganizationEmployees(branchIds),
+    supabaseAdmin.from("employees").select("id, role, restaurant_id").in("restaurant_id",branchIds),
 
     getMonthlyRollupForBranches({ branchIds, year, month }),
 
@@ -327,21 +331,21 @@ export async function getFounderControlOverview({
       .gte("expense_date", rangeStart30)
       .lte("expense_date", rangeEnd30),
 
-    supabaseAdmin
+    !includeCompanyExpenses ? {data:[],error:null} : supabaseAdmin
       .from("organization_finance_expenses")
       .select("amount, expense_date")
       .eq("organization_id", organizationId)
       .gte("expense_date", fromDate)
       .lte("expense_date", toDate),
 
-    supabaseAdmin
+    !includeCompanyExpenses ? {data:[],error:null} : supabaseAdmin
       .from("organization_finance_expenses")
       .select("amount, expense_date")
       .eq("organization_id", organizationId)
       .gte("expense_date", rangeStart30)
       .lte("expense_date", rangeEnd30),
 
-    supabaseAdmin
+    !includeCompanyExpenses ? {data:[],error:null} : supabaseAdmin
       .from("organization_finance_expenses")
       .select("amount, expense_date")
       .eq("organization_id", organizationId)
@@ -386,6 +390,16 @@ export async function getFounderControlOverview({
       .select("restaurant_id, job_title, hourly_rate, currency")
       .in("restaurant_id", branchIds),
   ]);
+
+  // A failed read must never turn into zero sales, costs or tickets.
+  if ([salesResult, openOrdersResult, employeesResult, purchaseOrdersResult, expensesResult,
+    monthOrdersResult, orders30dResult, purchaseOrders30dResult, expenses30dResult,
+    companyExpensesResult, companyExpenses30dResult, companyExpenses6mResult,
+    orders6mResult, purchaseOrders6mResult, expenses6mResult, attendanceMonthResult,
+    payRatesResult].some(result => result.error || !result.data)) {
+    throw new Error("Incomplete control overview");
+  }
+  const employees = employeesResult.data ?? [];
 
   // ── Today aggregates ────────────────────────────────────────────────────────
   const revenueByBranch = new Map<string, number>();
@@ -451,7 +465,8 @@ export async function getFounderControlOverview({
       return {
         restaurant_id: branch.id,
         name: branch.name,
-        subdomain: branch.subdomain,
+        code: branch.branch_code ?? branch.subdomain,
+        onboarded: branch.onboarded ?? false,
         today_revenue: revenueByBranch.get(branch.id) ?? 0,
         open_orders_count: openOrdersByBranch.get(branch.id) ?? 0,
         employee_count: employeeCountByBranch.get(branch.id) ?? 0,
@@ -625,7 +640,7 @@ export async function getFounderControlOverview({
   const orderIds = orders30.map((o) => o.id as string);
 
   if (orderIds.length > 0) {
-    const { data: itemRows } = await supabaseAdmin
+    const { data: itemRows, error: itemError } = await supabaseAdmin
       .from("order_items")
       .select(
         `
@@ -643,6 +658,8 @@ export async function getFounderControlOverview({
       .in("restaurant_id", branchIds)
       .in("order_id", orderIds)
       .neq("status", "canceled");
+
+    if (itemError) throw new Error("Incomplete item totals");
 
     type MenuItemNameRow = {
       id: string;
@@ -699,7 +716,7 @@ export async function getFounderControlOverview({
 
   // ── Payroll cash plan (current month) ──────────────────────────────────────
   const employeeById = new Map(
-    employees.map((employee) => [employee.employee_id, employee]),
+    employees.map((employee) => [employee.id, employee]),
   );
   const branchNameById = new Map(
     branches.map((branch) => [branch.id, branch.name]),
@@ -740,7 +757,7 @@ export async function getFounderControlOverview({
     if (!row.employee_id) continue;
     const employee = employeeById.get(row.employee_id);
     const restaurantId = row.restaurant_id ?? employee?.restaurant_id;
-    const jobTitle = employee?.job_title;
+    const jobTitle = employee?.role;
     const approvedHours = Number(row.total_hours ?? 0);
     if (!restaurantId || !jobTitle || approvedHours <= 0) continue;
 
@@ -749,7 +766,7 @@ export async function getFounderControlOverview({
 
     const branchPayroll = payrollBranchMap.get(restaurantId) ?? {
       restaurant_id: restaurantId,
-      name: branchNameById.get(restaurantId) ?? employee?.restaurant_name ?? "",
+      name: branchNameById.get(restaurantId) ?? "",
       approved_hours: 0,
       approved_amount: 0,
       missing_rate_keys: new Set<string>(),
@@ -822,6 +839,7 @@ export async function getFounderControlOverview({
     live_month_revenue_total - total_combined_month_spending;
 
   return {
+    date: localToday, timezone: tz,
     branches: branchOverviews,
     total_today_revenue: branchOverviews.reduce(
       (s, b) => s + b.today_revenue,

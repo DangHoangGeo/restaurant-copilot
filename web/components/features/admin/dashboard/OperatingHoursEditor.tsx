@@ -112,7 +112,7 @@ export function OperatingHoursEditor({
               onClick={() => setAllDays(preset.hours)}
               disabled={disabled}
               className={cn(
-                "flex-shrink-0 text-xs",
+                "min-h-11 min-w-11 flex-shrink-0 text-sm",
                 isControlDark &&
                   "rounded-md border-[#E9C27B]/35 bg-[#E9C27B]/10 text-[#FFE3A6] hover:bg-[#E9C27B]/18 hover:text-[#FFF7E9]",
               )}
@@ -140,15 +140,15 @@ export function OperatingHoursEditor({
                 isControlDark && "border-[#F1DCC4]/12 bg-[#FFF7E9]/6",
               )}
             >
-              <div className="flex items-center justify-between">
-                <div
+              <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
+                <span
                   className={cn(
                     "min-w-0 flex-1 text-sm font-medium capitalize",
                     isControlDark && "text-[#FFF7E9]",
                   )}
                 >
                   {tCommon(`days.${day}`)}
-                </div>
+                </span>
                 <Switch
                   checked={dayHours.isOpen && !dayHours.isClosed}
                   onCheckedChange={(checked) =>
@@ -159,19 +159,20 @@ export function OperatingHoursEditor({
                   }
                   disabled={disabled}
                 />
-              </div>
+              </label>
 
               {dayHours.isOpen && !dayHours.isClosed ? (
-                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                <div className="flex items-center gap-2">
                   <Input
                     type="time"
+                    aria-label={`${tCommon(`days.${day}`)}, ${t("operatingHours.opens")}`}
                     value={dayHours.openTime}
                     onChange={(e) =>
                       updateDay(day, { openTime: e.target.value })
                     }
                     disabled={disabled}
                     className={cn(
-                      "w-full flex-shrink-0 sm:w-28",
+                      "h-11 min-w-0 flex-1 sm:max-w-36",
                       isControlDark &&
                         "border-[#F1DCC4]/18 bg-[#17110C]/70 text-[#FFF7E9] focus-visible:ring-[#D6A85F]/35",
                     )}
@@ -186,13 +187,14 @@ export function OperatingHoursEditor({
                   </span>
                   <Input
                     type="time"
+                    aria-label={`${tCommon(`days.${day}`)}, ${t("operatingHours.closes")}`}
                     value={dayHours.closeTime}
                     onChange={(e) =>
                       updateDay(day, { closeTime: e.target.value })
                     }
                     disabled={disabled}
                     className={cn(
-                      "w-full flex-shrink-0 sm:w-28",
+                      "h-11 min-w-0 flex-1 sm:max-w-36",
                       isControlDark &&
                         "border-[#F1DCC4]/18 bg-[#17110C]/70 text-[#FFF7E9] focus-visible:ring-[#D6A85F]/35",
                     )}

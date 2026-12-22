@@ -206,12 +206,14 @@ CREATE TABLE public.menu_items (
     updated_at timestamp with time zone DEFAULT now(),
     is_signature boolean DEFAULT false NOT NULL,
     organization_menu_item_id uuid,
+    price_overridden boolean DEFAULT false NOT NULL,
     CONSTRAINT menu_items_prep_station_check CHECK ((prep_station = ANY (ARRAY['food'::text, 'drink'::text, 'other'::text]))),
     CONSTRAINT menu_items_price_check CHECK ((price >= (0)::numeric)),
     CONSTRAINT menu_items_stock_level_check CHECK ((stock_level >= 0))
 );
 
 COMMENT ON COLUMN public.menu_items.organization_menu_item_id IS 'When present, this branch menu item is inherited from an organization shared menu item.';
+COMMENT ON COLUMN public.menu_items.price_overridden IS 'An inherited dish whose base, size or topping prices were set by the branch. Shared-menu syncs keep these prices.';
 COMMENT ON COLUMN public.menu_items.prep_station IS 'Operational station classification used by branch kitchen/bar order screens.';
 COMMENT ON COLUMN public.menu_items.tags IS 'Owner-managed tags for customer recommendations, menu grouping, and operational filtering.';
 
@@ -229,9 +231,12 @@ CREATE TABLE public.order_items (
     price_at_order numeric NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now(),
+    submission_id uuid,
     CONSTRAINT order_items_quantity_check CHECK ((quantity > 0)),
     CONSTRAINT order_items_status_check CHECK ((status = ANY (ARRAY['new'::text, 'preparing'::text, 'ready'::text, 'served'::text, 'canceled'::text])))
 ) PARTITION BY RANGE (created_at);
+
+COMMENT ON COLUMN public.order_items.submission_id IS 'The guest send that created this line. Lines from one send share it; see order_submissions.';
 
 CREATE TABLE public.restaurants (
     id uuid DEFAULT extensions.uuid_generate_v4() NOT NULL,

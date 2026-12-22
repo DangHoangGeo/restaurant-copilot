@@ -2,7 +2,8 @@ import { getTranslations } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
 import { ControlOverviewClient } from "@/components/features/admin/control/control-overview-client";
 import { resolveFounderControlContext } from "@/lib/server/control/access";
-import { getFounderControlOverview } from "@/lib/server/control/overview";
+import { getControlWorkspace } from "@/lib/server/control/workspace";
+import { ControlUnavailable } from "@/components/features/admin/control/control-unavailable";
 
 export async function generateMetadata({
   params,
@@ -30,12 +31,8 @@ export default async function ControlOverviewPage({
     redirect(`/${locale}/control/onboarding`);
   }
 
-  const data = await getFounderControlOverview({
-    organizationId: ctx.organization.id,
-    accessibleRestaurantIds: ctx.accessibleRestaurantIds,
-    timezone: ctx.organization.timezone,
-    locale,
-  });
+  const data = await getControlWorkspace(ctx, locale).catch(() => null);
+  if (!data) return <ControlUnavailable />;
 
   return (
     <ControlOverviewClient

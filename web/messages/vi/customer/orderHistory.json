@@ -30,10 +30,10 @@
   "size": "Kích cỡ",
   "toppings": "Lớp phủ",
   "notes": "Ghi chú",
-  "add_more_items": "Thêm món",
-  "share_session": "Chia sẻ",
-  "share_qr_title": "Chia sẻ mã QR phiên",
-  "share_qr_description": "Quét mã này để tham gia phiên",
+  "add_more_items": "Gọi thêm món",
+  "share_session": "Mời người cùng bàn",
+  "share_qr_title": "Mời người cùng bàn",
+  "share_qr_description": "Quét mã này để cùng gọi món cho bàn.",
   "print_receipt": "In biên nhận",
   "receipt_title": "Biên nhận đơn #{orderId}",
   "table": "Bàn: ",
@@ -189,5 +189,30 @@
       "served": "Đã phục vụ",
       "canceled": "Đã hủy"
     }
-  }
+  },
+  "sent_title": "Quán đã nhận đơn",
+  "sent_message": "Quán đã nhận được đơn của bạn. Tình trạng từng món trong bếp hiện bên dưới.",
+  "error_no_session": "Trang này cần thông tin bàn của bạn. Hãy quét mã QR trên bàn hoặc hỏi nhân viên.",
+  "retry": "Thử lại",
+  "sent_stamp": "Đã nhận",
+  "check_title": "Phiếu gọi món",
+  "table_label": "Bàn {table}",
+  "round_label": "Lần gọi {number}",
+  "kitchen": {
+    "new": "Đã nhận",
+    "ordered": "Đã nhận",
+    "preparing": "Đang nấu",
+    "ready": "Sắp mang ra",
+    "served": "Đã mang ra",
+    "canceled": "Đã hủy"
+  },
+  "so_far": "Đến giờ ({count} món)",
+  "updated_at": "Cập nhật lúc {time}",
+  "refresh_failed": "Không tải được trạng thái mới. Đang hiển thị lần cập nhật trước.",
+  "refresh": "Làm mới",
+  "refreshing": "Đang làm mới…",
+  "share_warning": "Ai mở mã QR hoặc liên kết này đều có thể tham gia và gửi món cho bàn này. Chỉ chia sẻ với người cùng bàn.",
+  "copy_failed": "Không sao chép được. Hãy để họ quét mã QR.",
+  "copy_link": "Sao chép liên kết",
+  "link_copied": "Đã sao chép liên kết"
 }

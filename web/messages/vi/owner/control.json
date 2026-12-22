@@ -7,6 +7,24 @@
     "label": "Công cụ theo chi nhánh",
     "hint": "Các trang cấp tổ chức vẫn ở phạm vi công ty, còn công cụ theo chi nhánh sẽ mở theo chi nhánh đang chọn."
   },
+  "workspace": {
+    "todayRevenue": "Doanh thu hôm nay",
+    "money": "Tài chính",
+    "homepage": "Trang công khai",
+    "operate": "Vận hành chi nhánh",
+    "switchError": "Chưa mở được {name}. Kiểm tra quyền truy cập rồi thử lại.",
+    "loadError": "Chưa tải được dữ liệu chi nhánh. Kiểm tra kết nối rồi thử lại.",
+    "retry": "Thử lại",
+    "loading": "Đang tải chi nhánh…",
+    "setup": "Cần thiết lập",
+    "live": "Số liệu tạm tính",
+    "companyCosts": "Chi phí gồm phần chung",
+    "branchCosts": "Chi phí chi nhánh",
+    "source": "Đơn đã hoàn tất · {currency}",
+    "emptyTrend": "Chưa có đơn hoàn tất hoặc chi phí trong 6 tháng qua.",
+    "scope": "{count} chi nhánh",
+    "orders": "{count} đơn mở"
+  },
   "nav": {
     "groups": {
       "setup": "Thiết lập",
@@ -32,8 +50,6 @@
   "preferences": {
     "label": "Tùy chọn",
     "navigationLabel": "Điều hướng control",
-    "darkMode": "Chế độ tối",
-    "lightMode": "Chế độ sáng",
     "languageSelected": "Đang chọn {language}"
   },
   "overview": {

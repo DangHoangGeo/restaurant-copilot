@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logEvent } from "@/lib/logger";
+import { localeFromPathname } from "@/i18n/locale-from-path";
+import type { AppLocale } from "@/i18n/locales";
+import { approvalReason } from "@/lib/server/auth/approval-page";
 import {
   buildBranchDashboardUrl,
   buildRootControlUrl,
@@ -13,18 +16,20 @@ import {
 } from "@/lib/server/auth/two-factor-challenge";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { verifyRecaptchaToken } from "@/lib/utils/captcha";
-import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
+import {
+  protectEndpoint,
+  rateLimitByKey,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/server/rateLimit";
 
-function resolveLocaleFromRequest(req: NextRequest): string {
+/** The language of the page the person signed in from, when it names one. */
+function pageLocale(req: NextRequest): AppLocale | null {
   const referer = req.headers.get("referer");
-  if (!referer) return "en";
-
+  if (!referer) return null;
   try {
-    const pathname = new URL(referer).pathname;
-    const locale = pathname.split("/").filter(Boolean)[0];
-    return locale || "en";
+    return localeFromPathname(new URL(referer).pathname);
   } catch {
-    return "en";
+    return null;
   }
 }
 
@@ -56,7 +61,7 @@ export async function POST(req: NextRequest) {
   try {
     const protectionError = await protectEndpoint(
       req,
-      RATE_LIMIT_CONFIGS.AUTH,
+      RATE_LIMIT_CONFIGS.AUTH_ADDRESS,
       "auth-login",
     );
     if (protectionError) {
@@ -72,6 +77,18 @@ export async function POST(req: NextRequest) {
     if (!captchaValid) {
       return new Response("Invalid CAPTCHA", { status: 400 });
     }
+
+    // Staff share the restaurant network at shift start, so each account has
+    // its own attempt limit. Checked after CAPTCHA so others cannot cheaply
+    // use up an account's attempts.
+    const accountLimited = await rateLimitByKey(
+      typeof email === "string" ? email.trim().toLowerCase() : "",
+      RATE_LIMIT_CONFIGS.AUTH,
+      "auth-login-account",
+    );
+    if (accountLimited) {
+      return accountLimited;
+    }
     const loginClient = createPasswordVerifierClient();
     // Authenticate without writing Supabase cookies until approval and 2FA checks pass.
     const { data, error: authError } = await loginClient.auth.signInWithPassword({
@@ -84,7 +101,7 @@ export async function POST(req: NextRequest) {
         level: "ERROR",
         endpoint: "/api/v1/auth/login",
         message: `Authentication failed: ${authError.message}`,
-        metadata: { ip, email },
+        metadata: { ip },
       });
       return new Response(authError.message, { status: 401 });
     }
@@ -94,7 +111,7 @@ export async function POST(req: NextRequest) {
         level: "ERROR",
         endpoint: "/api/v1/auth/login",
         message: "Authentication successful but no user data returned.",
-        metadata: { ip, email },
+        metadata: { ip },
       });
       return new Response("Authentication failed: No user data", {
         status: 401,
@@ -104,59 +121,39 @@ export async function POST(req: NextRequest) {
     const { data: platformAdmin, error: platformAdminError } =
       await supabaseAdmin
         .from("platform_admins")
-        .select("id")
+        .select("id, mfa_factor_id")
         .eq("user_id", data.user.id)
         .eq("is_active", true)
         .maybeSingle();
 
     if (platformAdminError) {
-      await logEvent({
-        level: "ERROR",
-        endpoint: "/api/v1/auth/login",
-        message: `Failed to query platform admin access: ${platformAdminError.message}`,
-        metadata: { ip, userId: data.user.id },
-      });
+      return NextResponse.json({ error: "Access check unavailable" }, { status: 503 });
     }
 
     if (platformAdmin) {
-      const locale = resolveLocaleFromRequest(req);
-      if (!data.session?.access_token || !data.session?.refresh_token) {
-        return new Response("Authentication failed: No session data", {
-          status: 401,
-        });
+      const factor = data.user.factors?.find((item) =>
+        item.id === platformAdmin.mfa_factor_id &&
+        item.factor_type === "totp" && item.status === "verified"
+      );
+      if (!factor || !data.session) {
+        await loginClient.auth.signOut({ scope: "local" });
+        return NextResponse.json({ error: "Verified platform authenticator required" }, { status: 403 });
       }
-
-      const sessionError = await persistSupabaseSession({
+      const locale = pageLocale(req) ?? "en";
+      const pending = await createPendingTwoFactorSessionToken({
+        userId: data.user.id,
+        restaurantId: null,
+        platformFactorId: factor.id,
         accessToken: data.session.access_token,
         refreshToken: data.session.refresh_token,
-      });
-
-      if (sessionError) {
-        await logEvent({
-          level: "ERROR",
-          endpoint: "/api/v1/auth/login",
-          message: `Failed to persist platform admin session: ${sessionError}`,
-          metadata: { ip, userId: data.user.id },
-        });
-        return new Response("Failed to establish session", { status: 500 });
-      }
-
-      await logEvent({
-        level: "INFO",
-        endpoint: "/api/v1/auth/login",
-        message: "Platform admin login successful",
-        metadata: {
-          ip,
-          userId: data.user.id,
-          platformAdminId: platformAdmin.id,
-        },
-      });
-
-      return NextResponse.json({
-        message: "Login successful",
-        role: "platform_admin",
         redirectUrl: buildPlatformRedirectUrl(req, locale),
       });
+      const response = NextResponse.json({
+        twoFactorRequired: true,
+        redirectUrl: `/${locale}/two-factor`,
+      });
+      setPendingTwoFactorSessionCookie(response, pending);
+      return response;
     }
 
     // Fetch user's restaurant_id and subdomain
@@ -359,7 +356,9 @@ export async function POST(req: NextRequest) {
     }
 
     const restaurantSubdomain = restaurant.subdomain;
-    const defaultLanguage = restaurant.default_language || "en";
+    // Each person keeps the language they signed in with. The restaurant's
+    // default only applies when the request does not say.
+    const language = pageLocale(req) ?? (restaurant.default_language || "en");
 
     if (!data.session?.access_token || !data.session?.refresh_token) {
       return new Response("Authentication failed: No session data", {
@@ -372,7 +371,7 @@ export async function POST(req: NextRequest) {
       process.env.NEXT_PUBLIC_PRODUCTION_URL || "coorder.ai";
     const { data: orgLink } = await supabaseAdmin
       .from("organization_restaurants")
-      .select("owner_organizations(public_subdomain)")
+      .select("owner_organizations(public_subdomain, approval_status)")
       .eq("restaurant_id", restaurantId)
       .maybeSingle();
 
@@ -387,11 +386,14 @@ export async function POST(req: NextRequest) {
     const isPendingApproval = !restaurant.is_verified || !restaurant.is_active;
 
     if (isSuspended || isPendingApproval) {
-      const reason = isSuspended ? "suspended" : "pending";
+      const reason = approvalReason({
+        suspended_at: restaurant.suspended_at,
+        approval_status: ownerOrganization?.approval_status,
+      });
       const rootOrigin = isDevelopment
         ? "http://localhost:3000"
         : `https://${productionUrl}`;
-      const pendingRedirectUrl = `${rootOrigin}/${defaultLanguage}/pending-approval?reason=${reason}`;
+      const pendingRedirectUrl = `${rootOrigin}/${language}/pending-approval?reason=${reason}`;
 
       await logEvent({
         level: "WARN",
@@ -413,11 +415,11 @@ export async function POST(req: NextRequest) {
 
     const redirectUrl = rootDashboardAccess
       ? buildRootControlUrl(
-          defaultLanguage,
+          language,
           rootDashboardAccess.public_subdomain,
           rootDashboardAccess.onboarding_completed_at,
         )
-      : buildBranchDashboardUrl(appSubdomain, defaultLanguage);
+      : buildBranchDashboardUrl(appSubdomain, language);
 
     if (userRecord.two_factor_enabled) {
       const pendingToken = await createPendingTwoFactorSessionToken({
@@ -427,7 +429,7 @@ export async function POST(req: NextRequest) {
         refreshToken: data.session.refresh_token,
         redirectUrl,
       });
-      const twoFactorUrl = `/${defaultLanguage}/two-factor`;
+      const twoFactorUrl = `/${language}/two-factor`;
       const response = NextResponse.json({
         message: "Two-factor authentication required",
         twoFactorRequired: true,

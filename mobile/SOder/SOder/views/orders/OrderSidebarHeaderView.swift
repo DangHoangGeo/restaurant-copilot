@@ -33,7 +33,7 @@ struct OrderSidebarHeaderView: View {
     private var header: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                AppSectionEyebrow("live operations")
+                AppSectionEyebrow("orders_sidebar_eyebrow".localized)
                 if let restaurantName = supabaseManager.currentRestaurant?.name {
                     Text(restaurantName)
                         .font(.cardTitle)

@@ -1,3 +1,4 @@
+import { requireGuestAccess } from "@/lib/server/guest-access";
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -103,6 +104,8 @@ export async function GET(
       }, { status: 400 });
     }
 
+    const denied = requireGuestAccess(req, restaurantId, sessionId);
+    if (denied) return denied;
     // Fetch order details with all related data
     const { data: order, error: orderError } = await supabaseAdmin
       .from("orders")

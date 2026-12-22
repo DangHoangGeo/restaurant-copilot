@@ -1,7 +1,10 @@
+import { hasLocale } from "next-intl";
+import { notFound } from "next/navigation";
 import { Providers } from "../providers";
 import { Toaster } from "@/components/ui/toaster";
-import { NextIntlClientProvider } from "next-intl";
-import { getMessages } from "next-intl/server";
+import { DocumentLanguage } from "@/components/common/DocumentLanguage";
+import { ScopedMessages } from "@/components/common/ScopedMessages";
+import { routing } from "@/i18n/routing";
 
 interface LocaleLayoutProps {
   children: React.ReactNode;
@@ -12,14 +15,18 @@ export default async function LocaleLayout({
   children,
   params,
 }: LocaleLayoutProps) {
-  await params;
-  const messages = await getMessages();
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
+  // Each area below adds its own translations; see i18n/client-messages.ts.
   return (
-    <NextIntlClientProvider messages={messages}>
+    <ScopedMessages scope="shell">
+      <DocumentLanguage locale={locale} />
       <Providers>
         {children}
         <Toaster />
       </Providers>
-    </NextIntlClientProvider>
+    </ScopedMessages>
   );
 }

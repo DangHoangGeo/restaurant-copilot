@@ -1,0 +1,179 @@
+{
+  "title": "Thiết lập nhà hàng",
+  "optional": "(không bắt buộc)",
+  "progress": "Bước {number} trên 4",
+  "denied": "Tài khoản này không có quyền thiết lập nhà hàng. Hãy nhờ chủ quán đăng nhập và hoàn tất.",
+  "staffWaiting": {
+    "title": "Quán đang được thiết lập",
+    "body": "Chủ quán cần hoàn tất thiết lập lần đầu trước khi bạn nhận món tại chi nhánh. Hãy hỏi chủ quán nếu bạn cần vào ngay.",
+    "check": "Kiểm tra lại"
+  },
+  "steps": {
+    "company": {
+      "label": "Công ty",
+      "title": "Thông tin công ty",
+      "hint": "Dùng chung cho mọi chi nhánh. Bạn có thể sửa sau trong phần Công ty."
+    },
+    "brand": {
+      "label": "Trang khách",
+      "title": "Trang khách sẽ thấy",
+      "hint": "Chọn danh mục và màu. Mọi mục ở bước này đều có thể để sau."
+    },
+    "branch": {
+      "label": "Chi nhánh",
+      "title": "Chi nhánh đầu tiên",
+      "hint": "Nơi khách đến ăn và nhân viên nhận món."
+    },
+    "review": {
+      "label": "Xem lại",
+      "title": "Xem lại rồi hoàn tất",
+      "hint": "Khi bạn bấm Hoàn tất, trang khách sẽ dùng thông tin này."
+    }
+  },
+  "countries": {
+    "JP": "Nhật Bản",
+    "VN": "Việt Nam",
+    "SG": "Singapore"
+  },
+  "currencies": {
+    "JPY": "Yên Nhật (¥)",
+    "VND": "Đồng Việt Nam (₫)",
+    "SGD": "Đô la Singapore (S$)",
+    "USD": "Đô la Mỹ (US$)"
+  },
+  "timezones": {
+    "tokyo": "Tokyo",
+    "hoChiMinh": "TP. Hồ Chí Minh",
+    "singapore": "Singapore"
+  },
+  "company": {
+    "name": "Tên công ty hoặc thương hiệu",
+    "country": "Quốc gia",
+    "timezone": "Múi giờ",
+    "currency": "Tiền tệ",
+    "region": "Khu vực và tiền tệ",
+    "address": "Địa chỉ công ty",
+    "addressHint": "Địa chỉ, điện thoại và email ở đây sẽ điền sẵn cho chi nhánh nếu chi nhánh chưa có.",
+    "phone": "Điện thoại",
+    "email": "Email",
+    "contact": "Liên hệ",
+    "publicAddress": "Địa chỉ web: {address}"
+  },
+  "brand": {
+    "categories": "Danh mục thực đơn",
+    "categoriesHint": "Chọn mục quán bạn có. Món ăn sẽ thêm sau trong Thực đơn.",
+    "addCategoryLabel": "Tên danh mục khác",
+    "addCategory": "Thêm",
+    "untranslated": "Danh mục bạn tự nhập hiện chỉ có một ngôn ngữ. Khách dùng ngôn ngữ khác sẽ thấy đúng tên này đến khi bạn dịch trong Thực đơn.",
+    "color": "Màu chính",
+    "colorChoice": "Màu {number}",
+    "ownColor": "Màu của bạn",
+    "logo": "Logo",
+    "uploadLogo": "Tải logo lên",
+    "replaceLogo": "Đổi logo",
+    "removeLogo": "Bỏ logo",
+    "uploading": "Đang tải lên",
+    "preview": "Xem trước trang khách",
+    "order": "Xem thực đơn"
+  },
+  "text": {
+    "title": "Lời giới thiệu",
+    "hint": "Không bắt buộc. Tự viết, hoặc nhờ AI viết nháp.",
+    "language": "Ngôn ngữ của lời giới thiệu",
+    "hero_title": "Dòng tiêu đề",
+    "hero_subtitle": "Câu bên dưới tiêu đề",
+    "owner_story": "Câu chuyện của quán",
+    "description": "Mô tả ngắn về công ty",
+    "englishHeadline": "Tiêu đề tiếng Anh",
+    "headlineFallback": "Nếu để trống, tiêu đề sẽ là tên chi nhánh."
+  },
+  "ai": {
+    "title": "Nhờ AI viết nháp",
+    "explain": "Viết vài câu trong “Câu chuyện của quán” trước. AI gửi câu chuyện, tên và địa chỉ quán đến Google Gemini để viết nháp. Chưa có gì thay đổi cho đến khi bạn chọn dùng.",
+    "ask": "Viết nháp",
+    "again": "Viết lại",
+    "working": "Đang viết, có thể mất một phút",
+    "failed": "AI chưa viết được. Bạn vẫn có thể tự viết hoặc bỏ qua phần này.",
+    "drafts": "Bản nháp của AI. Hãy đọc trước khi dùng. Danh mục AI gợi ý đã được thêm vào danh sách chọn ở trên.",
+    "look": "Mẫu {number}",
+    "use": "Dùng lời {language}",
+    "dismiss": "Bỏ bản nháp"
+  },
+  "branch": {
+    "loading": "Đang tải chi nhánh",
+    "loadFailed": "Chưa tải được chi nhánh. Thông tin bạn đã nhập vẫn còn trên máy này.",
+    "retry": "Tải lại",
+    "name": "Tên chi nhánh",
+    "nameHint": "Tên khách nhận ra quán, ví dụ Phở Hà Nội Shibuya.",
+    "code": "Mã chi nhánh",
+    "codeHint": "Chữ cái, số và dấu gạch ngang. Mã ngắn để phân biệt các chi nhánh.",
+    "language": "Ngôn ngữ chính của chi nhánh",
+    "address": "Địa chỉ",
+    "phone": "Điện thoại",
+    "email": "Email",
+    "contact": "Liên hệ",
+    "tax": "Thuế suất dùng cho báo cáo",
+    "taxHint": "Hỏi kế toán nếu chưa chắc. Kiểm tra thuế trên một hóa đơn thử trước khi mở bán.",
+    "hours": "Giờ mở cửa"
+  },
+  "review": {
+    "change": "Sửa",
+    "changeSection": "Sửa {section}",
+    "empty": "Chưa có",
+    "headlineFromName": "Lấy từ tên chi nhánh. Bạn có thể viết tiêu đề khác trong Trang khách.",
+    "pageWords": "Lời giới thiệu",
+    "showWords": "Đọc cả {count} đoạn",
+    "hideWords": "Thu gọn",
+    "nothingElse": "Sau khi hoàn tất: thêm món, tạo bàn và mã QR, rồi mời nhân viên."
+  },
+  "draft": {
+    "none": "Thông tin bạn nhập sẽ được giữ trên máy này.",
+    "saving": "Đang giữ trên máy này",
+    "saved": "Đã giữ trên máy này lúc {time}. CoOrder chỉ nhận khi bạn bấm Hoàn tất.",
+    "off": "Trình duyệt này không giữ được thông tin. Đừng đóng trang trước khi hoàn tất."
+  },
+  "actions": {
+    "back": "Quay lại",
+    "next": "Tiếp tục",
+    "finish": "Hoàn tất",
+    "saving": "Đang lưu"
+  },
+  "hours": {
+    "closed": "nghỉ",
+    "days": {
+      "monday": "T2",
+      "tuesday": "T3",
+      "wednesday": "T4",
+      "thursday": "T5",
+      "friday": "T6",
+      "saturday": "T7",
+      "sunday": "CN"
+    }
+  },
+  "messages": {
+    "completed": "Đã hoàn tất thiết lập",
+    "alreadyCompleted": "Thiết lập đã hoàn tất từ trước. Hãy kiểm tra thông tin trong phần Công ty."
+  },
+  "failures": {
+    "expired": "Phiên đăng nhập đã hết. Thông tin bạn nhập vẫn được giữ trên máy này. Đăng nhập lại để tiếp tục.",
+    "signIn": "Đăng nhập lại",
+    "denied": "Tài khoản này không được phép hoàn tất thiết lập. Hãy nhờ chủ quán.",
+    "invalid": "Có thông tin chưa hợp lệ nên chưa lưu. Hãy kiểm tra lại từng phần.",
+    "unconfirmed": "Chưa xác nhận được là đã lưu. Hãy bấm Hoàn tất lần nữa. Bấm lại không tạo dữ liệu trùng."
+  },
+  "problems": {
+    "name": "Nhập tên công ty",
+    "address": "Địa chỉ quá dài",
+    "phone": "Số điện thoại chỉ gồm số, dấu + và dấu gạch, ít nhất 7 số",
+    "email": "Kiểm tra lại email, ví dụ ten@quan.com",
+    "color": "Chọn một màu",
+    "logo": "Chưa tải được logo. Dùng ảnh PNG, JPG, WebP hoặc AVIF, tối đa 5 MB.",
+    "category": "Có danh mục chưa hợp lệ. Hãy bỏ chọn rồi nhập lại.",
+    "text": "Có đoạn giới thiệu quá dài",
+    "branchName": "Nhập tên chi nhánh",
+    "branchCode": "Nhập mã có ít nhất 2 chữ cái hoặc số",
+    "branchAddress": "Nhập địa chỉ để khách tìm đến quán",
+    "tax": "Nhập từ 0 đến 100, ví dụ 10",
+    "hours": "Kiểm tra lại giờ mở cửa"
+  }
+}

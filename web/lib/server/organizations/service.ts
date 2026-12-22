@@ -56,15 +56,16 @@ export async function resolveOrgContext(): Promise<OrgContext | null> {
     .eq('is_active', true)
     .order('created_at', { ascending: true })
     .limit(1)
-    .single();
+    .maybeSingle();
 
-  if (error || !memberRows) return null;
+  if (error) throw new Error('Could not verify organization membership');
+  if (!memberRows) return null;
 
   const org = Array.isArray(memberRows.owner_organizations)
     ? memberRows.owner_organizations[0]
     : memberRows.owner_organizations;
 
-  if (!org) return null;
+  if (!org) throw new Error('Could not verify organization');
 
   const member = {
     id: memberRows.id,

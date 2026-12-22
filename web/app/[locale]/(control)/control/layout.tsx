@@ -1,9 +1,10 @@
 import { notFound, redirect } from 'next/navigation';
 import { ProtectedLayout } from '@/components/ProtectedLayout';
+import { ScopedMessages } from '@/components/common/ScopedMessages';
 import { ControlShell } from '@/components/features/admin/control/control-shell';
 import { getUserFromRequest } from '@/lib/server/getUserFromRequest';
 import { resolveFounderControlContext } from '@/lib/server/control/access';
-import { buildAuthorizationService } from '@/lib/server/authorization/service';
+import { controlAccess } from '@/lib/server/control/workspace';
 
 export default async function ControlLayout({
   children,
@@ -52,15 +53,11 @@ export default async function ControlLayout({
       : null,
   };
 
-  const authz = buildAuthorizationService(controlContext);
-  const accessControls = {
-    restaurants: authz?.can('restaurant_settings') ?? false,
-    people: authz?.can('employees') ?? false,
-    finance: authz ? authz.can('finance_exports') || authz.can('reports') : false,
-    settings: authz?.canChangeOrgSettings() ?? false,
-  };
+  const { restaurants, people, finance, settings } = controlAccess(controlContext);
+  const accessControls = { restaurants, people, finance, settings };
 
   return (
+    <ScopedMessages scope="control">
     <ProtectedLayout initialUser={initialUser}>
       <ControlShell
         locale={locale}
@@ -71,5 +68,6 @@ export default async function ControlLayout({
         {children}
       </ControlShell>
     </ProtectedLayout>
+    </ScopedMessages>
   );
 }

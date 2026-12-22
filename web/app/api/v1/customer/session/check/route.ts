@@ -1,3 +1,4 @@
+import { requireGuestAccess } from "@/lib/server/guest-access";
 import { NextRequest, NextResponse } from "next/server";
 import {
   getCustomerSessionOrder,
@@ -37,6 +38,8 @@ export async function GET(req: NextRequest) {
       }, { status: 400 });
     }
 
+    const denied = requireGuestAccess(req, restaurantId, sessionId);
+    if (denied) return denied;
     const data = await getCustomerSessionOrder({ sessionId, restaurantId });
     if (!data) {
       return NextResponse.json({

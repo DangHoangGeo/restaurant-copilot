@@ -10,10 +10,16 @@ CREATE OR REPLACE FUNCTION public.is_platform_admin(check_user_id uuid DEFAULT a
  SET search_path TO 'public'
 AS $function$
 BEGIN
+  -- Require the live session and the independently approved authenticator.
   RETURN EXISTS (
-    SELECT 1 FROM platform_admins
-    WHERE user_id = check_user_id
-    AND is_active = true
+    SELECT FROM public.platform_admins p
+    JOIN auth.sessions s ON s.user_id = p.user_id AND s.factor_id = p.mfa_factor_id
+    JOIN auth.mfa_factors f ON f.id = s.factor_id AND f.user_id = s.user_id
+    WHERE p.user_id = check_user_id AND p.user_id = auth.uid() AND p.is_active
+      AND auth.jwt()->>'aal' = 'aal2' AND s.aal = 'aal2'
+      AND s.id = NULLIF(auth.jwt()->>'session_id','')::uuid
+      AND (s.not_after IS NULL OR s.not_after > now())
+      AND f.factor_type = 'totp' AND f.status = 'verified'
   );
 END;
 $function$;
@@ -51,7 +57,7 @@ AS $function$
 DECLARE
   admin_permissions JSONB;
 BEGIN
-  IF check_user_id IS DISTINCT FROM auth.uid() AND NOT public.is_internal_operator() THEN
+  IF NOT public.is_internal_operator() THEN
     RAISE EXCEPTION 'Not authorized to inspect another platform admin''s permissions';
   END IF;
 
@@ -226,6 +232,9 @@ DECLARE
   v_admin_id UUID;
   v_log_id UUID;
 BEGIN
+  IF NOT public.is_platform_admin() THEN
+    RAISE EXCEPTION 'Verified platform session required';
+  END IF;
   -- Get the platform admin ID for current user
   SELECT id INTO v_admin_id
   FROM platform_admins

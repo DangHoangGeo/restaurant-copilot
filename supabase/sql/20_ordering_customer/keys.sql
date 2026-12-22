@@ -6,6 +6,9 @@
 ALTER TABLE ONLY public.order_discounts
     ADD CONSTRAINT order_discounts_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.order_submissions
+    ADD CONSTRAINT order_submissions_pkey PRIMARY KEY (id);
+
 ALTER TABLE ONLY public.promotions
     ADD CONSTRAINT promotions_pkey PRIMARY KEY (id);
 
@@ -38,3 +41,5 @@ CREATE INDEX idx_promotions_is_active ON public.promotions USING btree (is_activ
 CREATE INDEX idx_promotions_restaurant_id ON public.promotions USING btree (restaurant_id);
 
 CREATE INDEX idx_promotions_valid_until ON public.promotions USING btree (valid_until);
+
+CREATE INDEX idx_order_submissions_order ON public.order_submissions USING btree (order_id);

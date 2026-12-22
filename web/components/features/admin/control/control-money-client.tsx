@@ -228,21 +228,23 @@ function StatCell({
   tone?: "default" | "green" | "amber" | "blue" | "red";
 }) {
   return (
-    <div className="rounded-[22px] border border-[#C8773E]/14 bg-[#FFFDF8] px-4 py-3">
-      <p className="text-xs text-[#7A5D45]">{label}</p>
+    <div className="rounded-[22px] border border-[var(--control-line)] bg-[var(--control-surface)] px-4 py-3">
+      <p className="text-xs text-[var(--control-muted)]">{label}</p>
       <p
         className={cn(
-          "mt-1 truncate text-lg font-semibold tabular-nums text-[#24170F]",
-          tone === "green" && "text-[#55763F]",
-          tone === "amber" && "text-amber-700",
-          tone === "blue" && "text-[#A95F2F]",
-          tone === "red" && "text-rose-600",
+          "mt-1 truncate text-lg font-semibold tabular-nums text-[var(--control-ink)]",
+          tone === "green" && "text-[#a6c985]",
+          tone === "amber" && "text-amber-300",
+          tone === "blue" && "text-[#e9a35e]",
+          tone === "red" && "text-rose-300",
         )}
       >
         {value}
       </p>
       {hint ? (
-        <p className="mt-0.5 truncate text-xs text-[#7A5D45]">{hint}</p>
+        <p className="mt-0.5 truncate text-xs text-[var(--control-muted)]">
+          {hint}
+        </p>
       ) : null}
     </div>
   );
@@ -260,12 +262,16 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-[26px] border border-[#C8773E]/16 bg-[#FFFDF8] shadow-sm shadow-[#8A4E24]/5">
-      <div className="flex flex-col gap-3 border-b border-[#EAD7BD] bg-[#FFF7E9] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <section className="overflow-hidden rounded-[26px] border border-[var(--control-line)] bg-[var(--control-surface)] shadow-sm shadow-[#8A4E24]/5">
+      <div className="flex flex-col gap-3 border-b border-[var(--control-line)] bg-[var(--control-surface-soft)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-[#24170F]">{title}</h2>
+          <h2 className="text-sm font-semibold text-[var(--control-ink)]">
+            {title}
+          </h2>
           {description ? (
-            <p className="mt-1 text-xs text-[#7A5D45]">{description}</p>
+            <p className="mt-1 text-xs text-[var(--control-muted)]">
+              {description}
+            </p>
           ) : null}
         </div>
         {action}
@@ -309,7 +315,7 @@ function FinanceTooltip({
             <span className="flex items-center gap-2 text-slate-500">
               <span
                 className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: entry.color ?? "#0f172a" }}
+                style={{ backgroundColor: entry.color ?? "#c9b7a0" }}
               />
               {entry.name}
             </span>
@@ -588,7 +594,7 @@ export function ControlMoneyClient({
       </section>
 
       {report.selectedRestaurantId && report.company_expense_total > 0 ? (
-        <div className="rounded-[24px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+        <div className="rounded-[24px] border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
           {t("company.selectedBranchCompanyExpenseNotice", {
             amount: formatCurrency(
               report.company_expense_total,
@@ -601,7 +607,7 @@ export function ControlMoneyClient({
 
       <Tabs defaultValue="summary" className="space-y-4">
         <TabsList
-          className={`grid w-full rounded-[18px] border border-[#C8773E]/14 bg-[#FFFDF8] p-1 ${tabValues.length === 4 ? "grid-cols-4" : tabValues.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
+          className={`grid w-full rounded-[18px] border border-[var(--control-line)] bg-[var(--control-surface)] p-1 ${tabValues.length === 4 ? "grid-cols-4" : tabValues.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
         >
           <TabsTrigger value="summary">{t("company.tabs.summary")}</TabsTrigger>
           <TabsTrigger value="branches">
@@ -643,14 +649,14 @@ export function ControlMoneyClient({
                   >
                     <CartesianGrid
                       strokeDasharray="3 3"
-                      stroke="hsl(var(--border))"
+                      stroke="var(--control-line)"
                       vertical={false}
                     />
                     <XAxis
                       dataKey="label"
                       tick={{
                         fontSize: 11,
-                        fill: "hsl(var(--muted-foreground))",
+                        fill: "#c9b7a0",
                       }}
                       tickLine={false}
                       axisLine={false}
@@ -658,7 +664,7 @@ export function ControlMoneyClient({
                     <YAxis
                       tick={{
                         fontSize: 11,
-                        fill: "hsl(var(--muted-foreground))",
+                        fill: "#c9b7a0",
                       }}
                       tickFormatter={(value: number) =>
                         formatCompact(value, currency, locale)
@@ -676,7 +682,7 @@ export function ControlMoneyClient({
                       <Bar
                         dataKey="sales"
                         name={t("company.summary.salesSeries")}
-                        fill="#0f766e"
+                        fill="#97be73"
                         radius={[6, 6, 0, 0]}
                       />
                     ) : null}
@@ -684,7 +690,7 @@ export function ControlMoneyClient({
                       <Bar
                         dataKey="spending"
                         name={t("company.summary.spendingSeries")}
-                        fill="#64748b"
+                        fill="#c9b7a0"
                         radius={[6, 6, 0, 0]}
                       />
                     ) : null}
@@ -692,7 +698,7 @@ export function ControlMoneyClient({
                       <Bar
                         dataKey="profit"
                         name={t("company.summary.profitSeries")}
-                        fill="#2563eb"
+                        fill="#e9a35e"
                         radius={[6, 6, 0, 0]}
                       />
                     ) : null}
@@ -725,7 +731,7 @@ export function ControlMoneyClient({
                         <TableCell className="px-0 py-3 text-slate-500">
                           {t("discounts")}
                         </TableCell>
-                        <TableCell className="px-0 py-3 text-right font-medium text-amber-600">
+                        <TableCell className="px-0 py-3 text-right font-medium text-amber-400">
                           -
                           {formatCurrency(
                             report.discount_total,
@@ -750,7 +756,7 @@ export function ControlMoneyClient({
                         <TableCell className="px-0 py-3 text-slate-500">
                           {t("company.summary.salesTax")}
                         </TableCell>
-                        <TableCell className="px-0 py-3 text-right font-medium text-amber-600">
+                        <TableCell className="px-0 py-3 text-right font-medium text-amber-400">
                           {formatCurrency(
                             report.estimated_sales_tax_total,
                             currency,
@@ -762,7 +768,7 @@ export function ControlMoneyClient({
                         <TableCell className="px-0 py-3 font-medium text-slate-900">
                           {t("company.summary.netSalesExTax")}
                         </TableCell>
-                        <TableCell className="px-0 py-3 text-right font-semibold text-emerald-600">
+                        <TableCell className="px-0 py-3 text-right font-semibold text-[#a6c985]">
                           {formatCurrency(
                             report.net_sales_ex_tax,
                             currency,
@@ -839,7 +845,7 @@ export function ControlMoneyClient({
                             : "company.summary.grossProfit",
                         )}
                       </TableCell>
-                      <TableCell className="px-0 py-3 text-right font-semibold text-sky-600">
+                      <TableCell className="px-0 py-3 text-right font-semibold text-[#e9a35e]">
                         {formatCurrency(
                           report.gross_profit_estimate,
                           currency,
@@ -903,7 +909,7 @@ export function ControlMoneyClient({
                             locale,
                           )}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums text-amber-600">
+                        <TableCell className="text-right tabular-nums text-amber-400">
                           {formatCurrency(
                             row.estimated_sales_tax_total,
                             currency,
@@ -931,7 +937,7 @@ export function ControlMoneyClient({
                       </>
                     ) : null}
                     {canViewIncome && canViewSpending ? (
-                      <TableCell className="text-right tabular-nums text-sky-600">
+                      <TableCell className="text-right tabular-nums text-[#e9a35e]">
                         {formatCurrency(
                           row.gross_profit_estimate,
                           currency,
@@ -1015,7 +1021,7 @@ export function ControlMoneyClient({
                             locale,
                           )}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums text-amber-600">
+                        <TableCell className="text-right tabular-nums text-amber-400">
                           {formatCurrency(
                             branch.estimated_sales_tax_total,
                             currency,
@@ -1043,7 +1049,7 @@ export function ControlMoneyClient({
                       </>
                     ) : null}
                     {canViewIncome && canViewSpending ? (
-                      <TableCell className="text-right tabular-nums text-sky-600">
+                      <TableCell className="text-right tabular-nums text-[#e9a35e]">
                         {formatCurrency(
                           branch.gross_profit_estimate,
                           currency,
@@ -1099,14 +1105,14 @@ export function ControlMoneyClient({
                     >
                       <CartesianGrid
                         strokeDasharray="3 3"
-                        stroke="hsl(var(--border))"
+                        stroke="var(--control-line)"
                         vertical={false}
                       />
                       <XAxis
                         dataKey="label"
                         tick={{
                           fontSize: 11,
-                          fill: "hsl(var(--muted-foreground))",
+                          fill: "#c9b7a0",
                         }}
                         tickLine={false}
                         axisLine={false}
@@ -1114,7 +1120,7 @@ export function ControlMoneyClient({
                       <YAxis
                         tick={{
                           fontSize: 11,
-                          fill: "hsl(var(--muted-foreground))",
+                          fill: "#c9b7a0",
                         }}
                         tickFormatter={(value: number) =>
                           formatCompact(value, currency, locale)
@@ -1131,13 +1137,13 @@ export function ControlMoneyClient({
                       <Bar
                         dataKey="tax"
                         name={t("company.tax.taxSeries")}
-                        fill="#d97706"
+                        fill="#c8773e"
                         radius={[6, 6, 0, 0]}
                       />
                       <Bar
                         dataKey="exTax"
                         name={t("company.tax.salesSeries")}
-                        fill="#0f766e"
+                        fill="#97be73"
                         radius={[6, 6, 0, 0]}
                       />
                     </BarChart>
@@ -1183,14 +1189,14 @@ export function ControlMoneyClient({
                             locale,
                           )}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums text-amber-600">
+                        <TableCell className="text-right tabular-nums text-amber-400">
                           {formatCurrency(
                             branch.estimated_sales_tax_total,
                             currency,
                             locale,
                           )}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums text-emerald-600">
+                        <TableCell className="text-right tabular-nums text-[#a6c985]">
                           {formatCurrency(
                             branch.net_sales_ex_tax,
                             currency,
@@ -1273,7 +1279,7 @@ export function ControlMoneyClient({
                           </div>
                           <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                             <div
-                              className="h-full rounded-full bg-slate-900"
+                              className="h-full rounded-full bg-[#e9a35e]"
                               style={{ width: `${width}%` }}
                             />
                           </div>

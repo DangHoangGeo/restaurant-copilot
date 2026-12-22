@@ -1,85 +1,73 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { useTranslations } from "next-intl";
-import { AuthCard, FormField } from "@/components/auth";
-import { Shield, AlertCircle } from "lucide-react";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import { Loader2, Shield } from "lucide-react";
+import { AuthCard, AuthNotice, FormField, authStyles } from "@/components/auth";
+import { twoFactorErrorKey } from "@/components/auth/auth-errors";
 
 export default function TwoFactorPage() {
-  const router = useRouter();
   const [code, setCode] = useState("");
-  const [error, setError] = useState("");
+  const [errorKey, setErrorKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const t = useTranslations("auth");
+  const locale = useLocale();
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (loading) return;
     setLoading(true);
-    setError("");
-
-    const res = await fetch("/api/v1/auth/two-factor/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code }),
-    });
-
-    if (!res.ok) {
-      const data = await res.text();
-      setError(data || t("otpInvalid"));
+    setErrorKey(null);
+    try {
+      const response = await fetch("/api/v1/auth/two-factor/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: code.replace(/\s/g, "") }),
+      });
+      if (!response.ok) {
+        setErrorKey(twoFactorErrorKey(response.status, await response.text()));
+        setLoading(false);
+        return;
+      }
+      const data = (await response.json()) as { redirectUrl?: string };
+      window.location.href = data.redirectUrl || `/${locale}/control`;
+    } catch {
+      setErrorKey("validation.networkError");
       setLoading(false);
-      return;
-    }
-
-    const data = await res.json();
-    if (data.redirectUrl) {
-      router.push(data.redirectUrl);
     }
   };
 
   return (
-    <AuthCard 
-      title={t("title.twoFactor") || "Two-Factor Authentication"}
-      description={t("subtitle.twoFactor") || "Enter the verification code from your authenticator app"}
+    <AuthCard
+      title={t("title.twoFactor")}
+      description={t("subtitle.twoFactor")}
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
-        {error && (
-          <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-            <AlertCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
-            <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
-          </div>
-        )}
-        
+      <form onSubmit={handleSubmit} className={authStyles.stack}>
+        {errorKey && <AuthNotice tone="error">{t(errorKey)}</AuthNotice>}
         <FormField
-          label={t("otpLabel") || "Verification Code"}
-          type="text"
-          placeholder={t("otpPlaceholder") || "Enter 6-digit code"}
+          label={t("otpLabel")}
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={7}
           value={code}
-          onChange={(e) => setCode(e.target.value)}
+          onChange={(event) => setCode(event.target.value)}
           required
           leftIcon={<Shield className="h-4 w-4" />}
-          helpText={t("otpHelp") || "Enter the 6-digit code from your authenticator app"}
         />
-        
-        <Button 
-          type="submit" 
-          className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium py-2.5 rounded-lg transition-all duration-200 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed" 
-          disabled={loading}
-        >
-          {loading ? (
-            <div className="flex items-center justify-center">
-              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-              {t("verifying") || "Verifying..."}
-            </div>
-          ) : (
-            <>
-              <Shield className="w-4 h-4 mr-2" />
-              {t("verifyOtpButton") || "Verify Code"}
-            </>
+        <button type="submit" className={authStyles.primary} disabled={loading}>
+          {loading && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           )}
-        </Button>
+          {t(loading ? "verifying" : "verifyOtpButton")}
+        </button>
       </form>
+      <p className={authStyles.row}>
+        <Link href={`/${locale}/login`} className={authStyles.link}>
+          {t("pendingApproval.backToLogin")}
+        </Link>
+      </p>
     </AuthCard>
   );
 }

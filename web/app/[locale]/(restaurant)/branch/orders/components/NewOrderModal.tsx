@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { Table as TableType } from "../types";
 import { Category, MenuItem, MenuItemSize, Topping } from '@/shared/types/menu';
+import { formatMoney } from "@/lib/utils/order-queue";
 
 interface OrderItemWithDetails {
   menu_item_id: string;
@@ -55,6 +56,9 @@ interface NewOrderModalProps {
   }) => void;
   isCreating: boolean;
   locale: string;
+  /** Tables and menu come from separate branch-scoped reads. */
+  loadState?: "loading" | "ready" | "error";
+  currency?: string;
 }
 
 export function NewOrderModal({
@@ -66,9 +70,13 @@ export function NewOrderModal({
   onTableChange,
   onCreateOrder,
   isCreating,
-  locale
+  locale,
+  loadState = "ready",
+  currency = "JPY",
 }: NewOrderModalProps) {
   const t = useTranslations("owner.orders");
+  const tq = useTranslations("owner.orders.queue");
+  const money = (amount: number) => formatMoney(amount, currency, locale);
 
   // State
   const [searchTerm, setSearchTerm] = useState("");
@@ -77,6 +85,10 @@ export function NewOrderModal({
   const [guestCount, setGuestCount] = useState(1);
   const [selectedItemForCustomization, setSelectedItemForCustomization] = useState<MenuItem | null>(null);
   const [isCustomizationOpen, setIsCustomizationOpen] = useState(false);
+  const sortedTables = useMemo(
+    () => [...tables].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })),
+    [tables],
+  );
   const [isMobileOrderSummaryOpen, setIsMobileOrderSummaryOpen] = useState(false);
 
   // Reset form
@@ -249,24 +261,32 @@ export function NewOrderModal({
   return (
     <>
       <Dialog open={isOpen} onOpenChange={handleClose}>
-        <DialogContent className="!max-w-none !w-[90vw] !sm:max-w-none h-[95vh] p-0 flex flex-col" key={isOpen ? 'open' : 'closed'}>
-          <DialogHeader className="p-4 pb-0 border-b border-gray-200 shrink-0">
+        <DialogContent className="branch-route-surface !max-w-none !w-[90vw] !sm:max-w-none h-[95vh] p-0 flex flex-col" key={isOpen ? 'open' : 'closed'}>
+          <DialogHeader className="p-4 pb-0 border-b border-border shrink-0">
             <DialogTitle className="text-lg font-semibold">
               {t('createNewOrder')}
             </DialogTitle>
           </DialogHeader>
+          {loadState !== "ready" ? (
+            <p
+              role={loadState === "error" ? "alert" : "status"}
+              className={`px-4 py-3 text-sm ${loadState === "error" ? "text-destructive" : "text-muted-foreground"}`}
+            >
+              {loadState === "error" ? tq("create.load_failed") : tq("create.loading")}
+            </p>
+          ) : null}
 
           <div className="flex-1 overflow-hidden min-h-0">
             {/* Responsive Layout: Mobile stacked, Tablet/Desktop side-by-side */}
             <div className="flex flex-col md:flex-row h-full">
               {/* Menu Items Panel */}
-              <div className="md:w-3/5 lg:w-2/3 xl:w-3/4 border-r-0 md:border-r border-gray-200 flex flex-col min-h-0">
+              <div className="md:w-3/5 lg:w-2/3 xl:w-3/4 border-r-0 md:border-r border-border flex flex-col min-h-0">
                 {/* Search and Filters - Sticky */}
-                <div className="p-4 border-b border-gray-200 space-y-3 shrink-0 bg-white">
+                <div className="p-4 border-b border-border space-y-3 shrink-0 bg-background">
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
                     <Input
-                      placeholder={t('searchOrders')}
+                      placeholder={tq('create.search')}
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       className="pl-10"
@@ -281,7 +301,7 @@ export function NewOrderModal({
                         onClick={() => setSelectedCategory("all")}
                         className="whitespace-nowrap"
                       >
-                        All
+                        {tq('create.all')}
                       </Button>
                       {categories.map(category => (
                         <Button
@@ -309,8 +329,8 @@ export function NewOrderModal({
                               <h3 className="font-medium text-base truncate mb-2">
                                 {getItemName(item)}
                               </h3>
-                              <p className="text-sm text-gray-500">
-                                ${item.price.toFixed(2)}
+                              <p className="text-sm text-muted-foreground">
+                                {money(item.price)}
                               </p>
                             </div>
                             
@@ -322,7 +342,7 @@ export function NewOrderModal({
                                 className="flex-1 text-sm h-9"
                               >
                                 <Plus className="w-4 h-4 mr-1" />
-                                Add
+                                {tq('create.quick_add')}
                               </Button>
                               
                               {(item.menu_item_sizes && item.menu_item_sizes.length > 0) ||
@@ -333,7 +353,7 @@ export function NewOrderModal({
                                   onClick={() => openCustomization(item)}
                                   className="flex-1 text-sm h-9"
                                 >
-                                  Custom
+                                  {tq('create.options')}
                                 </Button>
                               ) : null}
                             </div>
@@ -346,26 +366,26 @@ export function NewOrderModal({
               </div>
 
               {/* Order Summary Panel - Desktop: Sidebar, Mobile: Hidden (floating summary instead) */}
-              <div className="hidden md:flex md:w-2/5 lg:w-1/3 xl:w-1/4 flex-col bg-gray-50 border-t md:border-t-0 border-gray-200">
+              <div className="hidden md:flex md:w-2/5 lg:w-1/3 xl:w-1/4 flex-col bg-muted border-t md:border-t-0 border-border">
                 {/* Order Header - Sticky */}
-                <div className="p-4 border-b border-gray-200 shrink-0 bg-white">
+                <div className="p-4 border-b border-border shrink-0 bg-background">
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-medium text-base">Order Summary</h3>
+                    <h3 className="font-medium text-base">{tq('create.summary')}</h3>
                     <Badge variant="secondary" className="text-xs">
-                      {totalItems} {totalItems === 1 ? 'item' : 'items'}
+                      {tq('create.items', { count: totalItems })}
                     </Badge>
                   </div>
 
                   {/* Table and Guest Selection */}
                   <div className="space-y-3">
                     <div>
-                      <Label className="text-sm font-medium mb-1 block">Table</Label>
+                      <Label className="text-sm font-medium mb-1 block">{tq('create.table')}</Label>
                       <Select value={selectedTable} onValueChange={onTableChange}>
                         <SelectTrigger className="h-9">
                           <SelectValue placeholder={t('chooseTable')} />
                         </SelectTrigger>
                         <SelectContent>
-                          {tables.map(table => (
+                          {sortedTables.map(table => (
                             <SelectItem key={table.id} value={table.id}>
                               {table.name}
                             </SelectItem>
@@ -375,7 +395,7 @@ export function NewOrderModal({
                     </div>
 
                     <div>
-                      <Label className="text-sm font-medium mb-1 block">Guests</Label>
+                      <Label className="text-sm font-medium mb-1 block">{tq('create.guests')}</Label>
                       <div className="flex items-center space-x-2">
                         <Button
                           size="sm"
@@ -406,14 +426,14 @@ export function NewOrderModal({
                 <div className="flex-1 overflow-y-auto min-h-0">
                   <div className="p-4">
                     {orderItems.length === 0 ? (
-                      <div className="text-center text-gray-500 py-8">
-                        <ShoppingCart className="w-10 h-10 mx-auto mb-3 text-gray-300" />
-                        <p className="text-sm">No items added yet</p>
+                      <div className="text-center text-muted-foreground py-8">
+                        <ShoppingCart className="w-10 h-10 mx-auto mb-3 text-muted-foreground/50" />
+                        <p className="text-sm">{tq('create.empty')}</p>
                       </div>
                     ) : (
                       <div className="space-y-3">
                         {orderItems.map((orderItem, index) => (
-                          <Card key={index} className="bg-white border border-gray-200">
+                          <Card key={index} className="bg-background border border-border">
                             <CardContent className="p-3">
                               <div className="flex justify-between items-start mb-2">
                                 <div className="flex-1 min-w-0 pr-2">
@@ -422,20 +442,20 @@ export function NewOrderModal({
                                   </h4>
                                   
                                   {orderItem.selectedSize && (
-                                    <p className="text-xs text-gray-600 mt-1">
-                                      Size: {getSizeName(orderItem.selectedSize)}
+                                    <p className="text-xs text-muted-foreground mt-1">
+                                      {tq('create.detail', { label: tq('create.size'), value: getSizeName(orderItem.selectedSize) })}
                                     </p>
                                   )}
                                   
                                   {orderItem.selectedToppings && orderItem.selectedToppings.length > 0 && (
-                                    <p className="text-xs text-gray-600 mt-1">
-                                      Toppings: {orderItem.selectedToppings.map(t => getToppingName(t)).join(', ')}
+                                    <p className="text-xs text-muted-foreground mt-1">
+                                      {tq('create.detail', { label: tq('create.toppings'), value: orderItem.selectedToppings.map((topping) => getToppingName(topping)).join(', ') })}
                                     </p>
                                   )}
                                   
                                   {orderItem.notes && (
-                                    <p className="text-xs text-gray-600 mt-1">
-                                      Note: {orderItem.notes}
+                                    <p className="text-xs text-muted-foreground mt-1">
+                                      {tq('create.detail', { label: tq('create.note_short'), value: orderItem.notes })}
                                     </p>
                                   )}
                                 </div>
@@ -474,7 +494,7 @@ export function NewOrderModal({
                                 </div>
                                 
                                 <div className="text-sm font-medium">
-                                  ${(orderItem.totalPrice * orderItem.quantity).toFixed(2)}
+                                  {money(orderItem.totalPrice * orderItem.quantity)}
                                 </div>
                               </div>
                             </CardContent>
@@ -486,10 +506,10 @@ export function NewOrderModal({
                 </div>
 
                 {/* Order Footer - Sticky */}
-                <div className="p-4 border-t border-gray-200 space-y-3 shrink-0 bg-white">
+                <div className="p-4 border-t border-border space-y-3 shrink-0 bg-background">
                   <div className="flex justify-between items-center text-lg font-semibold">
-                    <span>Total</span>
-                    <span>${orderTotal.toFixed(2)}</span>
+                    <span>{tq('create.total')}</span>
+                    <span>{money(orderTotal)}</span>
                   </div>
                   
                   <div className="flex space-x-2">
@@ -498,7 +518,7 @@ export function NewOrderModal({
                       onClick={handleClose}
                       className="flex-1"
                     >
-                      Cancel
+                      {tq('create.cancel')}
                     </Button>
                     <LoadingButton
                       onClick={handleCreateOrder}
@@ -506,7 +526,7 @@ export function NewOrderModal({
                       disabled={!selectedTable || orderItems.length === 0}
                       className="flex-1"
                     >
-                      Create Order
+                      {tq('create.submit')}
                     </LoadingButton>
                   </div>
                 </div>
@@ -515,38 +535,38 @@ export function NewOrderModal({
           </div>
 
           {/* Mobile Floating Order Summary */}
-          <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg z-50 max-h-[40vh] flex flex-col">
+          <div className="md:hidden fixed bottom-0 left-0 right-0 bg-background border-t border-border shadow-lg z-50 max-h-[40vh] flex flex-col">
             <div 
-              className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 transition-colors"
+              className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted transition-colors"
               onClick={() => setIsMobileOrderSummaryOpen(true)}
             >
               <div className="flex items-center space-x-3">
-                <ShoppingCart className="w-5 h-5 text-gray-600" />
+                <ShoppingCart className="w-5 h-5 text-muted-foreground" />
                 <div>
                   <span className="text-sm font-medium block">
-                    {totalItems} {totalItems === 1 ? 'item' : 'items'}
+                    {tq('create.items', { count: totalItems })}
                   </span>
-                  <span className="text-xs text-gray-500">
-                    Tap to review order
+                  <span className="text-xs text-muted-foreground">
+                    {tq('create.review')}
                   </span>
                 </div>
               </div>
               <span className="text-xl font-semibold">
-                ${orderTotal.toFixed(2)}
+                {money(orderTotal)}
               </span>
             </div>
             
             {/* Table and Guest Selection for Mobile */}
-            <div className="px-4 pb-4 border-t border-gray-100">
+            <div className="px-4 pb-4 border-t border-border">
               <div className="flex gap-3 mb-3">
                 <div className="flex-1">
-                  <Label className="text-xs font-medium mb-1 block text-gray-600">Table</Label>
+                  <Label className="text-xs font-medium mb-1 block text-muted-foreground">{tq('create.table')}</Label>
                   <Select value={selectedTable} onValueChange={onTableChange}>
                     <SelectTrigger className="h-10">
                       <SelectValue placeholder={t('chooseTable')} />
                     </SelectTrigger>
                     <SelectContent>
-                      {tables.map(table => (
+                      {sortedTables.map(table => (
                         <SelectItem key={table.id} value={table.id}>
                           {table.name}
                         </SelectItem>
@@ -556,7 +576,7 @@ export function NewOrderModal({
                 </div>
                 
                 <div className="flex-shrink-0">
-                  <Label className="text-xs font-medium mb-1 block text-gray-600">Guests</Label>
+                  <Label className="text-xs font-medium mb-1 block text-muted-foreground">{tq('create.guests')}</Label>
                   <div className="flex items-center space-x-2">
                     <Button
                       size="sm"
@@ -567,7 +587,7 @@ export function NewOrderModal({
                     >
                       <Minus className="w-4 h-4" />
                     </Button>
-                    <span className="px-3 py-2 text-sm font-medium min-w-[3rem] text-center bg-gray-50 rounded">
+                    <span className="px-3 py-2 text-sm font-medium min-w-[3rem] text-center bg-muted rounded">
                       {guestCount}
                     </span>
                     <Button
@@ -588,7 +608,7 @@ export function NewOrderModal({
                   onClick={handleClose}
                   className="flex-1 h-11"
                 >
-                  Cancel
+                  {tq('create.cancel')}
                 </Button>
                 <LoadingButton
                   onClick={handleCreateOrder}
@@ -596,7 +616,7 @@ export function NewOrderModal({
                   disabled={!selectedTable || orderItems.length === 0}
                   className="flex-1 h-11"
                 >
-                  Create Order
+                  {tq('create.submit')}
                 </LoadingButton>
               </div>
             </div>
@@ -606,14 +626,14 @@ export function NewOrderModal({
 
       {/* Mobile Order Summary Modal */}
       <Dialog open={isMobileOrderSummaryOpen} onOpenChange={setIsMobileOrderSummaryOpen}>
-        <DialogContent className="max-w-md w-[95vw] max-h-[85vh] p-0 flex flex-col">
-          <DialogHeader className="p-4 pb-0 border-b border-gray-200 shrink-0">
+        <DialogContent className="branch-route-surface max-w-md w-[95vw] max-h-[85vh] p-0 flex flex-col">
+          <DialogHeader className="p-4 pb-0 border-b border-border shrink-0">
             <div className="flex items-center justify-between">
               <DialogTitle className="text-lg font-semibold">
-                Order Summary
+                {tq('create.summary')}
               </DialogTitle>
               <Badge variant="secondary" className="text-xs">
-                {totalItems} {totalItems === 1 ? 'item' : 'items'}
+                {tq('create.items', { count: totalItems })}
               </Badge>
             </div>
           </DialogHeader>
@@ -621,14 +641,14 @@ export function NewOrderModal({
           <div className="flex-1 overflow-y-auto min-h-0">
             <div className="p-4">
               {orderItems.length === 0 ? (
-                <div className="text-center text-gray-500 py-8">
-                  <ShoppingCart className="w-10 h-10 mx-auto mb-3 text-gray-300" />
-                  <p className="text-sm">No items added yet</p>
+                <div className="text-center text-muted-foreground py-8">
+                  <ShoppingCart className="w-10 h-10 mx-auto mb-3 text-muted-foreground/50" />
+                  <p className="text-sm">{tq('create.empty')}</p>
                 </div>
               ) : (
                 <div className="space-y-3">
                   {orderItems.map((orderItem, index) => (
-                    <Card key={index} className="bg-white border border-gray-200">
+                    <Card key={index} className="bg-background border border-border">
                       <CardContent className="p-4">
                         <div className="flex justify-between items-start mb-2">
                           <div className="flex-1 min-w-0 pr-2">
@@ -637,20 +657,20 @@ export function NewOrderModal({
                             </h4>
                             
                             {orderItem.selectedSize && (
-                              <p className="text-xs text-gray-600 mt-1">
-                                Size: {getSizeName(orderItem.selectedSize)}
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {tq('create.detail', { label: tq('create.size'), value: getSizeName(orderItem.selectedSize) })}
                               </p>
                             )}
                             
                             {orderItem.selectedToppings && orderItem.selectedToppings.length > 0 && (
-                              <p className="text-xs text-gray-600 mt-1">
-                                Toppings: {orderItem.selectedToppings.map(t => getToppingName(t)).join(', ')}
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {tq('create.detail', { label: tq('create.toppings'), value: orderItem.selectedToppings.map((topping) => getToppingName(topping)).join(', ') })}
                               </p>
                             )}
                             
                             {orderItem.notes && (
-                              <p className="text-xs text-gray-600 mt-1">
-                                Note: {orderItem.notes}
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {tq('create.detail', { label: tq('create.note_short'), value: orderItem.notes })}
                               </p>
                             )}
                           </div>
@@ -675,7 +695,7 @@ export function NewOrderModal({
                             >
                               <Minus className="w-4 h-4" />
                             </Button>
-                            <span className="px-3 py-1 text-sm font-medium min-w-[2rem] text-center bg-gray-50 rounded">
+                            <span className="px-3 py-1 text-sm font-medium min-w-[2rem] text-center bg-muted rounded">
                               {orderItem.quantity}
                             </span>
                             <Button
@@ -689,7 +709,7 @@ export function NewOrderModal({
                           </div>
                           
                           <div className="text-sm font-medium">
-                            ${(orderItem.totalPrice * orderItem.quantity).toFixed(2)}
+                            {money(orderItem.totalPrice * orderItem.quantity)}
                           </div>
                         </div>
                       </CardContent>
@@ -700,10 +720,10 @@ export function NewOrderModal({
             </div>
           </div>
 
-          <div className="p-4 border-t border-gray-200 space-y-3 shrink-0 bg-white">
+          <div className="p-4 border-t border-border space-y-3 shrink-0 bg-background">
             <div className="flex justify-between items-center text-lg font-semibold">
-              <span>Total</span>
-              <span>${orderTotal.toFixed(2)}</span>
+              <span>{tq('create.total')}</span>
+              <span>{money(orderTotal)}</span>
             </div>
             
             <Button
@@ -711,7 +731,7 @@ export function NewOrderModal({
               onClick={() => setIsMobileOrderSummaryOpen(false)}
               className="w-full h-11"
             >
-              Continue Adding Items
+              {tq('create.continue')}
             </Button>
           </div>
         </DialogContent>
@@ -728,6 +748,7 @@ export function NewOrderModal({
           }}
           onAddToOrder={addCustomizedItem}
           locale={locale}
+          currency={currency}
         />
       )}
     </>
@@ -741,9 +762,12 @@ interface CustomizationModalProps {
   onClose: () => void;
   onAddToOrder: (item: MenuItem, selectedSize?: MenuItemSize, selectedToppings?: Topping[], notes?: string) => void;
   locale: string;
+  currency?: string;
 }
 
-function CustomizationModal({ item, isOpen, onClose, onAddToOrder, locale }: CustomizationModalProps) {
+function CustomizationModal({ item, isOpen, onClose, onAddToOrder, locale, currency = "JPY" }: CustomizationModalProps) {
+  const tq = useTranslations("owner.orders.queue");
+  const money = (amount: number) => formatMoney(amount, currency, locale);
   const [selectedSize, setSelectedSize] = useState<MenuItemSize | undefined>();
   const [selectedToppings, setSelectedToppings] = useState<Topping[]>([]);
   const [notes, setNotes] = useState("");
@@ -796,9 +820,9 @@ function CustomizationModal({ item, isOpen, onClose, onAddToOrder, locale }: Cus
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md w-[95vw] max-h-[90vh] flex flex-col">
+      <DialogContent className="branch-route-surface max-w-md w-[95vw] max-h-[90vh] flex flex-col">
         <DialogHeader className="pb-4">
-          <DialogTitle className="text-lg">Customize {getItemName(item)}</DialogTitle>
+          <DialogTitle className="text-lg">{tq('create.options_title', { name: getItemName(item) })}</DialogTitle>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto min-h-0">
@@ -806,19 +830,19 @@ function CustomizationModal({ item, isOpen, onClose, onAddToOrder, locale }: Cus
             {/* Size Selection */}
             {item.menu_item_sizes && item.menu_item_sizes.length > 0 && (
               <div>
-                <Label className="text-sm font-medium mb-3 block">Size</Label>
+                <Label className="text-sm font-medium mb-3 block">{tq('create.size')}</Label>
                 <div className="space-y-2">
                   {item.menu_item_sizes.map(size => (
                     <div
                       key={size.id}
                       className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer transition-colors ${
-                        selectedSize?.id === size.id ? 'border-blue-500 bg-blue-50' : 'hover:bg-gray-50'
+                        selectedSize?.id === size.id ? 'border-blue-500 bg-blue-50' : 'hover:bg-muted'
                       }`}
                       onClick={() => setSelectedSize(size)}
                     >
                       <div className="flex items-center space-x-3">
                         <div className={`w-4 h-4 rounded-full border-2 ${
-                          selectedSize?.id === size.id ? 'border-blue-500 bg-blue-500' : 'border-gray-300'
+                          selectedSize?.id === size.id ? 'border-blue-500 bg-blue-500' : 'border-border'
                         }`}>
                           {selectedSize?.id === size.id && (
                             <div className="w-2 h-2 bg-white rounded-full m-0.5"></div>
@@ -826,7 +850,7 @@ function CustomizationModal({ item, isOpen, onClose, onAddToOrder, locale }: Cus
                         </div>
                         <span className="text-sm font-medium">{getSizeName(size)}</span>
                       </div>
-                      <span className="text-sm font-medium">${size.price.toFixed(2)}</span>
+                      <span className="text-sm font-medium">{money(size.price)}</span>
                     </div>
                   ))}
                 </div>
@@ -836,7 +860,7 @@ function CustomizationModal({ item, isOpen, onClose, onAddToOrder, locale }: Cus
             {/* Toppings Selection */}
             {item.toppings && item.toppings.length > 0 && (
               <div>
-                <Label className="text-sm font-medium mb-3 block">Toppings</Label>
+                <Label className="text-sm font-medium mb-3 block">{tq('create.toppings')}</Label>
                 <div className="space-y-2">
                   {item.toppings.map(topping => (
                     <div
@@ -853,7 +877,7 @@ function CustomizationModal({ item, isOpen, onClose, onAddToOrder, locale }: Cus
                           {getToppingName(topping)}
                         </Label>
                       </div>
-                      <span className="text-sm font-medium">+${topping.price.toFixed(2)}</span>
+                      <span className="text-sm font-medium">+{money(topping.price)}</span>
                     </div>
                   ))}
                 </div>
@@ -862,9 +886,9 @@ function CustomizationModal({ item, isOpen, onClose, onAddToOrder, locale }: Cus
 
             {/* Notes */}
             <div>
-              <Label className="text-sm font-medium mb-2 block">Special Notes</Label>
+              <Label className="text-sm font-medium mb-2 block">{tq('create.notes')}</Label>
               <Input
-                placeholder="Add any special instructions..."
+                placeholder={tq('create.notes_placeholder')}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 className="h-10"
@@ -875,16 +899,16 @@ function CustomizationModal({ item, isOpen, onClose, onAddToOrder, locale }: Cus
 
         <div className="pt-4 border-t mt-4 shrink-0">
           <div className="flex justify-between items-center mb-4">
-            <span className="text-lg font-semibold">Total</span>
-            <span className="text-lg font-semibold">${calculateTotal().toFixed(2)}</span>
+            <span className="text-lg font-semibold">{tq('create.total')}</span>
+            <span className="text-lg font-semibold">{money(calculateTotal())}</span>
           </div>
           
           <div className="flex space-x-3">
             <Button variant="outline" onClick={onClose} className="flex-1 h-11">
-              Cancel
+              {tq('create.cancel')}
             </Button>
             <Button onClick={handleAddToOrder} className="flex-1 h-11">
-              Add to Order
+              {tq('create.add')}
             </Button>
           </div>
         </div>

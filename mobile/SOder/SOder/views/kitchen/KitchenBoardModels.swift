@@ -109,11 +109,14 @@ struct GroupedItem: Identifiable, Equatable, Hashable {
         return orderItems.compactMap { $0.notes }.filter { !$0.isEmpty }.joined(separator: ", ")
     }
     
+    /// Grouped lines share the same toppings, so list each one once.
     var toppings: [String] {
-        orderItems
+        var seen = Set<String>()
+        return orderItems
             .flatMap { item in
                 item.toppings?.map(\.displayName) ?? []
             }
+            .filter { seen.insert($0).inserted }
     }
 
     var size: String? {

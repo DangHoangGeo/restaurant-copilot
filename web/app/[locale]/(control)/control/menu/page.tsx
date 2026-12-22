@@ -7,6 +7,7 @@ import {
   getOrganizationMenuInsights,
   listOrganizationSharedMenu,
 } from "@/lib/server/organizations/shared-menu";
+import { listSharedMenuBranches } from "@/lib/server/organizations/shared-menu-branches";
 
 export async function generateMetadata({
   params,
@@ -35,11 +36,12 @@ export default async function ControlMenuPage({
     notFound();
   }
 
-  const [categories, insights] = await Promise.all([
+  const [categories, insights, branchMenu] = await Promise.all([
     listOrganizationSharedMenu(ctx.organization.id),
     getOrganizationMenuInsights({
       restaurantIds: ctx.accessibleRestaurantIds,
     }),
+    listSharedMenuBranches(ctx.accessibleRestaurantIds),
   ]);
 
   return (
@@ -48,6 +50,7 @@ export default async function ControlMenuPage({
       organizationName={ctx.organization.name}
       locale={locale}
       insights={insights}
+      branchMenu={branchMenu}
     />
   );
 }

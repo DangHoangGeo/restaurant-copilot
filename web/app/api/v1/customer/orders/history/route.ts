@@ -1,3 +1,4 @@
+import { requireGuestAccess } from "@/lib/server/guest-access";
 import { NextRequest, NextResponse } from "next/server";
 import { getCustomerSessionInfo } from "@/lib/server/customer-session";
 
@@ -20,6 +21,8 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    const denied = requireGuestAccess(req, restaurantId, sessionId);
+    if (denied) return denied;
     const order = await getCustomerSessionInfo({
       sessionId,
       restaurantId,

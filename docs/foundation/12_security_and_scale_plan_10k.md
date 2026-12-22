@@ -281,7 +281,7 @@ ALTER TABLE public.bookings
 ```
 
 - [x] Create a Supabase Edge Function `supabase/functions/purge-expired-booking-pii/index.ts` that runs on a schedule and NULLs out `customer_name`, `customer_contact`, `customer_phone`, `customer_email`, and `customer_note` on bookings past `pii_expires_at`
-- [x] Wire the function to run nightly via `supabase/functions/purge-expired-booking-pii/config.toml` cron schedule
+- [ ] Verify the external nightly scheduler for booking cleanup in each environment. See [scheduler checks](08_supabase_release_pipeline.md).
 - [x] Update baseline in `supabase/sql/10_branch_core/schema.sql`
 
 ---

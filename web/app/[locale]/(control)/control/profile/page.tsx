@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import { OwnerProfileClient } from '@/components/features/profile/OwnerProfileClient';
+import { ProfileClient } from '@/components/features/profile/ProfileClient';
 
 export async function generateMetadata({
   params,
@@ -12,5 +12,5 @@ export async function generateMetadata({
 }
 
 export default function ControlProfilePage() {
-  return <OwnerProfileClient />;
+  return <ProfileClient />;
 }

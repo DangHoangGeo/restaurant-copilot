@@ -55,6 +55,16 @@ export interface RestaurantSettings {
   delivery_options?: string[];
   primaryColor?: string;
   secondaryColor?: string;
+  tagline_en?: string | null;
+  tagline_ja?: string | null;
+  tagline_vi?: string | null;
+  /** The owner's chosen hero image for this branch, if any. */
+  menuArtwork?: CustomerMenuArtwork | null;
+}
+
+export interface CustomerMenuArtwork {
+  url: string;
+  alt: string;
 }
 
 export interface RestaurantData {

@@ -95,6 +95,7 @@ interface ControlBranchDetailClientProps {
   canViewFinanceSpending: boolean;
   canManageExpenses: boolean;
   canViewTeam: boolean;
+  canOperate: boolean;
   canManageEmployees: boolean;
   financeDetail: BranchFinanceDetailData | null;
 }
@@ -241,6 +242,7 @@ export function ControlBranchDetailClient({
   canViewFinanceSpending,
   canManageExpenses,
   canViewTeam,
+  canOperate,
   canManageEmployees,
   financeDetail,
 }: ControlBranchDetailClientProps) {
@@ -279,7 +281,7 @@ export function ControlBranchDetailClient({
       ? [{ key: "finance" as const, label: t("tabs.finance") }]
       : []),
     ...(canViewTeam ? [{ key: "team" as const, label: t("tabs.staff") }] : []),
-    { key: "setup", label: t("tabs.setup") },
+    ...(canOperate ? [{ key: "setup" as const, label: t("tabs.setup") }] : []),
   ];
 
   const [settings, setSettings] = useState<BranchSetupState>({
@@ -316,11 +318,11 @@ export function ControlBranchDetailClient({
     () =>
       (teamPayroll?.employees ?? [])
         .map((employee) => ({
-          name: employee.name,
+          name: employee.name || "—",
           shortName:
-            employee.name.length > 12
+            employee.name?.length > 12
               ? `${employee.name.slice(0, 12)}...`
-              : employee.name,
+              : employee.name || "—",
           approvedHours: employee.approvedHours,
           pendingHours: employee.pendingHours,
         }))
@@ -503,15 +505,9 @@ export function ControlBranchDetailClient({
               {t("actions.publicSite")}
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Button>
-            <BranchScopedLinkButton
-              restaurantId={initialBranch.id}
-              href={`/${appLocale}/branch/${initialBranch.id}`}
-              label={t("actions.openBranchManage")}
-              variant="default"
-              size="sm"
-              className="rounded-xl bg-[#C8773E] text-white hover:bg-[#A95F2F]"
-              openInNewTab
-            />
+            {canOperate && (
+              <BranchScopedLinkButton restaurantId={initialBranch.id} name={initialBranch.name} />
+            )}
           </div>
         </div>
       </div>
@@ -1211,7 +1207,7 @@ export function ControlBranchDetailClient({
         </div>
       )}
 
-      {activeTab === "setup" && (
+      {canOperate && activeTab === "setup" && (
         <ControlBranchSetupPanel
           branchId={initialBranch.id}
           subdomain={initialBranch.subdomain}

@@ -15,14 +15,15 @@ export const LandingPageHeader = ({ locale }: LandingPageHeaderProps) => {
 
   return (
     <header className="sticky top-0 z-40 flex h-14 items-center border-b border-[#f1dcc4]/10 bg-[#080705]/78 backdrop-blur-xl">
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-10">
-        <Link href={`/${locale}`} className="flex items-center gap-2.5">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-5 sm:px-8 lg:px-10">
+        <Link href={`/${locale}`} className="flex min-w-0 items-center gap-2.5">
           <Image
             src="/brand/coorder-wordmark.svg"
             alt="CoOrder.ai"
             width={159}
             height={36}
             priority
+            className="h-auto w-[118px] sm:w-[159px]"
           />
         </Link>
 
@@ -37,7 +38,7 @@ export const LandingPageHeader = ({ locale }: LandingPageHeaderProps) => {
           <LanguageSwitcherLanding />
           <Link
             href={`/${locale}/login`}
-            className="text-sm font-medium text-[#dbc7ad] transition-colors hover:text-[#fff7e9]"
+            className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-[#dbc7ad] transition-colors hover:text-[#fff7e9]"
           >
             {t("header.login")}
           </Link>

@@ -5,11 +5,9 @@
   "passwordChanged": "パスワードが正常に変更されました",
   "twoFactorEnabled": "二段階認証が有効になりました",
   "twoFactorDisabled": "二段階認証が無効になりました",
-  "errorLoading": "プロフィールの読み込みエラー",
-  "failedToLoad": "プロフィールデータの読み込みに失敗しました",
+  "failedToLoad": "プロフィールを読み込めませんでした。接続を確認して、もう一度お試しください。",
   "enabled": "有効",
   "disabled": "無効",
-  "roleOwner": "オーナー",
   "tabs": {
     "profile": "プロフィール",
     "security": "セキュリティ",
@@ -35,7 +33,10 @@
     "roles": {
       "owner": "オーナー",
       "manager": "マネージャー",
-      "staff": "スタッフ"
+      "staff": "スタッフ",
+      "chef": "キッチン",
+      "server": "ホール",
+      "cashier": "レジ"
     },
     "updateSuccess": "プロフィールが正常に更新されました"
   },
@@ -93,6 +94,18 @@
     "disableSuccess": "二段階認証が無効になりました",
     "aboutTitle": "二段階認証について",
     "aboutDescription": "2FAはパスワードに加えて認証コードを要求し、セキュリティを強化します。",
-    "recommendedApps": "推奨認証アプリ"
+    "recommendedApps": "推奨認証アプリ",
+    "copyKey": "キーをコピー"
+  },
+  "errors": {
+    "generic": "保存できませんでした。接続を確認して、もう一度お試しください。",
+    "nameRequired": "名前を100文字以内で入力してください。",
+    "emailInvalid": "有効なメールアドレスを入力してください。",
+    "currentPasswordRequired": "現在のパスワードを入力してください。",
+    "currentPasswordIncorrect": "現在のパスワードが正しくありません。",
+    "passwordRules": "新しいパスワードは8文字以上で、大文字・小文字・数字を含めてください。",
+    "passwordMismatch": "パスワードが一致していません。",
+    "codeDigits": "6桁の数字を入力してください。",
+    "codeIncorrect": "コードが正しくないか、期限が切れています。認証アプリの新しいコードを入力してください。"
   }
 }

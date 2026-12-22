@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { getUserFromRequest } from "@/lib/server/getUserFromRequest";
+import { requireStaffOrderAccess } from "@/lib/server/orders/staff-access";
 import { z } from "zod";
 import { randomUUID } from "crypto";
 import { ordersGetQuerySchema, createPaginationMeta, calculateDateRange } from "@/lib/utils/validation";
 import { createApiSuccess, handleApiError } from "@/lib/server/apiError";
-import { protectEndpoint, RATE_LIMIT_CONFIGS } from "@/lib/server/rateLimit";
 
 // Define types for the database response
 // Type for SQL function result
@@ -102,8 +101,8 @@ interface SupabaseOrderResponse {
 
 const orderItemSchema = z.object({
   menu_item_id: z.string().uuid(),
-  quantity: z.number().int().positive(),
-  notes: z.string().nullable().optional(),
+  quantity: z.number().int().positive().max(99),
+  notes: z.string().max(500).nullable().optional(),
   menu_item_size_id: z.string().uuid().optional(),
   topping_ids: z.array(z.string().uuid()).optional(),
 });
@@ -114,30 +113,19 @@ const createOrderSchema = z.object({
   order_items: z.array(orderItemSchema).min(1),
 });
 
+function refusal(denied: "unauthorized" | "forbidden" | Response): Response {
+  if (denied === "unauthorized") return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  if (denied === "forbidden") return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
+  return denied;
+}
+
 export async function POST(req: NextRequest) {
   const requestId = randomUUID();
-  let user: Awaited<ReturnType<typeof getUserFromRequest>> | null = null;
-  
-  // Apply rate limiting and CSRF protection
-  const protectionResult = await protectEndpoint(
-    req,
-    RATE_LIMIT_CONFIGS.MUTATION,
-    'orders-post'
-  );
-  
-  if (protectionResult) {
-    return protectionResult;
-  }
+  const access = await requireStaffOrderAccess(req, "orders", "INSERT", "orders-post");
+  if (access.denied) return refusal(access.denied);
+  const user = access.actor;
 
   try {
-    user = await getUserFromRequest();
-    if (!user || !user.restaurantId) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
-
     const body = await req.json();
     const validatedData = createOrderSchema.safeParse(body);
 
@@ -156,7 +144,9 @@ export async function POST(req: NextRequest) {
         p_restaurant_id: user.restaurantId,
         p_table_id: table_id,
         p_guest_count: guest_count,
-        p_items: JSON.stringify(order_items)
+        // Send the array itself: a JSON string reaches Postgres as a jsonb
+        // string, which create_order rejects as "not a JSON array".
+        p_items: order_items
       })
       .single();
 
@@ -177,27 +167,21 @@ export async function POST(req: NextRequest) {
     return await handleApiError(
       error,
       'orders-post',
-      user?.restaurantId || undefined,
-      user?.userId || undefined,
+      user.restaurantId,
+      user.userId,
       requestId
     );
   }
 }
 
-export async function GET(request: Request) {
+/** Kept for web builds released before the order queue read. */
+export async function GET(request: NextRequest) {
   const requestId = randomUUID();
-  let user: Awaited<ReturnType<typeof getUserFromRequest>> | null = null;
-  
-  try {
-    user = await getUserFromRequest();
-    
-    if (!user?.restaurantId) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
+  const access = await requireStaffOrderAccess(request, "orders", "SELECT", "orders-get");
+  if (access.denied) return refusal(access.denied);
+  const user = access.actor;
 
+  try {
     // Parse and validate query parameters
     const url = new URL(request.url);
     const queryParams = Object.fromEntries(url.searchParams);
@@ -404,7 +388,7 @@ export async function GET(request: Request) {
       { 
         status: 200,
         headers: {
-          'Cache-Control': 'private, max-age=30', // Short cache for orders data
+          'Cache-Control': 'private, no-store',
         },
       }
     );
@@ -413,8 +397,8 @@ export async function GET(request: Request) {
     return await handleApiError(
       error,
       'orders-get',
-      user?.restaurantId || undefined,
-      user?.userId || undefined,
+      user.restaurantId,
+      user.userId,
       requestId
     );
   }

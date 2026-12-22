@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { clearPendingTwoFactorSessionCookie } from "@/lib/server/auth/two-factor-challenge";
+import { buildClearActiveBranchCookieHeader } from "@/lib/server/organizations/active-branch";
 import { serialize } from "cookie";
 import { createClient } from "@/lib/supabase/server";
 
@@ -32,7 +34,9 @@ export async function POST() {
     });
     
     // Set the expired auth token cookie
-    response.headers.set("Set-Cookie", authTokenCookie);
+    clearPendingTwoFactorSessionCookie(response);
+    response.headers.append("Set-Cookie", authTokenCookie);
+    response.headers.append("Set-Cookie", buildClearActiveBranchCookieHeader());
     
     return response;
   } catch (error) {
