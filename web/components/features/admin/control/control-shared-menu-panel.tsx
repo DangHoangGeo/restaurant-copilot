@@ -2,15 +2,12 @@
 
 import { useMemo, useState, type ChangeEvent } from "react";
 import {
-  BarChart3,
-  Eye,
-  EyeOff,
-  type LucideIcon,
   Pencil,
   Plus,
   Search,
   Sparkles,
-  Star,
+  Smartphone,
+  Store,
   Trash2,
   WandSparkles,
 } from "lucide-react";
@@ -43,10 +40,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
+import { DishPreviewDialog } from "@/components/features/admin/menu/DishPreviewDialog";
+import { SharedDishBranchesDialog } from "@/components/features/admin/control/shared-dish-branches-dialog";
+import { guestPrice, matchesName, priceOrigin } from "@/lib/menu/branch-dish";
+import type { SharedMenuBranches } from "@/lib/server/organizations/shared-menu-branches";
 
 interface ControlSharedMenuPanelProps {
   categories: OrganizationSharedMenuCategory[];
   insights: OrganizationMenuInsights;
+  /** What each branch really sells, or null when that could not be read. */
+  branchMenu: SharedMenuBranches | null;
   organizationName?: string;
   locale: string;
 }
@@ -248,17 +252,7 @@ function buildCopy(locale: string) {
       allBranches: "全店舗",
       last30Days: "直近30日",
       showTop: "表示数",
-      active: "有効",
-      activeCategory: "有効カテゴリ",
-      availableItem: "販売中",
-      hiddenItem: "非表示",
-      inactive: "停止",
       all: "すべて",
-      search: "検索",
-      categories: "カテゴリ",
-      items: "商品",
-      activeCategories: "有効カテゴリ",
-      rating: "評価",
       feedback: "声",
       topItems: "売れ筋",
       categoryList: "カテゴリ",
@@ -298,15 +292,11 @@ function buildCopy(locale: string) {
       removed: "カテゴリを削除しました。",
       activated: "カテゴリを有効にしました。",
       deactivated: "カテゴリを停止しました。",
-      itemActivated: "メニューを表示しました。",
-      itemDeactivated: "メニューを非表示にしました。",
       required: "カテゴリ名が必要です。",
       failed: "保存できませんでした。",
       deleteConfirm: "このカテゴリを削除しますか？",
       edit: "編集",
       editItem: "メニュー編集",
-      deactivate: "非表示",
-      activate: "表示",
       delete: "削除",
       descriptions: "説明",
       image: "画像",
@@ -341,17 +331,7 @@ function buildCopy(locale: string) {
       allBranches: "Tất cả chi nhánh",
       last30Days: "30 ngày gần nhất",
       showTop: "Số món",
-      active: "Đang dùng",
-      activeCategory: "Danh mục đang dùng",
-      availableItem: "Đang bán",
-      hiddenItem: "Đang ẩn",
-      inactive: "Tạm ẩn",
       all: "Tất cả",
-      search: "Tìm kiếm",
-      categories: "Danh mục",
-      items: "Món",
-      activeCategories: "Danh mục dùng",
-      rating: "Đánh giá",
       feedback: "Phản hồi",
       topItems: "Món bán tốt",
       categoryList: "Danh mục",
@@ -391,15 +371,11 @@ function buildCopy(locale: string) {
       removed: "Đã xóa danh mục.",
       activated: "Đã bật danh mục.",
       deactivated: "Đã tạm ẩn danh mục.",
-      itemActivated: "Đã hiện món.",
-      itemDeactivated: "Đã tạm ẩn món.",
       required: "Cần tên danh mục.",
       failed: "Không thể lưu.",
       deleteConfirm: "Xóa danh mục này?",
       edit: "Sửa",
       editItem: "Sửa món",
-      deactivate: "Ẩn món",
-      activate: "Hiện món",
       delete: "Xóa",
       descriptions: "Mô tả",
       image: "Hình ảnh",
@@ -433,17 +409,7 @@ function buildCopy(locale: string) {
     allBranches: "All branches",
     last30Days: "Last 30 days",
     showTop: "Show",
-    active: "Active",
-    activeCategory: "Active category",
-    availableItem: "Selling",
-    hiddenItem: "Hidden",
-    inactive: "Inactive",
     all: "All",
-    search: "Search",
-    categories: "Categories",
-    items: "Items",
-    activeCategories: "Active categories",
-    rating: "Rating",
     feedback: "Feedback",
     topItems: "Best sellers",
     categoryList: "Categories",
@@ -483,15 +449,11 @@ function buildCopy(locale: string) {
     removed: "Category removed.",
     activated: "Category activated.",
     deactivated: "Category deactivated.",
-    itemActivated: "Item shown.",
-    itemDeactivated: "Item hidden.",
     required: "Category name is required.",
     failed: "Could not save.",
     deleteConfirm: "Delete this category?",
     edit: "Edit",
     editItem: "Edit item",
-    deactivate: "Hide",
-    activate: "Show",
     delete: "Delete",
     descriptions: "Descriptions",
     image: "Image",
@@ -519,7 +481,11 @@ function buildCopy(locale: string) {
 
 function localizedName(
   locale: string,
-  value: { name_en: string | null; name_ja?: string | null; name_vi?: string | null },
+  value: {
+    name_en: string | null;
+    name_ja?: string | null;
+    name_vi?: string | null;
+  },
 ) {
   const language = localeToPrimaryLanguage(locale);
   const names =
@@ -598,9 +564,11 @@ function defaultItemSizes(basePrice: string) {
 export function ControlSharedMenuPanel({
   categories,
   insights,
+  branchMenu,
   organizationName,
   locale,
 }: ControlSharedMenuPanelProps) {
+  const t = useTranslations("owner.menu.dish");
   const router = useRouter();
   const supabase = createClient();
   const copy = useMemo(() => buildCopy(locale), [locale]);
@@ -610,29 +578,29 @@ export function ControlSharedMenuPanel({
   const [isPresetDialogOpen, setIsPresetDialogOpen] = useState(false);
   const [isSavingCategory, setIsSavingCategory] = useState(false);
   const [isSavingItem, setIsSavingItem] = useState(false);
-  const [savingAvailabilityItemId, setSavingAvailabilityItemId] = useState<string | null>(null);
+  const [branchesItem, setBranchesItem] =
+    useState<OrganizationSharedMenuItem | null>(null);
+  const [previewItem, setPreviewItem] =
+    useState<OrganizationSharedMenuItem | null>(null);
   const [topSellerLimit, setTopSellerLimit] = useState("5");
   const [isCreatingPresets, setIsCreatingPresets] = useState(false);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] =
-    useState<CategoryStatusFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<CategoryStatusFilter>("all");
   const [categoryForm, setCategoryForm] = useState<CategoryFormState>(
     emptyCategoryForm(ownerLanguage),
   );
   const [itemForm, setItemForm] = useState<ItemEditFormState | null>(null);
   const [selectedPresetKeys, setSelectedPresetKeys] = useState<string[]>([]);
   const [sourceImageFile, setSourceImageFile] = useState<File | null>(null);
-  const [sourceImagePreview, setSourceImagePreview] = useState<string | null>(null);
+  const [sourceImagePreview, setSourceImagePreview] = useState<string | null>(
+    null,
+  );
   const [isCropDialogOpen, setIsCropDialogOpen] = useState(false);
   const [cropZoom, setCropZoom] = useState(1);
   const [cropOffsetX, setCropOffsetX] = useState(0);
   const [cropOffsetY, setCropOffsetY] = useState(0);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
 
-  const totalItems = useMemo(
-    () => categories.reduce((sum, category) => sum + category.items.length, 0),
-    [categories],
-  );
   const activeCategories = categories.filter((category) => category.is_active);
   const existingCategoryNames = useMemo(
     () =>
@@ -654,50 +622,70 @@ export function ControlSharedMenuPanel({
         existingCategoryNames.has(name.trim().toLowerCase()),
       ),
   );
-  const activeItems = activeCategories.reduce(
-    (sum, category) =>
-      sum + category.items.filter((item) => item.available).length,
-    0,
+  const matchesStatus = (category: OrganizationSharedMenuCategory): boolean =>
+    statusFilter === "all" ||
+    category.is_active === (statusFilter === "active");
+  const filteredCategories = categories.filter(
+    (category) => matchesStatus(category) && matchesName(category, search),
   );
-  const normalizedSearch = search.trim().toLowerCase();
-  const filteredCategories = categories.filter((category) => {
-    const matchesStatus =
-      statusFilter === "all" ||
-      (statusFilter === "active" && category.is_active) ||
-      (statusFilter === "inactive" && !category.is_active);
-    const matchesSearch =
-      normalizedSearch.length === 0 ||
-      [category.name_en, category.name_ja, category.name_vi]
-        .filter(Boolean)
-        .some((name) => name!.toLowerCase().includes(normalizedSearch));
-    return matchesStatus && matchesSearch;
-  });
-  const filteredItems = filteredCategories.flatMap((category) =>
-    category.items.map((item) => ({ ...item, category })),
-  );
+  const filteredItems = categories
+    .filter(matchesStatus)
+    .flatMap((category) =>
+      category.items
+        .filter(
+          (item) => matchesName(category, search) || matchesName(item, search),
+        )
+        .map((item) => ({ ...item, category })),
+    );
   const maxTopQuantity = Math.max(
     ...insights.topItems.map((item) => item.quantity),
     1,
   );
   const visibleTopItems = insights.topItems.slice(0, Number(topSellerLimit));
-  const summaryStats: Array<{
-    label: string;
-    value: string | number;
-    icon: LucideIcon;
-  }> = [
-    { label: copy.categories, value: categories.length, icon: BarChart3 },
-    {
-      label: copy.activeCategories,
-      value: activeCategories.length,
-      icon: Eye,
-    },
-    { label: copy.items, value: activeItems, icon: Sparkles },
-    {
-      label: copy.rating,
-      value: insights.averageRating ? insights.averageRating.toFixed(1) : "0.0",
-      icon: Star,
-    },
-  ];
+  const branches = branchMenu?.branches ?? [];
+  const branchName = (branchId: string): string =>
+    branches.find((branch) => branch.id === branchId)?.name ?? "";
+  const listNames = (names: string[]): string =>
+    new Intl.ListFormat(ownerLanguage, { type: "conjunction" }).format(names);
+
+  /** Where a dish is sold, in words. The branch decides, not the shared dish. */
+  const soldAt = (itemId: string): string => {
+    if (!branchMenu) return t("branches.unknown");
+    const copies = branchMenu.dishes[itemId] ?? [];
+    const selling = copies.filter((copy) => copy.available);
+    if (selling.length === 0) return t("branches.none_selling");
+    if (selling.length === branches.length && branches.length > 1) {
+      return t("branches.all_selling", { count: branches.length });
+    }
+    const hidden = copies.filter((copy) => !copy.available);
+    if (hidden.length === 0) {
+      return t("branches.one_selling", {
+        branch: listNames(selling.map((copy) => branchName(copy.branchId))),
+      });
+    }
+    return t("branches.some_selling", {
+      selling: listNames(selling.map((copy) => branchName(copy.branchId))),
+      hidden: listNames(hidden.map((copy) => branchName(copy.branchId))),
+    });
+  };
+
+  const ownPrices = (item: OrganizationSharedMenuItem) => {
+    const company = {
+      price: item.price,
+      sizes: Object.fromEntries(
+        item.sizes.map((size) => [size.size_key, size.price]),
+      ),
+    };
+    return (branchMenu?.dishes[item.id] ?? []).filter(
+      (copy) => priceOrigin({ ...copy, company_price: company }).kind === "own",
+    );
+  };
+
+  const priceText = (dish: Parameters<typeof guestPrice>[0]): string => {
+    const { price, from } = guestPrice(dish);
+    const money = formatPrice(locale, price);
+    return from ? t("from_price", { price: money }) : money;
+  };
 
   const refresh = () => router.refresh();
 
@@ -842,7 +830,9 @@ export function ControlSharedMenuPanel({
           method: isEdit ? "PATCH" : "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            ...(isEdit ? {} : { type: "category", position: categories.length }),
+            ...(isEdit
+              ? {}
+              : { type: "category", position: categories.length }),
             ...translatedNames,
             is_active: categoryForm.is_active,
           }),
@@ -864,7 +854,7 @@ export function ControlSharedMenuPanel({
 
   const saveItem = async () => {
     if (!itemForm || !itemForm.name_en.trim()) {
-      toast.error(copy.required);
+      toast.error(t("shared_edit.name_required"));
       return;
     }
 
@@ -916,41 +906,25 @@ export function ControlSharedMenuPanel({
         },
       );
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error ?? copy.failed);
+      if (!response.ok) {
+        toast.error(
+          t(
+            data.code === "branches_not_updated"
+              ? "shared_edit.partly_saved"
+              : "shared_edit.failed",
+          ),
+        );
+        return;
+      }
 
-      toast.success(copy.updated);
+      toast.success(t("shared_edit.saved"));
       setIsItemEditDialogOpen(false);
       setItemForm(null);
       refresh();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : copy.failed);
+    } catch {
+      toast.error(t("shared_edit.failed"));
     } finally {
       setIsSavingItem(false);
-    }
-  };
-
-  const toggleItemAvailability = async (
-    item: OrganizationSharedMenuItem,
-    available: boolean,
-  ) => {
-    setSavingAvailabilityItemId(item.id);
-    try {
-      const response = await fetch(
-        `/api/v1/owner/organization/shared-menu/items/${item.id}`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ available }),
-        },
-      );
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error ?? copy.failed);
-      toast.success(available ? copy.itemActivated : copy.itemDeactivated);
-      refresh();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : copy.failed);
-    } finally {
-      setSavingAvailabilityItemId(null);
     }
   };
 
@@ -1064,7 +1038,7 @@ export function ControlSharedMenuPanel({
             type="button"
             onClick={() => router.push(`/${locale}/control/menu/new`)}
             disabled={activeCategories.length === 0}
-            className="h-10 rounded-lg bg-[#F5B76D] text-[#23160E] hover:bg-[#FFD08B]"
+            className="h-11 rounded-lg bg-[#F5B76D] text-[#23160E] hover:bg-[#FFD08B]"
           >
             <Sparkles className="mr-2 h-4 w-4" />
             {copy.addItem}
@@ -1072,88 +1046,148 @@ export function ControlSharedMenuPanel({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {summaryStats.map(({ label, value, icon: Icon }) => (
-          <div
-            key={label}
-            className="rounded-lg border border-white/10 bg-white/[0.07] px-4 py-3 shadow-[0_18px_50px_rgba(0,0,0,0.18)] backdrop-blur-xl"
+      <div className="rounded-lg border border-white/10 bg-white/[0.07] p-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+          <div className="relative min-w-0">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#C9B7A0]"
+            />
+            <Input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t("search")}
+              aria-label={t("search")}
+              className="h-11 rounded-lg border-white/10 bg-black/20 pl-9 text-base text-[#F8EEDF] placeholder:text-[#C9B7A0]"
+            />
+          </div>
+          <Select
+            value={statusFilter}
+            onValueChange={(value) =>
+              setStatusFilter(value as CategoryStatusFilter)
+            }
           >
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-medium uppercase tracking-[0.14em] text-[#D7BFA4]">
-                {label}
-              </span>
-              <Icon className="h-4 w-4 text-[#F5B76D]" />
-            </div>
-            <p className="mt-2 text-2xl font-semibold text-white">{value}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-[0.95fr_1.05fr]">
-        <div className="rounded-lg border border-white/10 bg-white/[0.07] p-4 backdrop-blur-xl">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-sm font-semibold text-white">
-                {copy.topItems}
-              </h2>
-              <p className="mt-1 text-xs text-[#B99C7D]">
-                {copy.allBranches} · {copy.last30Days}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge className="rounded-md border-white/10 bg-white/10 text-[#F8EEDF] hover:bg-white/10">
-                {insights.feedbackCount} {copy.feedback}
-              </Badge>
-              <Select value={topSellerLimit} onValueChange={setTopSellerLimit}>
-                <SelectTrigger className="h-8 w-24 rounded-md border-white/10 bg-black/20 text-xs text-[#F8EEDF]">
-                  <span>
-                    {copy.showTop} {topSellerLimit}
-                  </span>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="5">{copy.showTop} 5</SelectItem>
-                  <SelectItem value="10">{copy.showTop} 10</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <div className="mt-4 space-y-3">
-            {visibleTopItems.length > 0 ? (
-              visibleTopItems.map((item) => (
-                <div key={item.id} className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-3 text-sm">
-                    <span className="min-w-0 truncate font-medium text-[#FFF8EE]">
-                      {localizedName(locale, item)}
-                    </span>
-                    <span className="shrink-0 text-[#D7BFA4]">
-                      {item.quantity} {copy.sold}
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-sm bg-black/30">
-                    <div
-                      className="h-full rounded-sm bg-[#F5B76D]"
-                      style={{
-                        width: `${Math.max(8, (item.quantity / maxTopQuantity) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-xs text-[#B99C7D]">
-                    <span>{formatPrice(locale, item.revenue)}</span>
-                    <span>
-                      {item.rating ? item.rating.toFixed(1) : "-"} /{" "}
-                      {item.reviewCount} {copy.review}
-                    </span>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="py-10 text-center text-sm text-[#D7BFA4]">
-                {copy.noData}
-              </div>
-            )}
-          </div>
+            <SelectTrigger
+              aria-label={copy.categoryList}
+              className="h-11 w-28 rounded-lg border-white/10 bg-black/20 text-[#F8EEDF] data-[size=default]:h-11"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{copy.all}</SelectItem>
+              <SelectItem value="active">{t("category.on")}</SelectItem>
+              <SelectItem value="inactive">{t("category.off")}</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
+        <div className="mt-4 flex items-baseline justify-between gap-3">
+          <h2 className="text-sm font-semibold text-white">{copy.itemList}</h2>
+          <p className="text-sm text-[#C9B7A0]" role="status">
+            {t("dish_count", { count: filteredItems.length })}
+          </p>
+        </div>
+        {filteredItems.length > 0 ? (
+          <ul className="mt-2 divide-y divide-white/10 border-y border-white/10">
+            {filteredItems.map((item) => {
+              const name = localizedName(locale, item);
+              const own = ownPrices(item);
+              return (
+                <li
+                  key={item.id}
+                  data-dish={item.id}
+                  className="grid gap-2 py-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-6"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-start justify-between gap-4">
+                      <p className="min-w-0 break-words font-medium leading-snug text-[#FFF8EE]">
+                        {name}
+                      </p>
+                      <p className="shrink-0 font-medium tabular-nums text-[#FFF8EE]">
+                        {priceText(item)}
+                      </p>
+                    </div>
+                    <p className="mt-1 text-sm text-[#D7BFA4]">
+                      {localizedName(locale, item.category)} · {soldAt(item.id)}
+                    </p>
+                    {own.length > 0 ? (
+                      <p className="mt-0.5 text-sm text-[#F5B76D]">
+                        {t("branches.own_prices", {
+                          list: own
+                            .map(
+                              (copy) =>
+                                `${branchName(copy.branchId)} ${priceText(copy)}`,
+                            )
+                            .join(", "),
+                        })}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="-mx-1 flex flex-wrap items-center justify-end gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      aria-label={t("preview_for", { dish: name })}
+                      className="h-11 rounded-lg px-3 text-[#F8EEDF] hover:bg-white/10"
+                      onClick={() => setPreviewItem(item)}
+                    >
+                      <Smartphone className="h-4 w-4" />
+                      <span className="hidden sm:inline">
+                        {t("preview_action")}
+                      </span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      aria-label={t("edit_dish", { dish: name })}
+                      className="h-11 rounded-lg px-3 text-[#F8EEDF] hover:bg-white/10"
+                      onClick={() => openEditItem(item)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                      {copy.edit}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      aria-label={t("branches.action_for", { dish: name })}
+                      className="h-11 rounded-lg border-white/15 bg-white/8 px-3 text-[#F8EEDF] hover:bg-white/14"
+                      disabled={!branchMenu || branches.length === 0}
+                      onClick={() => setBranchesItem(item)}
+                    >
+                      <Store className="h-4 w-4" />
+                      {t("branches.action")}
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div className="space-y-4 py-10 text-center text-sm text-[#D7BFA4]">
+            {search.trim() || statusFilter !== "all" ? (
+              <p>{t("no_match")}</p>
+            ) : (
+              <p>
+                {t("no_dishes")}{" "}
+                {categories.length === 0 ? t("category_first") : null}
+              </p>
+            )}
+            {categories.length === 0 ? (
+              <Button
+                type="button"
+                className="h-11 rounded-lg bg-[#F5B76D] text-[#23160E] hover:bg-[#FFD08B]"
+                onClick={openCategoryChoice}
+              >
+                <Plus className="h-4 w-4" />
+                {t("create_category")}
+              </Button>
+            ) : null}
+          </div>
+        )}
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
         <div className="rounded-lg border border-white/10 bg-white/[0.07] p-4 backdrop-blur-xl">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-sm font-semibold text-white">
@@ -1164,41 +1198,11 @@ export function ControlSharedMenuPanel({
                 type="button"
                 variant="outline"
                 onClick={openCategoryChoice}
-                className="h-9 rounded-lg border-white/15 bg-white/8 text-[#F8EEDF] hover:bg-white/14"
+                className="h-11 rounded-lg border-white/15 bg-white/8 text-[#F8EEDF] hover:bg-white/14"
               >
                 <Plus className="mr-2 h-4 w-4" />
                 {copy.addCategory}
               </Button>
-              <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
-                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#B99C7D]" />
-                <Input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder={copy.search}
-                  className="h-9 rounded-lg border-white/10 bg-black/20 pl-9 text-[#F8EEDF] placeholder:text-[#B99C7D]"
-                />
-              </div>
-              <Select
-                value={statusFilter}
-                onValueChange={(value) =>
-                  setStatusFilter(value as CategoryStatusFilter)
-                }
-              >
-                <SelectTrigger className="h-9 w-32 rounded-lg border-white/10 bg-black/20 text-[#F8EEDF]">
-                  <span>
-                    {statusFilter === "active"
-                      ? copy.active
-                      : statusFilter === "inactive"
-                        ? copy.inactive
-                        : copy.all}
-                  </span>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{copy.all}</SelectItem>
-                  <SelectItem value="active">{copy.active}</SelectItem>
-                  <SelectItem value="inactive">{copy.inactive}</SelectItem>
-                </SelectContent>
-              </Select>
             </div>
           </div>
 
@@ -1217,171 +1221,158 @@ export function ControlSharedMenuPanel({
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10">
-              {filteredCategories.length > 0 ? (
-                filteredCategories.map((category) => (
-                  <tr
-                    key={category.id}
-                    className="align-middle"
-                  >
-                    <td className="min-w-0 px-3 py-3">
-                      <p className="whitespace-normal break-words font-medium leading-5 text-[#FFF8EE]">
-                        {localizedName(locale, category)}
-                      </p>
-                      <p className="mt-1 whitespace-normal break-words text-xs leading-4 text-[#B99C7D]">
-                        {[category.name_en, category.name_ja, category.name_vi]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    </td>
-                    <td className="px-3 py-3 text-[#D7BFA4]">
-                      {category.items.length}
-                    </td>
-                    <td className="hidden px-3 py-3 sm:table-cell">
-                      <Badge
-                        className={cn(
-                          "rounded-md border text-xs",
-                          category.is_active
-                            ? "border-emerald-400/30 bg-emerald-400/12 text-emerald-200"
-                            : "border-white/10 bg-white/8 text-[#B99C7D]",
-                        )}
-                      >
-                        {category.is_active ? copy.active : copy.inactive}
-                      </Badge>
-                    </td>
-                    <td className="px-3 py-3 text-right">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        title={copy.edit}
-                        className="h-8 w-8 rounded-md text-[#F8EEDF] hover:bg-white/10"
-                        onClick={() => openEditCategory(category)}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td
-                    colSpan={4}
-                    className="px-3 py-10 text-center text-sm text-[#D7BFA4]"
-                  >
-                    {copy.noData}
-                  </td>
-                </tr>
-              )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <div className="rounded-lg border border-white/10 bg-white/[0.07] p-4 backdrop-blur-xl">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-white">{copy.itemList}</h2>
-          <Badge className="rounded-md border-white/10 bg-white/10 text-[#F8EEDF] hover:bg-white/10">
-            {totalItems}
-          </Badge>
-        </div>
-        <div className="mt-4 overflow-hidden rounded-lg border border-white/10">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-white/10 text-xs uppercase tracking-[0.12em] text-[#B99C7D]">
-              <tr>
-                <th className="px-3 py-2 font-medium">{copy.name}</th>
-                <th className="px-3 py-2 font-medium">{copy.categoryList}</th>
-                <th className="hidden px-3 py-2 font-medium sm:table-cell">
-                  {copy.price}
-                </th>
-                <th className="hidden px-3 py-2 font-medium sm:table-cell">
-                  {copy.status}
-                </th>
-                <th className="px-3 py-2 text-right font-medium">
-                  {copy.action}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/10">
-              {filteredItems.length > 0 ? (
-                filteredItems.map((item) => (
-                  <tr key={item.id}>
-                    <td className="max-w-[48vw] px-3 py-3 sm:max-w-[240px]">
-                      <p className="truncate font-medium text-[#FFF8EE]">
-                        {localizedName(locale, item)}
-                      </p>
-                      <p className="hidden truncate text-xs text-[#B99C7D] sm:block">
-                        {item.name_en}
-                      </p>
-                    </td>
-                    <td className="max-w-[30vw] truncate px-3 py-3 text-[#D7BFA4] sm:max-w-none">
-                      {localizedName(locale, item.category)}
-                    </td>
-                    <td className="hidden px-3 py-3 text-[#F8EEDF] sm:table-cell">
-                      {formatPrice(locale, item.price)}
-                    </td>
-                    <td className="hidden px-3 py-3 sm:table-cell">
-                      <Badge
-                        className={cn(
-                          "rounded-md border text-xs",
-                          item.available
-                            ? "border-emerald-400/30 bg-emerald-400/12 text-emerald-200"
-                            : "border-white/10 bg-white/8 text-[#B99C7D]",
-                        )}
-                      >
-                        {item.available ? copy.availableItem : copy.hiddenItem}
-                      </Badge>
-                    </td>
-                    <td className="px-3 py-3 text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          title={item.available ? copy.deactivate : copy.activate}
+                {filteredCategories.length > 0 ? (
+                  filteredCategories.map((category) => (
+                    <tr key={category.id} className="align-middle">
+                      <td className="min-w-0 px-3 py-3">
+                        <p className="whitespace-normal break-words font-medium leading-5 text-[#FFF8EE]">
+                          {localizedName(locale, category)}
+                        </p>
+                        <p className="mt-1 whitespace-normal break-words text-xs leading-4 text-[#B99C7D]">
+                          {[
+                            category.name_en,
+                            category.name_ja,
+                            category.name_vi,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      </td>
+                      <td className="px-3 py-3 text-[#D7BFA4]">
+                        {category.items.length}
+                      </td>
+                      <td className="hidden px-3 py-3 sm:table-cell">
+                        <Badge
                           className={cn(
-                            "h-8 rounded-md border-white/10 bg-white/8 px-2 text-xs hover:bg-white/14",
-                            item.available ? "text-[#D7BFA4]" : "text-emerald-200",
+                            "rounded-md border text-xs",
+                            category.is_active
+                              ? "border-emerald-400/30 bg-emerald-400/12 text-emerald-200"
+                              : "border-white/10 bg-white/8 text-[#B99C7D]",
                           )}
-                          disabled={savingAvailabilityItemId === item.id}
-                          onClick={() =>
-                            toggleItemAvailability(item, !item.available)
-                          }
                         >
-                          {item.available ? (
-                            <EyeOff className="mr-1.5 h-3.5 w-3.5" />
-                          ) : (
-                            <Eye className="mr-1.5 h-3.5 w-3.5" />
+                          {t(
+                            category.is_active ? "category.on" : "category.off",
                           )}
-                          <span>{item.available ? copy.deactivate : copy.activate}</span>
-                        </Button>
+                        </Badge>
+                      </td>
+                      <td className="px-3 py-3 text-right">
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon"
-                          title={copy.edit}
-                          className="h-8 w-8 rounded-md text-[#F8EEDF] hover:bg-white/10"
-                          onClick={() => openEditItem(item)}
+                          aria-label={`${copy.edit}: ${localizedName(locale, category)}`}
+                          className="size-11 rounded-md text-[#F8EEDF] hover:bg-white/10"
+                          onClick={() => openEditCategory(category)}
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
-                      </div>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="px-3 py-10 text-center text-sm text-[#D7BFA4]"
+                    >
+                      {copy.noData}
                     </td>
                   </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {visibleTopItems.length > 0 ? (
+          <div className="rounded-lg border border-white/10 bg-white/[0.07] p-4 backdrop-blur-xl">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-sm font-semibold text-white">
+                  {copy.topItems}
+                </h2>
+                <p className="mt-1 text-xs text-[#B99C7D]">
+                  {copy.allBranches} · {copy.last30Days}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge className="rounded-md border-white/10 bg-white/10 text-[#F8EEDF] hover:bg-white/10">
+                  {insights.feedbackCount} {copy.feedback}
+                </Badge>
+                <Select
+                  value={topSellerLimit}
+                  onValueChange={setTopSellerLimit}
+                >
+                  <SelectTrigger className="h-8 w-24 rounded-md border-white/10 bg-black/20 text-xs text-[#F8EEDF]">
+                    <span>
+                      {copy.showTop} {topSellerLimit}
+                    </span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="5">{copy.showTop} 5</SelectItem>
+                    <SelectItem value="10">{copy.showTop} 10</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="mt-4 space-y-3">
+              {visibleTopItems.length > 0 ? (
+                visibleTopItems.map((item) => (
+                  <div key={item.id} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-3 text-sm">
+                      <span className="min-w-0 truncate font-medium text-[#FFF8EE]">
+                        {localizedName(locale, item)}
+                      </span>
+                      <span className="shrink-0 text-[#D7BFA4]">
+                        {item.quantity} {copy.sold}
+                      </span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-sm bg-black/30">
+                      <div
+                        className="h-full rounded-sm bg-[#F5B76D]"
+                        style={{
+                          width: `${Math.max(8, (item.quantity / maxTopQuantity) * 100)}%`,
+                        }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-[#B99C7D]">
+                      <span>{formatPrice(locale, item.revenue)}</span>
+                      <span>
+                        {item.rating ? item.rating.toFixed(1) : "-"} /{" "}
+                        {item.reviewCount} {copy.review}
+                      </span>
+                    </div>
+                  </div>
                 ))
               ) : (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="py-10 text-center text-sm text-[#D7BFA4]"
-                  >
-                    {copy.noData}
-                  </td>
-                </tr>
+                <div className="py-10 text-center text-sm text-[#D7BFA4]">
+                  {copy.noData}
+                </div>
               )}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          </div>
+        ) : null}
       </div>
+
+      {branchesItem && branchMenu ? (
+        <SharedDishBranchesDialog
+          dishName={localizedName(locale, branchesItem)}
+          branches={branches}
+          copies={branchMenu.dishes[branchesItem.id] ?? []}
+          locale={locale}
+          onClose={(changed) => {
+            setBranchesItem(null);
+            if (changed) refresh();
+          }}
+        />
+      ) : null}
+      {previewItem ? (
+        <DishPreviewDialog
+          dish={previewItem}
+          branchName={null}
+          onClose={() => setPreviewItem(null)}
+        />
+      ) : null}
 
       <Dialog
         open={isCategoryDialogOpen}
@@ -1444,7 +1435,9 @@ export function ControlSharedMenuPanel({
                 <label key={field} className="space-y-2 text-sm font-medium">
                   <span>{label}</span>
                   <Input
-                    value={categoryForm[field as keyof CategoryFormState] as string}
+                    value={
+                      categoryForm[field as keyof CategoryFormState] as string
+                    }
                     onChange={(event) =>
                       setCategoryForm((current) => ({
                         ...current,
@@ -1458,7 +1451,12 @@ export function ControlSharedMenuPanel({
             </div>
 
             <label className="flex items-center justify-between rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm font-medium">
-              <span>{copy.activeCategory}</span>
+              <span>
+                {t("category.switch")}
+                <span className="mt-1 block font-normal text-[#C9B7A0]">
+                  {t("category.hint")}
+                </span>
+              </span>
               <Switch
                 checked={categoryForm.is_active}
                 onCheckedChange={(checked) =>
@@ -1515,7 +1513,9 @@ export function ControlSharedMenuPanel({
                         value={itemForm.category_id}
                         onValueChange={(value) =>
                           setItemForm((current) =>
-                            current ? { ...current, category_id: value } : current,
+                            current
+                              ? { ...current, category_id: value }
+                              : current,
                           )
                         }
                       >
@@ -1538,11 +1538,16 @@ export function ControlSharedMenuPanel({
                         ["name_ja", copy.japanese],
                         ["name_vi", copy.vietnamese],
                       ].map(([field, label]) => (
-                        <label key={field} className="space-y-2 text-sm font-medium">
+                        <label
+                          key={field}
+                          className="space-y-2 text-sm font-medium"
+                        >
                           <span>{label}</span>
                           <Input
                             value={
-                              itemForm[field as keyof ItemEditFormState] as string
+                              itemForm[
+                                field as keyof ItemEditFormState
+                              ] as string
                             }
                             onChange={(event) =>
                               setItemForm((current) =>
@@ -1568,11 +1573,16 @@ export function ControlSharedMenuPanel({
                         ["description_ja", copy.japanese],
                         ["description_vi", copy.vietnamese],
                       ].map(([field, label]) => (
-                        <label key={field} className="space-y-2 text-sm font-medium">
+                        <label
+                          key={field}
+                          className="space-y-2 text-sm font-medium"
+                        >
                           <span>{label}</span>
                           <Textarea
                             value={
-                              itemForm[field as keyof ItemEditFormState] as string
+                              itemForm[
+                                field as keyof ItemEditFormState
+                              ] as string
                             }
                             onChange={(event) =>
                               setItemForm((current) =>
@@ -1611,7 +1621,12 @@ export function ControlSharedMenuPanel({
                       </label>
 
                       <label className="flex items-center justify-between rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm font-medium">
-                        <span>{copy.availableItem}</span>
+                        <span>
+                          {t("shared_edit.new_branches")}
+                          <span className="mt-1 block font-normal text-[#C9B7A0]">
+                            {t("shared_edit.new_branches_hint")}
+                          </span>
+                        </span>
                         <Switch
                           checked={itemForm.available}
                           onCheckedChange={(checked) =>
@@ -1633,7 +1648,10 @@ export function ControlSharedMenuPanel({
                           onChange={(event) =>
                             setItemForm((current) =>
                               current
-                                ? { ...current, stock_level: event.target.value }
+                                ? {
+                                    ...current,
+                                    stock_level: event.target.value,
+                                  }
                                 : current,
                             )
                           }
@@ -1665,7 +1683,10 @@ export function ControlSharedMenuPanel({
                                       ? current.weekday_visibility.filter(
                                           (day) => day !== dayValue,
                                         )
-                                      : [...current.weekday_visibility, dayValue];
+                                      : [
+                                          ...current.weekday_visibility,
+                                          dayValue,
+                                        ];
                                     return {
                                       ...current,
                                       weekday_visibility: nextDays.sort(
@@ -1686,7 +1707,9 @@ export function ControlSharedMenuPanel({
 
                   <div className="rounded-lg border border-white/10 bg-white/[0.06] p-4">
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm font-semibold text-white">{copy.image}</p>
+                      <p className="text-sm font-semibold text-white">
+                        {copy.image}
+                      </p>
                       <label className="cursor-pointer">
                         <span className="inline-flex h-9 items-center rounded-lg border border-white/15 bg-white/8 px-3 text-sm font-medium text-[#F8EEDF] hover:bg-white/14">
                           {copy.chooseImage}
@@ -1729,7 +1752,9 @@ export function ControlSharedMenuPanel({
 
               <div className="rounded-lg border border-white/10 bg-white/[0.06] p-4">
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-sm font-semibold text-white">{copy.sizes}</h3>
+                  <h3 className="text-sm font-semibold text-white">
+                    {copy.sizes}
+                  </h3>
                   <label className="flex items-center gap-2 text-sm font-medium">
                     <span>{copy.useSizes}</span>
                     <Switch
@@ -1768,10 +1793,11 @@ export function ControlSharedMenuPanel({
                                 current
                                   ? {
                                       ...current,
-                                      sizes: current.sizes.map((entry, entryIndex) =>
-                                        entryIndex === index
-                                          ? { ...entry, size_key: value }
-                                          : entry,
+                                      sizes: current.sizes.map(
+                                        (entry, entryIndex) =>
+                                          entryIndex === index
+                                            ? { ...entry, size_key: value }
+                                            : entry,
                                       ),
                                     }
                                   : current,
@@ -1795,7 +1821,10 @@ export function ControlSharedMenuPanel({
                           ["name_ja", copy.japanese],
                           ["name_vi", copy.vietnamese],
                         ].map(([field, label]) => (
-                          <label key={field} className="space-y-2 text-sm font-medium">
+                          <label
+                            key={field}
+                            className="space-y-2 text-sm font-medium"
+                          >
                             <span>{label}</span>
                             <Input
                               value={size[field as keyof ItemSizeEditFormState]}
@@ -1832,10 +1861,14 @@ export function ControlSharedMenuPanel({
                                 current
                                   ? {
                                       ...current,
-                                      sizes: current.sizes.map((entry, entryIndex) =>
-                                        entryIndex === index
-                                          ? { ...entry, price: event.target.value }
-                                          : entry,
+                                      sizes: current.sizes.map(
+                                        (entry, entryIndex) =>
+                                          entryIndex === index
+                                            ? {
+                                                ...entry,
+                                                price: event.target.value,
+                                              }
+                                            : entry,
                                       ),
                                     }
                                   : current,
@@ -1900,7 +1933,9 @@ export function ControlSharedMenuPanel({
 
               <div className="rounded-lg border border-white/10 bg-white/[0.06] p-4">
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-sm font-semibold text-white">{copy.toppings}</h3>
+                  <h3 className="text-sm font-semibold text-white">
+                    {copy.toppings}
+                  </h3>
                   <Button
                     type="button"
                     variant="outline"
@@ -1941,10 +1976,15 @@ export function ControlSharedMenuPanel({
                         ["name_ja", copy.japanese],
                         ["name_vi", copy.vietnamese],
                       ].map(([field, label]) => (
-                        <label key={field} className="space-y-2 text-sm font-medium">
+                        <label
+                          key={field}
+                          className="space-y-2 text-sm font-medium"
+                        >
                           <span>{label}</span>
                           <Input
-                            value={topping[field as keyof ItemToppingEditFormState]}
+                            value={
+                              topping[field as keyof ItemToppingEditFormState]
+                            }
                             onChange={(event) =>
                               setItemForm((current) =>
                                 current
@@ -1981,7 +2021,10 @@ export function ControlSharedMenuPanel({
                                     toppings: current.toppings.map(
                                       (entry, entryIndex) =>
                                         entryIndex === index
-                                          ? { ...entry, price: event.target.value }
+                                          ? {
+                                              ...entry,
+                                              price: event.target.value,
+                                            }
                                           : entry,
                                     ),
                                   }
@@ -2016,6 +2059,23 @@ export function ControlSharedMenuPanel({
                 </div>
               </div>
             </div>
+          ) : null}
+
+          {itemForm && branchMenu ? (
+            <AffectedBranches
+              updating={categories.some(
+                (category) =>
+                  category.id === itemForm.category_id && category.is_active,
+              )}
+              reached={(branchMenu.dishes[itemForm.id] ?? []).map((copy) =>
+                branchName(copy.branchId),
+              )}
+              keepsPrice={categories
+                .flatMap((category) => category.items)
+                .filter((item) => item.id === itemForm.id)
+                .flatMap((item) => ownPrices(item))
+                .map((copy) => branchName(copy.branchId))}
+            />
           ) : null}
 
           <DialogFooter className="gap-2">
@@ -2206,12 +2266,8 @@ export function ControlSharedMenuPanel({
                         <span className="font-medium text-[#FFF8EE]">
                           {preset.name_en}
                         </span>
-                        <span className="text-[#D7BFA4]">
-                          {preset.name_ja}
-                        </span>
-                        <span className="text-[#D7BFA4]">
-                          {preset.name_vi}
-                        </span>
+                        <span className="text-[#D7BFA4]">{preset.name_ja}</span>
+                        <span className="text-[#D7BFA4]">{preset.name_vi}</span>
                       </button>
                     );
                   })
@@ -2253,8 +2309,34 @@ export function ControlSharedMenuPanel({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
     </section>
+  );
+}
+
+/** Which branches a shared edit reaches, said before it is saved. */
+function AffectedBranches({
+  updating,
+  reached,
+  keepsPrice,
+}: {
+  updating: boolean;
+  reached: string[];
+  keepsPrice: string[];
+}) {
+  const t = useTranslations("owner.menu.dish");
+  if (!updating) {
+    return <p className="text-sm text-[#F5B76D]">{t("category.not_sent")}</p>;
+  }
+  if (reached.length === 0) return null;
+  return (
+    <div className="space-y-1 text-sm text-[#F8EEDF]">
+      <p>{t("shared_edit.affects", { branches: reached.join(", ") })}</p>
+      {keepsPrice.length > 0 ? (
+        <p>
+          {t("shared_edit.keeps_price", { branches: keepsPrice.join(", ") })}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

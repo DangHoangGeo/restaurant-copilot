@@ -41,6 +41,8 @@ export interface BranchWorkspaceItem {
   position: number;
   sizes: BranchWorkspaceSize[];
   toppings: BranchWorkspaceTopping[];
+  /** The shared dish's prices; null for a dish the branch made itself. */
+  company_price: { price: number; sizes: Record<string, number> } | null;
 }
 
 export interface BranchWorkspaceCategory {
@@ -904,6 +906,7 @@ async function getLegacyBranchMenuWorkspace(
       weekday_visibility: item.weekday_visibility ?? defaultWeekdayVisibility(),
       stock_level: item.stock_level ?? null,
       position: item.position,
+      company_price: null,
       sizes: (item.menu_item_sizes ?? []).map((size) => ({
         id: size.id,
         size_key: size.size_key,
@@ -1281,6 +1284,30 @@ export async function syncOrganizationSharedMenuToBranches(params: {
   }
 }
 
+type SharedPriceRow = {
+  price: number | string | null;
+  organization_menu_item_sizes: Array<{
+    size_key: string;
+    price: number | string | null;
+  }> | null;
+};
+
+function companyPrice(
+  shared: SharedPriceRow | SharedPriceRow[] | null,
+): BranchWorkspaceItem["company_price"] {
+  const row = Array.isArray(shared) ? shared[0] : shared;
+  if (!row) return null;
+  return {
+    price: Number(row.price ?? 0),
+    sizes: Object.fromEntries(
+      (row.organization_menu_item_sizes ?? []).map((size) => [
+        size.size_key,
+        Number(size.price ?? 0),
+      ]),
+    ),
+  };
+}
+
 export async function getBranchMenuWorkspace(
   restaurantId: string,
 ): Promise<BranchMenuWorkspaceData> {
@@ -1312,6 +1339,10 @@ export async function getBranchMenuWorkspace(
         weekday_visibility,
         stock_level,
         position,
+        organization_menu_items(
+          price,
+          organization_menu_item_sizes(size_key, price)
+        ),
         menu_item_sizes(
           id,
           size_key,
@@ -1380,6 +1411,7 @@ export async function getBranchMenuWorkspace(
       weekday_visibility: item.weekday_visibility ?? defaultWeekdayVisibility(),
       stock_level: item.stock_level ?? null,
       position: item.position,
+      company_price: companyPrice(item.organization_menu_items),
       sizes: (item.menu_item_sizes ?? []).map((size) => ({
         id: size.id,
         size_key: size.size_key,

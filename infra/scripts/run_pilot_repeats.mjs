@@ -286,8 +286,9 @@ pass('after close: retry of round 2 replayed, new send refused visibly, nothing 
 // ── 11. A send races the close ───────────────────────────────────────────
 // A guest send passes through Next.js and the staff close goes straight to
 // the REST API, so close delays are spread across the measured send time.
+// A negative fraction holds the guest back instead, so the close leads at any speed.
 const raceOutcomes = { includedBeforeClose: 0, refusedAfterClose: 0 };
-for (const fraction of [0, 0.3, 0.6, 0.8, 1, 1.2, 1.5, 2]) {
+for (const fraction of [-3, -1, -0.3, 0, 0.3, 0.6, 1, 2]) {
   const racer = guest();
   assert.equal((await racer.seat(newTable())).status, 200);
   const started = performance.now();
@@ -297,8 +298,8 @@ for (const fraction of [0, 0.3, 0.6, 0.8, 1, 1.2, 1.5, 2]) {
   // The staff loads the bill now; the guest sends while it is on screen.
   const billed = r0.total;
   const [late, close] = await Promise.all([
-    racer.send(BOWL, randomUUID()),
-    sleep(delay).then(() => staffClose(r0.orderId, { subtotal: billed })),
+    sleep(Math.max(0, -delay)).then(() => racer.send(BOWL, randomUUID())),
+    sleep(Math.max(0, delay)).then(() => staffClose(r0.orderId, { subtotal: billed })),
   ]);
   if (late.status === 200) {
     // The late bowl landed first, so the stale bill must not close.

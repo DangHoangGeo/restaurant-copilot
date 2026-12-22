@@ -2,24 +2,20 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   AlertTriangle,
-  CheckCircle2,
   ImageOff,
-  Layers3,
   Pencil,
   Plus,
   RefreshCw,
-  Sparkles,
-  Store,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { optimizeMenuImageFile } from "@/lib/client/menu-image-processing";
-import { cn, formatCurrency, getLocalizedText } from "@/lib/utils";
+import { cn, getLocalizedText } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { MenuSkeleton } from "@/components/ui/skeletons";
@@ -42,6 +38,19 @@ import {
   type StreamlinedMenuItemFormData,
 } from "@/components/features/admin/menu/ItemModal";
 import { MenuItemCreationWizard } from "@/components/features/admin/menu/MenuItemCreationWizard";
+import {
+  BranchMenuList,
+  type DishRowState,
+} from "@/components/features/admin/menu/BranchMenuList";
+import { BranchPriceDialog } from "@/components/features/admin/menu/BranchPriceDialog";
+import { DishPreviewDialog } from "@/components/features/admin/menu/DishPreviewDialog";
+import {
+  branchWorkspaceUrl,
+  matchesName,
+  saveBranchDish,
+  type BranchDishWorkspace,
+  type CompanyPrice,
+} from "@/lib/menu/branch-dish";
 import type { MenuItemCategory, MenuItem } from "@/shared/types/menu";
 
 type PrimaryLanguage = "en" | "ja" | "vi";
@@ -86,6 +95,7 @@ interface WorkspaceItem {
   position: number;
   sizes: WorkspaceSize[];
   toppings: WorkspaceTopping[];
+  company_price?: CompanyPrice | null;
 }
 
 interface WorkspaceCategory {
@@ -122,11 +132,6 @@ interface WorkspaceResponse {
   summary: WorkspaceSummary;
 }
 
-interface MenuRow {
-  item: WorkspaceItem;
-  category: WorkspaceCategory;
-}
-
 interface MenuClientContentProps {
   branchId: string;
 }
@@ -149,7 +154,6 @@ function buildCopy(locale: string) {
       newCategory: "カテゴリを追加",
       refresh: "更新",
       missingOnly: "画像未設定のみ",
-      all: "すべて",
       companyOnly: "会社継承",
       branchOnly: "支店ローカル",
       companyManaged: "会社管理",
@@ -224,7 +228,6 @@ function buildCopy(locale: string) {
       newCategory: "Thêm danh mục",
       refresh: "Tải lại",
       missingOnly: "Chỉ món thiếu ảnh",
-      all: "Tất cả",
       companyOnly: "Kế thừa công ty",
       branchOnly: "Chỉ chi nhánh",
       companyManaged: "Quản lý bởi công ty",
@@ -298,7 +301,6 @@ function buildCopy(locale: string) {
     newCategory: "Add category",
     refresh: "Refresh",
     missingOnly: "Missing images only",
-    all: "All",
     companyOnly: "Company inherited",
     branchOnly: "Branch local",
     companyManaged: "Managed by company",
@@ -382,12 +384,6 @@ function localeCode(locale: string) {
   return "en-US";
 }
 
-function getItemStatus(item: WorkspaceItem) {
-  if (item.available) return "active";
-  if (item.stock_level === 0) return "soldOut";
-  return "inactive";
-}
-
 export function MenuClientContent({ branchId }: MenuClientContentProps) {
   const params = useParams();
   const router = useRouter();
@@ -395,11 +391,16 @@ export function MenuClientContent({ branchId }: MenuClientContentProps) {
   const copy = useMemo(() => buildCopy(locale), [locale]);
   const ownerLanguage = locale as PrimaryLanguage;
   const supabase = createClient();
+  const t = useTranslations("owner.menu.dish");
 
   const [workspace, setWorkspace] = useState<WorkspaceResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const [readAt, setReadAt] = useState<Date | null>(null);
+  const [rowStates, setRowStates] = useState<Record<string, DishRowState>>({});
+  const [previewItem, setPreviewItem] = useState<WorkspaceItem | null>(null);
+  const [priceItem, setPriceItem] = useState<WorkspaceItem | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("all");
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
@@ -434,8 +435,21 @@ export function MenuClientContent({ branchId }: MenuClientContentProps) {
     [workspace?.categories, locale],
   );
 
+  /** Shows a menu just read from the server and remembers when. */
+  const showWorkspace = useCallback(
+    (latest: BranchDishWorkspace<WorkspaceItem>) => {
+      setWorkspace(
+        (current) => ({ ...current, ...latest }) as WorkspaceResponse,
+      );
+      setReadAt(new Date());
+      setRefreshFailed(false);
+    },
+    [],
+  );
+
+  // A failed refresh keeps the last menu on screen and says how old it is.
   const loadWorkspace = useCallback(
-    async (mode: "initial" | "refresh" = "initial") => {
+    async (mode: "initial" | "refresh" = "initial"): Promise<boolean> => {
       if (mode === "initial") {
         setIsLoading(true);
       } else {
@@ -443,31 +457,23 @@ export function MenuClientContent({ branchId }: MenuClientContentProps) {
       }
 
       try {
-        const response = await fetch(
-          `/api/v1/owner/branch-menu/workspace?branchId=${encodeURIComponent(branchId)}`,
-          {
-            credentials: "include",
-          },
-        );
-
-        if (!response.ok) {
-          const data = await response.json().catch(() => ({}));
-          throw new Error(data.error ?? copy.loadFailed);
-        }
-
-        const data = (await response.json()) as WorkspaceResponse;
-        setWorkspace(data);
-        setError(null);
-      } catch (fetchError) {
-        setError(
-          fetchError instanceof Error ? fetchError.message : copy.loadFailed,
-        );
+        const response = await fetch(branchWorkspaceUrl(branchId), {
+          credentials: "include",
+          cache: "no-store",
+          signal: AbortSignal.timeout(15_000),
+        });
+        if (!response.ok) throw new Error(`menu read ${response.status}`);
+        showWorkspace((await response.json()) as WorkspaceResponse);
+        return true;
+      } catch {
+        setRefreshFailed(true);
+        return false;
       } finally {
         setIsLoading(false);
         setIsRefreshing(false);
       }
     },
-    [branchId, copy.loadFailed],
+    [branchId, showWorkspace],
   );
 
   useEffect(() => {
@@ -499,11 +505,7 @@ export function MenuClientContent({ branchId }: MenuClientContentProps) {
           selectedCategoryId === "all" || category.id === selectedCategoryId,
       )
       .map((category) => {
-        const categoryMatches =
-          searchTerm.trim().length === 0 ||
-          localizeEntry(category, locale)
-            .toLowerCase()
-            .includes(searchTerm.toLowerCase());
+        const categoryMatches = matchesName(category, searchTerm);
 
         const items = category.menu_items.filter((item) => {
           const sourceMatches =
@@ -513,11 +515,7 @@ export function MenuClientContent({ branchId }: MenuClientContentProps) {
             (sourceFilter === "branch" && item.source === "branch");
           const imageMatches = !showMissingImagesOnly || !item.image_url;
 
-          const itemMatches =
-            searchTerm.trim().length === 0 ||
-            localizeEntry(item, locale)
-              .toLowerCase()
-              .includes(searchTerm.toLowerCase());
+          const itemMatches = matchesName(item, searchTerm);
 
           return (
             sourceMatches && imageMatches && (categoryMatches || itemMatches)
@@ -555,7 +553,6 @@ export function MenuClientContent({ branchId }: MenuClientContentProps) {
     selectedCategoryId,
     sourceFilter,
     searchTerm,
-    locale,
     showMissingImagesOnly,
   ]);
 
@@ -812,14 +809,8 @@ export function MenuClientContent({ branchId }: MenuClientContentProps) {
     const response = await fetch(
       `/api/v1/owner/categories/${category.id}?branchId=${encodeURIComponent(branchId)}`,
       { method: "DELETE" },
-    );
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      toast.error(
-        data.error?.message ?? data.message ?? copy.deleteCategoryConfirm,
-      );
-      return;
-    }
+    ).catch(() => null);
+    if (!response?.ok) toast.error(t("delete_failed"));
 
     await loadWorkspace("refresh");
   };
@@ -836,34 +827,36 @@ export function MenuClientContent({ branchId }: MenuClientContentProps) {
       {
         method: "DELETE",
       },
-    );
+    ).catch(() => null);
 
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      toast.error(data.message ?? data.error ?? copy.deleteItemConfirm);
-      return;
-    }
+    // Read again either way: a lost reply may still have deleted it.
+    if (!response?.ok) toast.error(t("delete_failed"));
 
     await loadWorkspace("refresh");
   };
 
+  const setRowState = (itemId: string, state: DishRowState | null) =>
+    setRowStates((current) => {
+      const { [itemId]: _previous, ...others } = current;
+      return state ? { ...others, [itemId]: state } : others;
+    });
+
   const handleToggleAvailability = async (item: WorkspaceItem) => {
-    const response = await fetch(
-      `/api/v1/owner/menu/menu-items/${item.id}?branchId=${encodeURIComponent(branchId)}`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ available: !item.available }),
-      },
-    );
+    if (rowStates[item.id] === "saving") return;
+    const available = !item.available;
+    setRowState(item.id, "saving");
+    const result = await saveBranchDish<WorkspaceItem>({
+      branchId,
+      itemId: item.id,
+      change: { available },
+      isSaved: (dish) => dish.available === available,
+    });
+    if (result.workspace) showWorkspace(result.workspace);
+    setRowState(item.id, result.outcome);
+  };
 
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      toast.error(data.message ?? data.error ?? copy.itemUpdateFailed);
-      return;
-    }
-
-    await loadWorkspace("refresh");
+  const handleCheckAgain = async (item: WorkspaceItem) => {
+    if (await loadWorkspace("refresh")) setRowState(item.id, null);
   };
 
   const handleEditItem = (item: WorkspaceItem) => {
@@ -940,335 +933,93 @@ export function MenuClientContent({ branchId }: MenuClientContentProps) {
     }
   };
 
-  const renderStatusDot = (item: WorkspaceItem) => {
-    const status = getItemStatus(item);
-
-    return (
-      <span
-        aria-hidden="true"
-        className={cn(
-          "inline-flex h-2.5 w-2.5 shrink-0 rounded-full shadow-sm ring-2 ring-[#FFF7E9] dark:ring-[#170F0C]",
-          status === "active" && "bg-[#3F7A4D]",
-          status === "soldOut" && "bg-[#D4872D]",
-          status === "inactive" && "bg-[#B42318]",
-        )}
-      />
-    );
-  };
-
-  const renderOptionPreview = (item: WorkspaceItem, className?: string) => {
-    const options = [...item.sizes, ...item.toppings];
-
-    if (options.length === 0) return null;
-
-    return (
-      <div className={cn("mt-2 flex max-w-full flex-wrap gap-1", className)}>
-        {options.slice(0, 3).map((option) => (
-          <Badge
-            key={option.id ?? `${item.id}-${option.name_en}`}
-            variant="secondary"
-            className="max-w-[8.5rem] truncate rounded-md border border-[#AB6E3C]/14 bg-[#FFF7E9] px-1.5 py-0 text-[11px] font-medium text-[#6F4D35] dark:border-[#F1DCC4]/12 dark:bg-[#170F0C] dark:text-[#F1DCC4]"
-          >
-            {localizeEntry(option, locale)}
-          </Badge>
-        ))}
-        {options.length > 3 ? (
-          <Badge className="rounded-md border border-[#AB6E3C]/14 bg-[#F5EAD8] px-1.5 py-0 text-[11px] font-medium text-[#6F4D35] dark:border-[#F1DCC4]/12 dark:bg-[#2B1A10] dark:text-[#F1DCC4]">
-            +{options.length - 3}
-          </Badge>
-        ) : null}
-      </div>
-    );
-  };
-
-  const renderMenuItemsSection = ({
-    title,
-    rows,
-    emptyMessage,
-    description,
-  }: {
-    title: string;
-    rows: MenuRow[];
-    emptyMessage: string;
-    description?: string;
-  }) => (
-    <section className="overflow-hidden rounded-2xl border border-[#AB6E3C]/15 bg-[#FFF7E9]/72 shadow-sm backdrop-blur dark:border-[#F1DCC4]/12 dark:bg-[#251810]/72">
-      <div className="flex items-start justify-between gap-3 border-b border-[#AB6E3C]/12 px-4 py-3 dark:border-[#F1DCC4]/12">
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-[#2E2117] dark:text-[#F7F1E9]">
-            {title}
-          </h2>
-          {description ? (
-            <p className="mt-1 max-w-[60ch] text-xs leading-5 text-[#8B6E5A] dark:text-[#C9B7A0]">
-              {description}
-            </p>
-          ) : null}
-        </div>
-        <Badge className="shrink-0 rounded-md border border-[#AB6E3C]/14 bg-[#F5EAD8] text-[#6F4D35] hover:bg-[#F5EAD8] dark:border-[#F1DCC4]/12 dark:bg-[#2B1A10] dark:text-[#F1DCC4]">
-          {rows.length}
-        </Badge>
-      </div>
-
-      <div className="divide-y divide-[#AB6E3C]/10 sm:hidden dark:divide-[#F1DCC4]/10">
-        {rows.length > 0 ? (
-          rows.map(({ item, category }) => (
-            <article key={item.id} className="space-y-3 px-3 py-4">
-              <div className="flex gap-3">
-                <div
-                  className={cn(
-                    "relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#AB6E3C]/14 bg-[#F5EAD8] bg-cover bg-center dark:border-[#F1DCC4]/12 dark:bg-[#170F0C]",
-                    !item.image_url && "text-[#B89078] dark:text-[#C9B7A0]",
-                  )}
-                  style={
-                    item.image_url
-                      ? { backgroundImage: `url(${item.image_url})` }
-                      : undefined
-                  }
-                >
-                  {!item.image_url ? <ImageOff className="h-4 w-4" /> : null}
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex min-w-0 items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex min-w-0 items-center gap-2">
-                        {renderStatusDot(item)}
-                        <p className="truncate font-semibold text-[#2E2117] dark:text-[#F7F1E9]">
-                          {localizeEntry(item, locale)}
-                        </p>
-                      </div>
-                      <p className="mt-1 truncate text-xs text-[#8B6E5A] dark:text-[#C9B7A0]">
-                        {localizeEntry(category, locale)}
-                      </p>
-                      {renderOptionPreview(item)}
-                    </div>
-                    <p className="shrink-0 text-sm font-semibold tabular-nums text-[#2E2117] dark:text-[#F7F1E9]">
-                      {formatCurrency(item.price, "JPY", localeCode(locale))}
-                    </p>
-                  </div>
-
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                {item.source === "branch" ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-8 rounded-lg border-[#AB6E3C]/20 bg-[#FEFAF6] px-3 text-xs text-[#6F4D35] hover:bg-[#F5EAD8] dark:border-[#F1DCC4]/16 dark:bg-[#2B1A10]/80 dark:text-[#F1DCC4] dark:hover:bg-[#332116]"
-                    onClick={() => handleEditItem(item)}
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                    {copy.edit}
-                  </Button>
-                ) : null}
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-8 rounded-lg border-[#AB6E3C]/20 bg-[#FEFAF6] px-3 text-xs text-[#6F4D35] hover:bg-[#F5EAD8] dark:border-[#F1DCC4]/16 dark:bg-[#2B1A10]/80 dark:text-[#F1DCC4] dark:hover:bg-[#332116]"
-                  onClick={() => handleToggleAvailability(item)}
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  {item.available ? copy.hide : copy.show}
-                </Button>
-              </div>
-            </article>
-          ))
-        ) : (
-          <div className="px-3 py-14 text-center text-sm text-[#8B6E5A] dark:text-[#C9B7A0]">
-            <Layers3 className="mx-auto mb-3 h-8 w-8 text-[#B89078] dark:text-[#C9B7A0]" />
-            {emptyMessage}
-          </div>
-        )}
-      </div>
-
-      <div className="hidden max-h-[640px] overflow-y-auto sm:block">
-        <table className="w-full table-fixed text-left text-sm">
-          <thead className="sticky top-0 z-10 border-b border-[#AB6E3C]/12 bg-[#F5EAD8] text-xs text-[#8B6E5A] dark:border-[#F1DCC4]/12 dark:bg-[#2B1A10] dark:text-[#C9B7A0]">
-            <tr>
-              <th className="w-[48%] px-3 py-2 font-medium">
-                {copy.itemColumn}
-              </th>
-              <th className="hidden w-[18%] px-3 py-2 font-medium md:table-cell">
-                {copy.categoryColumn}
-              </th>
-              <th className="w-[14%] px-2 py-2 font-medium sm:px-3">
-                {copy.priceColumn}
-              </th>
-              <th className="w-[20%] px-2 py-2 text-right font-medium sm:px-3">
-                {copy.actionColumn}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#AB6E3C]/10 dark:divide-[#F1DCC4]/10">
-            {rows.length > 0 ? (
-              rows.map(({ item, category }) => (
-                <tr
-                  key={item.id}
-                  className="align-top transition-colors hover:bg-[#F5EAD8]/60 dark:hover:bg-[#332116]/70"
-                >
-                  <td className="px-3 py-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div
-                        className={cn(
-                          "relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#AB6E3C]/14 bg-[#F5EAD8] bg-cover bg-center dark:border-[#F1DCC4]/12 dark:bg-[#170F0C] sm:h-12 sm:w-12",
-                          !item.image_url &&
-                            "text-[#B89078] dark:text-[#C9B7A0]",
-                        )}
-                        style={
-                          item.image_url
-                            ? {
-                                backgroundImage: `url(${item.image_url})`,
-                              }
-                            : undefined
-                        }
-                      >
-                        {!item.image_url ? (
-                          <ImageOff className="h-4 w-4" />
-                        ) : null}
-                      </div>
-                      <div className="min-w-0 flex-1 pr-2">
-                        <div className="flex min-w-0 items-center gap-2">
-                          {renderStatusDot(item)}
-                          <p className="truncate font-semibold text-[#2E2117] dark:text-[#F7F1E9]">
-                            {localizeEntry(item, locale)}
-                          </p>
-                        </div>
-                        <p className="mt-1 truncate text-xs text-[#8B6E5A] dark:text-[#C9B7A0] md:hidden">
-                          {localizeEntry(category, locale)}
-                        </p>
-                        {renderOptionPreview(item)}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="hidden px-3 py-3 text-[#6F4D35] dark:text-[#F1DCC4] md:table-cell">
-                    {localizeEntry(category, locale)}
-                  </td>
-                  <td className="px-2 py-3 text-right text-xs font-semibold tabular-nums text-[#2E2117] dark:text-[#F7F1E9] sm:px-3 sm:text-sm">
-                    {formatCurrency(item.price, "JPY", localeCode(locale))}
-                  </td>
-                  <td className="px-2 py-3 text-right sm:px-3">
-                    <div className="flex flex-wrap justify-end gap-1">
-                      {item.source === "branch" ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          title={copy.edit}
-                          className="h-8 rounded-lg px-2 text-xs text-[#6F4D35] hover:bg-[#F5EAD8] dark:text-[#F1DCC4] dark:hover:bg-[#332116]"
-                          onClick={() => handleEditItem(item)}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                          {copy.edit}
-                        </Button>
-                      ) : null}
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        title={item.available ? copy.hide : copy.show}
-                        className="h-8 rounded-lg px-2 text-xs text-[#6F4D35] hover:bg-[#F5EAD8] dark:text-[#F1DCC4] dark:hover:bg-[#332116]"
-                        onClick={() => handleToggleAvailability(item)}
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        {item.available ? copy.hide : copy.show}
-                      </Button>
-                      {item.source === "branch" ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          title={copy.remove}
-                          className="h-8 rounded-lg px-2 text-xs text-[#B42318] hover:bg-[#FDECEC] dark:text-[#FFB4A8] dark:hover:bg-[#7A1F16]/18"
-                          onClick={() => handleDeleteItem(item)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          {copy.remove}
-                        </Button>
-                      ) : null}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td
-                  colSpan={4}
-                  className="px-3 py-14 text-center text-sm text-[#8B6E5A] dark:text-[#C9B7A0]"
-                >
-                  <Layers3 className="mx-auto mb-3 h-8 w-8 text-[#B89078] dark:text-[#C9B7A0]" />
-                  {emptyMessage}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-
   if (isLoading) {
     return <MenuSkeleton />;
   }
 
-  if (error || !workspace) {
+  if (!workspace) {
     return (
       <Alert variant="destructive">
         <AlertTriangle className="h-4 w-4" />
         <AlertTitle>{copy.workspaceUnavailable}</AlertTitle>
-        <AlertDescription>{error ?? copy.loadFailed}</AlertDescription>
+        <AlertDescription className="space-y-3">
+          <p>{t("load_failed")}</p>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11"
+            onClick={() => void loadWorkspace("initial")}
+          >
+            {t("retry")}
+          </Button>
+        </AlertDescription>
       </Alert>
     );
   }
 
+  const readTime = readAt
+    ? new Intl.DateTimeFormat(localeCode(locale), {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }).format(readAt)
+    : "";
+  const hasFilters =
+    searchTerm.trim() !== "" ||
+    selectedCategoryId !== "all" ||
+    sourceFilter !== "all" ||
+    statusFilter !== "all" ||
+    showMissingImagesOnly;
+  const clearFilters = () => {
+    setSearchTerm("");
+    setSelectedCategoryId("all");
+    setSourceFilter("all");
+    setStatusFilter("all");
+    setShowMissingImagesOnly(false);
+  };
+  const listProps = {
+    locale: ownerLanguage,
+    states: rowStates,
+    onToggle: (item: WorkspaceItem) => void handleToggleAvailability(item),
+    onCheckAgain: (item: WorkspaceItem) => void handleCheckAgain(item),
+    onPreview: setPreviewItem,
+    onPrice: setPriceItem,
+    onEdit: handleEditItem,
+    onDelete: (item: WorkspaceItem) => void handleDeleteItem(item),
+  };
+
   return (
     <div className="space-y-4 text-[#2E2117] dark:text-[#F7F1E9]">
-      <section className="overflow-hidden rounded-2xl border border-[#AB6E3C]/15 bg-[#FEFAF6]/80 p-4 shadow-[0_18px_48px_-32px_rgba(91,58,32,0.45)] backdrop-blur dark:border-[#AB6E3C]/20 dark:bg-[#251810]/78 sm:p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge className="rounded-md border border-[#AB6E3C]/25 bg-[#2E2117] text-[#FFF7E9] hover:bg-[#2E2117] dark:border-[#F1DCC4]/20 dark:bg-[#F1DCC4] dark:text-[#170F0C] dark:hover:bg-[#F1DCC4]">
-                <Store className="mr-1.5 h-3.5 w-3.5" />
-                {workspace.branch.name}
-              </Badge>
-            </div>
-            <h1 className="mt-3 text-2xl font-semibold text-[#2E2117] sm:text-3xl dark:text-[#F7F1E9]">
-              {copy.title}
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-xl border-[#AB6E3C]/20 bg-[#FFF7E9]/80 text-[#6F4D35] shadow-sm hover:bg-[#F5EAD8] hover:text-[#2E2117] dark:border-[#F1DCC4]/16 dark:bg-[#2B1A10]/80 dark:text-[#F1DCC4] dark:hover:bg-[#332116]"
-              onClick={() => loadWorkspace("refresh")}
-              disabled={isRefreshing}
-            >
-              <RefreshCw
-                className={cn("mr-2 h-4 w-4", isRefreshing && "animate-spin")}
-              />
-              {copy.refresh}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-xl border-[#AB6E3C]/20 bg-[#FFF7E9]/80 text-[#6F4D35] shadow-sm hover:bg-[#F5EAD8] hover:text-[#2E2117] dark:border-[#F1DCC4]/16 dark:bg-[#2B1A10]/80 dark:text-[#F1DCC4] dark:hover:bg-[#332116]"
-              onClick={openCreateCategoryDialog}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              {copy.newCategory}
-            </Button>
-            <Button
-              type="button"
-              className="rounded-xl bg-[#AB6E3C] text-white shadow-sm shadow-[#AB6E3C]/20 hover:bg-[#965B2E] dark:bg-[#C8773E] dark:hover:bg-[#D4894E]"
-              onClick={() =>
-                router.push(`/${locale}/branch/${branchId}/menu/new`)
-              }
-            >
-              <Sparkles className="mr-2 h-4 w-4" />
-              {copy.newItem}
-            </Button>
-          </div>
+      <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold text-[#2E2117] dark:text-[#F7F1E9]">
+            {copy.title}
+          </h1>
+          <p className="text-sm text-[#7A5D45] dark:text-[#C9B7A0]">
+            {workspace.branch.name}
+          </p>
         </div>
-      </section>
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <Button
+            type="button"
+            className="h-11 rounded-xl bg-[#AB6E3C] text-white hover:bg-[#965B2E]"
+            onClick={() =>
+              router.push(`/${locale}/branch/${branchId}/menu/new`)
+            }
+          >
+            <Plus className="h-4 w-4" />
+            {copy.newItem}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 rounded-xl border-[#AB6E3C]/20 bg-[#FFF7E9]/80 text-[#6F4D35] hover:bg-[#F5EAD8] dark:border-[#F1DCC4]/16 dark:bg-[#2B1A10]/80 dark:text-[#F1DCC4] dark:hover:bg-[#332116]"
+            onClick={openCreateCategoryDialog}
+          >
+            {copy.newCategory}
+          </Button>
+        </div>
+      </header>
 
       <section className="space-y-4">
         <div className="space-y-4">
@@ -1277,15 +1028,20 @@ export function MenuClientContent({ branchId }: MenuClientContentProps) {
               <Input
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder={copy.searchPlaceholder}
-                className="h-10 rounded-xl border-[#AB6E3C]/18 bg-[#FEFAF6] text-[#2E2117] placeholder:text-[#B89078] focus-visible:ring-[#AB6E3C]/25 dark:border-[#F1DCC4]/16 dark:bg-[#2B1A10]/80 dark:text-[#F7F1E9] dark:placeholder:text-[#C9B7A0] sm:h-11"
+                placeholder={t("search")}
+                type="search"
+                aria-label={t("search")}
+                className="h-11 rounded-xl text-base border-[#AB6E3C]/18 bg-[#FEFAF6] text-[#2E2117] placeholder:text-[#B89078] focus-visible:ring-[#AB6E3C]/25 dark:border-[#F1DCC4]/16 dark:bg-[#2B1A10]/80 dark:text-[#F7F1E9] dark:placeholder:text-[#C9B7A0] sm:h-11"
               />
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(180px,1fr)_150px_140px_auto]">
                 <Select
                   value={selectedCategoryId}
                   onValueChange={setSelectedCategoryId}
                 >
-                  <SelectTrigger className="h-9 min-w-0 rounded-xl border-[#AB6E3C]/18 bg-[#FEFAF6] text-[#2E2117] dark:border-[#F1DCC4]/16 dark:bg-[#2B1A10]/80 dark:text-[#F7F1E9] sm:h-10">
+                  <SelectTrigger
+                    aria-label={copy.categoryFilter}
+                    className="w-full min-w-0 rounded-xl border-[#AB6E3C]/18 bg-[#FEFAF6] text-[#2E2117] dark:border-[#F1DCC4]/16 dark:bg-[#2B1A10]/80 dark:text-[#F7F1E9] data-[size=default]:h-11"
+                  >
                     <SelectValue placeholder={copy.categoryFilter} />
                   </SelectTrigger>
                   <SelectContent className="border-[#AB6E3C]/20 bg-[#FFF7E9] text-[#2E2117] dark:border-[#F1DCC4]/16 dark:bg-[#170F0C] dark:text-[#F7F1E9]">
@@ -1313,11 +1069,14 @@ export function MenuClientContent({ branchId }: MenuClientContentProps) {
                     setSourceFilter(value as SourceFilter)
                   }
                 >
-                  <SelectTrigger className="h-9 min-w-0 rounded-xl border-[#AB6E3C]/18 bg-[#FEFAF6] text-[#2E2117] dark:border-[#F1DCC4]/16 dark:bg-[#2B1A10]/80 dark:text-[#F7F1E9] sm:h-10">
+                  <SelectTrigger
+                    aria-label={copy.sourceFilter}
+                    className="w-full min-w-0 rounded-xl border-[#AB6E3C]/18 bg-[#FEFAF6] text-[#2E2117] dark:border-[#F1DCC4]/16 dark:bg-[#2B1A10]/80 dark:text-[#F7F1E9] data-[size=default]:h-11"
+                  >
                     <SelectValue placeholder={copy.sourceFilter} />
                   </SelectTrigger>
                   <SelectContent className="border-[#AB6E3C]/20 bg-[#FFF7E9] text-[#2E2117] dark:border-[#F1DCC4]/16 dark:bg-[#170F0C] dark:text-[#F7F1E9]">
-                    <SelectItem value="all">{copy.all}</SelectItem>
+                    <SelectItem value="all">{t("any_source")}</SelectItem>
                     <SelectItem value="organization">
                       {copy.companyOnly}
                     </SelectItem>
@@ -1330,11 +1089,14 @@ export function MenuClientContent({ branchId }: MenuClientContentProps) {
                     setStatusFilter(value as StatusFilter)
                   }
                 >
-                  <SelectTrigger className="h-9 min-w-0 rounded-xl border-[#AB6E3C]/18 bg-[#FEFAF6] text-[#2E2117] dark:border-[#F1DCC4]/16 dark:bg-[#2B1A10]/80 dark:text-[#F7F1E9] sm:h-10">
+                  <SelectTrigger
+                    aria-label={copy.statusFilter}
+                    className="w-full min-w-0 rounded-xl border-[#AB6E3C]/18 bg-[#FEFAF6] text-[#2E2117] dark:border-[#F1DCC4]/16 dark:bg-[#2B1A10]/80 dark:text-[#F7F1E9] data-[size=default]:h-11"
+                  >
                     <SelectValue placeholder={copy.statusFilter} />
                   </SelectTrigger>
                   <SelectContent className="border-[#AB6E3C]/20 bg-[#FFF7E9] text-[#2E2117] dark:border-[#F1DCC4]/16 dark:bg-[#170F0C] dark:text-[#F7F1E9]">
-                    <SelectItem value="all">{copy.all}</SelectItem>
+                    <SelectItem value="all">{t("any_status")}</SelectItem>
                     <SelectItem value="available">{copy.available}</SelectItem>
                     <SelectItem value="hidden">{copy.unavailable}</SelectItem>
                   </SelectContent>
@@ -1344,7 +1106,7 @@ export function MenuClientContent({ branchId }: MenuClientContentProps) {
                   variant={showMissingImagesOnly ? "default" : "outline"}
                   title={copy.missingOnly}
                   className={cn(
-                    "h-9 min-w-0 rounded-xl border-[#AB6E3C]/20 px-3 text-sm dark:border-[#F1DCC4]/16 sm:h-10",
+                    "h-11 min-w-0 rounded-xl border-[#AB6E3C]/20 px-3 text-sm dark:border-[#F1DCC4]/16",
                     showMissingImagesOnly
                       ? "bg-[#E9A35E] text-[#2E2117] hover:bg-[#F0B676] dark:bg-[#E9A35E] dark:hover:bg-[#F0B676]"
                       : "bg-[#FEFAF6] text-[#6F4D35] hover:bg-[#F5EAD8] dark:bg-[#2B1A10]/80 dark:text-[#F1DCC4] dark:hover:bg-[#332116]",
@@ -1400,23 +1162,86 @@ export function MenuClientContent({ branchId }: MenuClientContentProps) {
             </div>
           </section>
 
-          {sourceFilter === "all" || sourceFilter === "branch"
-            ? renderMenuItemsSection({
-                title: copy.branchItemsTable,
-                rows: branchMenuRows,
-                emptyMessage: copy.branchItemsEmpty,
-              })
-            : null}
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 px-1">
+            <p
+              role="status"
+              className={cn(
+                "text-sm",
+                refreshFailed
+                  ? "font-medium text-red-700 dark:text-red-300"
+                  : "text-[#7A5D45] dark:text-[#C9B7A0]",
+              )}
+            >
+              {t(refreshFailed ? "stale" : "as_of", { time: readTime })}
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-11 rounded-xl text-[#6F4D35] hover:bg-[#F5EAD8] dark:text-[#F1DCC4] dark:hover:bg-[#332116]"
+              onClick={() => void loadWorkspace("refresh")}
+              disabled={isRefreshing}
+            >
+              <RefreshCw
+                className={cn(
+                  "h-4 w-4",
+                  isRefreshing && "animate-spin motion-reduce:animate-none",
+                )}
+              />
+              {copy.refresh}
+            </Button>
+          </div>
 
-          {sourceFilter === "all" || sourceFilter === "organization"
-            ? renderMenuItemsSection({
-                title: copy.sharedItemsTable,
-                rows: sharedMenuRows,
-                emptyMessage: copy.sharedItemsEmpty,
-              })
-            : null}
+          {branchMenuRows.length > 0 ? (
+            <BranchMenuList
+              title={copy.branchItemsTable}
+              rows={branchMenuRows}
+              {...listProps}
+            />
+          ) : null}
+          {sharedMenuRows.length > 0 ? (
+            <BranchMenuList
+              title={copy.sharedItemsTable}
+              rows={sharedMenuRows}
+              {...listProps}
+            />
+          ) : null}
+          {menuRows.length === 0 ? (
+            <div className="space-y-3 rounded-2xl border border-[#AB6E3C]/15 px-4 py-10 text-center text-sm text-[#7A5D45] dark:border-[#F1DCC4]/12 dark:text-[#C9B7A0]">
+              <p>{hasFilters ? t("no_match") : copy.empty}</p>
+              {hasFilters ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11"
+                  onClick={clearFilters}
+                >
+                  {t("clear_filters")}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </section>
+
+      {previewItem ? (
+        <DishPreviewDialog
+          dish={previewItem}
+          branchName={workspace.branch.name}
+          onClose={() => setPreviewItem(null)}
+        />
+      ) : null}
+      {priceItem ? (
+        <BranchPriceDialog
+          dish={priceItem}
+          dishName={localizeEntry(priceItem, locale)}
+          branch={workspace.branch}
+          locale={ownerLanguage}
+          onSaved={(result) => {
+            if (result.workspace) showWorkspace(result.workspace);
+          }}
+          onClose={() => setPriceItem(null)}
+        />
+      ) : null}
 
       <Dialog
         open={isCategoryDialogOpen}
@@ -1451,7 +1276,7 @@ export function MenuClientContent({ branchId }: MenuClientContentProps) {
                     }))
                   }
                 >
-                  <SelectTrigger className="h-11 rounded-xl border-[#AB6E3C]/20 bg-[#FEFAF6] text-[#2E2117] dark:border-[#F1DCC4]/16 dark:bg-[#170F0C] dark:text-[#F7F1E9]">
+                  <SelectTrigger className="data-[size=default]:h-11 rounded-xl border-[#AB6E3C]/20 bg-[#FEFAF6] text-[#2E2117] dark:border-[#F1DCC4]/16 dark:bg-[#170F0C] dark:text-[#F7F1E9]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="border-[#AB6E3C]/20 bg-[#FFF7E9] text-[#2E2117] dark:border-[#F1DCC4]/16 dark:bg-[#170F0C] dark:text-[#F7F1E9]">
@@ -1549,7 +1374,9 @@ export function MenuClientContent({ branchId }: MenuClientContentProps) {
         locale={locale}
         organizationName={workspace.organization?.name ?? null}
         branchName={workspace.branch.name}
-        onCreated={() => loadWorkspace("refresh")}
+        onCreated={async () => {
+          await loadWorkspace("refresh");
+        }}
       />
 
       <ItemModal

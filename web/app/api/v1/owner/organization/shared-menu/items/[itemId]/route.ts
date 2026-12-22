@@ -105,9 +105,25 @@ export async function PATCH(
     );
   }
 
-  await syncOrganizationSharedMenuToBranches({
-    organizationId: ctx!.organization.id,
-  });
+  try {
+    await syncOrganizationSharedMenuToBranches({
+      organizationId: ctx!.organization.id,
+    });
+  } catch (error) {
+    // The shared dish is stored; some branches still have the old one. Saving
+    // again repeats the same sync safely.
+    console.error(
+      "Failed to sync shared item to branches:",
+      error instanceof Error ? error.message : "unknown error",
+    );
+    return NextResponse.json(
+      {
+        error: "Shared item saved but not every branch was updated",
+        code: "branches_not_updated",
+      },
+      { status: 502 },
+    );
+  }
 
   return NextResponse.json({ success: true, item });
 }

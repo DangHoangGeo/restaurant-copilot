@@ -242,6 +242,32 @@ Roll back each part on its own: auth, shared layout and messages, setup, and Swi
 2. After B8, connect daily sales to the till, with period, currency, source and variance. Keep live review distinct from frozen monthly reports. Carry the same patterns to people, attendance, purchasing and finance one workflow at a time. Check denied and concurrent writes before each release.
 3. After pilot learning, extend the visual language to discovery, restaurant pages, booking, settings and public marketing. Replace the four-line landing headline and network counts with an actual restaurant workflow and one clear owner entry point. Keep platform administration separate.
 
+#### UX5.1 local result · 22 December 2026
+
+Item 1 only. Working tree on `9de3321`, not committed. Items 2 and 3 have not started: they wait for B8 and pilot learning.
+
+- **What was wrong.** Hiding a dish on the shared menu reported success while every branch that already had it kept selling it. A category marked “temporarily hidden” did the same. On the branch menu a dropped connection showed nothing, a failed refresh replaced the menu with an error, and search did not find dishes by name on the shared menu.
+- **Shared menu.** [Dishes come first](ux-review/menu-ux5-shared-desktop-en.jpg), then categories. Best sellers appear only with sales. Each row says which branches sell the dish and names any branch with its own price. Selling and hiding moved to [a branch list](ux-review/menu-ux5-branches-ja.jpg): only the branches the owner changes are written, one at a time, and each reports its own result. The edit form names the branches a save reaches and the ones that keep their price.
+- **Branch menu.** [Rows](ux-review/menu-ux5-branch-vi.jpg) say selling or hidden, and company price or the branch's own price, in words. A branch can set its own price, per size when the dish has sizes, or return to the company's.
+- **Guest view.** A [preview](ux-review/menu-ux5-guest-preview-ja.jpg) opens in Japanese, switches to Vietnamese or English, and lists text that guests would read in English instead.
+- **Truthful results.** A change is called saved only after the branch menu is read again and shows it. [Unconfirmed](ux-review/menu-ux5-unconfirmed-ja.jpg), refused and not-saved each have their own words. The last menu stays on screen with its time.
+- **Access.** The read-back refused an owner on the company address because it still required an active branch. It now asks the same branch permission as the save. Other companies' branches and staff without menu access stay refused.
+
+| Check | Result |
+| --- | --- |
+| Web tests, TypeScript, lint, build | 472 tests in 81 suites, TypeScript and a production build passed. Lint is clean in changed files |
+| Two branches in the browser | Hidden at Ueno only: Kanda kept selling. A lost request, a lost reply, no connection and a refusal each showed the stored state |
+| Preview against the guest menu | Same Japanese name, description, sizes, toppings and prices |
+| B4 runner | 10 of 10 on the final build, without and with a working cache (run `73c2bb18`). New check: hidden at one branch, the other keeps selling at its own price, a shared save does not bring the dish back, and accepted tickets do not change |
+| B5 runner | 12 of 12 on the final build (run `b48c7969`), 0 unbilled items |
+| Pages | Shared menu, branch menu and dialogs at 375 and 1440 px, both branch themes, sampled in Vietnamese, Japanese and English. No sideways scroll; page buttons are at least 44 px on a phone |
+
+The B4 and B5 race rounds depended on a slow server to see both outcomes. They now hold back either side, so they pass or fail for the right reason at any speed.
+
+Known limits. A new price on a dish with sizes replaces its size rows, so a guest with it in the cart is asked to choose again. The price dialog says so. Images chosen while editing a branch dish are stored under the signed-in branch, not the edited one. A shared dish still needs an English name.
+
+Roll back the two menu screens and their dialogs together. No schema change.
+
 ## Evidence and handoff
 
 - Tested a disposable production web build in Chrome with loopback Supabase, synthetic A/B/C data and external browser requests blocked. Viewed Vietnamese landing, sign-in, pending, setup, overview, branches, shared menu, branch menu and orders, plus Japanese setup, overview and guest menu. Used 375 × 812, 320 × 700 for Japanese overview and 1440 × 900 for Vietnamese overview. Measured DOM positions at default zoom. The guest capture is browsing without a seating. A slow local skeleton during cache fallback warrants a separate timing check.

@@ -229,12 +229,15 @@ pass('weekday: accepted on the branch day, refused when the branch clock is on a
 const ticketsBefore = ticketSnapshot(a);
 const bBefore = ticketSnapshot(b);
 const outcomes = { accepted: 0, refused: 0 };
-for (let round = 0; round < 8; round++) {
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+// [guest waits, manager waits] in ms: either side leads, whatever the server's speed.
+for (const [guestWaits, managerWaits] of [[0, 0], [0, 400], [0, 5], [600, 0], [15, 0], [0, 150], [60, 0], [150, 0]]) {
   await founder('PUT', `owner/menu/menu-items/${ramenA}?branchId=${a}`, { available: true });
   const before = itemCount(a);
   const [send] = await Promise.all([
-    party1.order([{ menuItemId: ramenA, quantity: 1 }, { menuItemId: phoA, quantity: 1 }]),
-    new Promise(resolve => setTimeout(resolve, [0, 400, 5, 250, 15, 150, 40, 80][round])).then(() =>
+    wait(guestWaits).then(() =>
+      party1.order([{ menuItemId: ramenA, quantity: 1 }, { menuItemId: phoA, quantity: 1 }])),
+    wait(managerWaits).then(() =>
       founder('PUT', `owner/menu/menu-items/${ramenA}?branchId=${a}`, { available: false })),
   ]);
   if (send.status === 200) {
@@ -259,6 +262,30 @@ assert.ok(ticketsBefore.split(',').every(row => ticketsAfter.includes(row)), 'ea
 assert.equal(ticketSnapshot(b), bBefore);
 assert.equal(one(`SELECT available FROM public.menu_items WHERE id='${ramenB}'`), 't');
 pass(`sell-out race x8 (${outcomes.accepted} accepted whole, ${outcomes.refused} refused by name then rest sent); earlier tickets and B unchanged`);
+
+// ── 7b. Selling a shared dish is each branch's own choice ───────────────
+// The owner's screen reads this workspace back before it claims a change.
+async function workspaceDish(branch, id) {
+  const workspace = await founder('GET', 'owner/branch-menu/workspace?branchId=' + branch);
+  return workspace.categories.flatMap(category => category.menu_items).find(dish => dish.id === id);
+}
+await founder('PUT', `owner/menu/menu-items/${ramenA}?branchId=${a}`, { available: false });
+assert.equal((await workspaceDish(a, ramenA)).available, false);
+assert.equal((await workspaceDish(b, ramenB)).available, true);
+assert.equal((await menuDish(b, ramenB)).available, true, 'guests at B can still order it');
+await founder('PATCH', 'owner/organization/shared-menu/items/' + sharedItem, { price: 1060, available: true });
+const hiddenA = await workspaceDish(a, ramenA);
+const ownB = await workspaceDish(b, ramenB);
+assert.equal(hiddenA.available, false, 'a shared save does not put a hidden dish back on sale');
+assert.deepEqual([Number(hiddenA.price), Number(hiddenA.company_price.price)], [1060, 1060]);
+assert.deepEqual([Number(ownB.price), Number(ownB.company_price.price)], [1300, 1060]);
+assert.deepEqual(ownB.company_price.sizes, { L: 1200 });
+// Asking through the wrong branch changes neither copy.
+await founder('PUT', `owner/menu/menu-items/${ramenB}?branchId=${a}`, { available: false }, 404);
+assert.equal((await workspaceDish(b, ramenB)).available, true);
+assert.equal(ticketSnapshot(a), ticketsAfter, 'accepted tickets unchanged by menu edits');
+await founder('PUT', `owner/menu/menu-items/${ramenA}?branchId=${a}`, { available: true });
+pass('hidden at A only: B keeps selling at its own 1300, a shared save keeps A hidden, tickets unchanged');
 
 // ── 8. Close A's seating and seat another party ──────────────────────────
 one(`UPDATE public.orders SET status='completed' WHERE session_id='${party1.sessionId}'`);
